@@ -1,239 +1,696 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import 'data/local/prefs_service.dart';
+import 'data/remote/auth_service.dart';
+import 'data/remote/cloud_sync_backend.dart';
+import 'data/repositories/fake_spendwise_repository.dart';
+import 'data/repositories/spendwise_repository.dart';
+import 'models/transaction_item.dart';
+import 'models/user_profile.dart';
+import 'screens/add_transaction_screen.dart';
+import 'screens/auth_screen.dart';
+import 'screens/budgets_goals_screen.dart';
+import 'screens/dashboard_screen.dart';
+import 'screens/history_screen.dart';
+import 'screens/manage_categories_screen.dart';
+import 'screens/pro_upgrade_screen.dart';
+import 'screens/profile_sync_screen.dart';
+import 'services/budget_alert_service.dart';
+import 'services/receipt_camera_service.dart';
+import 'services/receipt_thumbnail_service.dart';
+import 'services/report_export_service.dart';
+import 'services/tts_summary_service.dart';
 import 'theme/spendwise_theme.dart';
+import 'utils/formatters.dart';
+import 'viewmodels/auth_viewmodel.dart';
+import 'viewmodels/finance_viewmodel.dart';
+import 'viewmodels/sync_viewmodel.dart';
+import 'viewmodels/theme_viewmodel.dart';
+import 'widgets/adaptive_shell.dart';
+import 'widgets/receipt_viewer_page.dart';
+import 'widgets/savings_goal_card.dart';
 
-/// Root SpendWise application widget.
+/// Root SpendWise application integrating all 6 team modules:
+/// - Data/Backend: SQLite repository, Firebase Auth lifecycle, Firestore sync
+/// - UI/UX: Emerald Fintech Material 3 theme, AuthScreen, ProfileSyncScreen
+/// - Frontend: AdaptiveShell, Dashboard charts, Quick Add, Grouped History, Budgets
+/// - Mobile/QA: Camera receipts, Spark `<150 KB` thumbnails, TTS summary, Viewer
+/// - Business/QA: Pro comparison screen, instant 80%/100% alerts, PDF/CSV, Goals
 ///
-/// On `main` foundation, renders a clean Fintech bootstrap shell confirming
-/// theme, Firebase status, and modular integration readiness for all 6 team
-/// branches. Feature branches wire in Auth, Dashboard, History, Add/Edit,
-/// Budgets & Goals, Camera, TTS, Cloud Sync, and Pro Paywall via PRs.
-class SpendWiseApp extends StatelessWidget {
+/// Accepts optional dependency overrides so widget tests can run fully
+/// deterministically without SQLite, Firebase, or device hardware plugins.
+class SpendWiseApp extends StatefulWidget {
   final bool firebaseReady;
-  final String? firebaseStatusNote;
+  final SpendWiseRepository? repository;
+  final AuthService? authService;
+  final CloudSyncBackend? syncBackend;
+  final PrefsService? prefsService;
+  final ThemeViewModel? themeViewModel;
+  final ReceiptCameraService? cameraService;
+  final ReceiptThumbnailService? thumbnailService;
+  final TtsSummaryService? ttsService;
+  final ReportExportService? exportService;
 
   const SpendWiseApp({
     super.key,
     required this.firebaseReady,
-    this.firebaseStatusNote,
+    this.repository,
+    this.authService,
+    this.syncBackend,
+    this.prefsService,
+    this.themeViewModel,
+    this.cameraService,
+    this.thumbnailService,
+    this.ttsService,
+    this.exportService,
   });
 
   @override
+  State<SpendWiseApp> createState() => _SpendWiseAppState();
+}
+
+class _SpendWiseAppState extends State<SpendWiseApp> {
+  late final SpendWiseRepository _repository;
+  late final AuthService _authService;
+  late final CloudSyncBackend _syncBackend;
+  late final PrefsService _prefsService;
+  late final ThemeViewModel _themeViewModel;
+  late final AuthViewModel _authViewModel;
+  late final FinanceViewModel _financeViewModel;
+  late final SyncViewModel _syncViewModel;
+  late final ReceiptCameraService _cameraService;
+  late final ReceiptThumbnailService _thumbnailService;
+  late final TtsSummaryService _ttsService;
+  late final ReportExportService _exportService;
+
+  late final bool _ownsThemeVm;
+  late final bool _ownsTtsService;
+
+  @override
+  void initState() {
+    super.initState();
+    _repository = widget.repository ?? FakeSpendWiseRepository();
+    _authService = widget.authService ?? LocalPreviewAuthService();
+    _syncBackend = widget.syncBackend ?? FakeCloudSyncBackend();
+    _prefsService = widget.prefsService ?? PrefsService();
+    _cameraService = widget.cameraService ?? ReceiptCameraService();
+    _thumbnailService =
+        widget.thumbnailService ?? const ReceiptThumbnailService();
+    _exportService = widget.exportService ?? const ReportExportService();
+
+    _ownsThemeVm = widget.themeViewModel == null;
+    _themeViewModel = widget.themeViewModel ?? ThemeViewModel();
+    if (_ownsThemeVm) {
+      unawaited(_themeViewModel.load());
+    }
+
+    _ownsTtsService = widget.ttsService == null;
+    _ttsService = widget.ttsService ?? TtsSummaryService();
+
+    _authViewModel = AuthViewModel(
+      authService: _authService,
+      repository: _repository,
+    );
+    _financeViewModel = FinanceViewModel(repository: _repository);
+    _syncViewModel = SyncViewModel(
+      repository: _repository,
+      backend: _syncBackend,
+      prefsService: _prefsService,
+    );
+  }
+
+  @override
+  void dispose() {
+    _authViewModel.dispose();
+    _financeViewModel.dispose();
+    _syncViewModel.dispose();
+    if (_ownsThemeVm) {
+      _themeViewModel.dispose();
+    }
+    if (_ownsTtsService) {
+      _ttsService.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'SpendWise',
-      debugShowCheckedModeBanner: false,
-      theme: SpendWiseTheme.light(),
-      darkTheme: SpendWiseTheme.dark(),
-      themeMode: ThemeMode.system,
-      home: _FoundationHomeScreen(
-        firebaseReady: firebaseReady,
-        firebaseStatusNote: firebaseStatusNote,
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider<ThemeViewModel>.value(value: _themeViewModel),
+        ChangeNotifierProvider<AuthViewModel>.value(value: _authViewModel),
+        ChangeNotifierProvider<FinanceViewModel>.value(
+          value: _financeViewModel,
+        ),
+        ChangeNotifierProvider<SyncViewModel>.value(value: _syncViewModel),
+        ChangeNotifierProvider<TtsSummaryService>.value(value: _ttsService),
+      ],
+      child: Consumer<ThemeViewModel>(
+        builder: (context, themeVm, _) {
+          return MaterialApp(
+            title: 'SpendWise',
+            debugShowCheckedModeBanner: false,
+            theme: SpendWiseTheme.light(),
+            darkTheme: SpendWiseTheme.dark(),
+            themeMode: themeVm.themeMode,
+            home: _SpendWiseRootGate(
+              firebaseReady: widget.firebaseReady,
+              cameraService: _cameraService,
+              thumbnailService: _thumbnailService,
+              exportService: _exportService,
+            ),
+          );
+        },
       ),
     );
   }
 }
 
-class _FoundationHomeScreen extends StatelessWidget {
+class _SpendWiseRootGate extends StatefulWidget {
   final bool firebaseReady;
-  final String? firebaseStatusNote;
+  final ReceiptCameraService cameraService;
+  final ReceiptThumbnailService thumbnailService;
+  final ReportExportService exportService;
 
-  const _FoundationHomeScreen({
+  const _SpendWiseRootGate({
     required this.firebaseReady,
-    this.firebaseStatusNote,
+    required this.cameraService,
+    required this.thumbnailService,
+    required this.exportService,
   });
 
-  static const List<({String module, String owner, String branch})> _modules = [
-    (
-      module: 'Foundation, Contracts & CI/CD',
-      owner: 'PING WENCHAO (226969)',
-      branch: 'main — Ready',
-    ),
-    (
-      module: 'SQLite DB, Auth Lifecycle & Firestore Sync',
-      owner: 'SHENG JIAWEI (226994)',
-      branch: 'feat/backend-data-sync',
-    ),
-    (
-      module: 'Fintech Design System, Auth & Profile UI',
-      owner: 'LI JINZE (226805)',
-      branch: 'feat/ui-design-system',
-    ),
-    (
-      module: 'Adaptive Shell, Charts, Quick Add & History',
-      owner: 'CHEN SHUAIPENG (228163)',
-      branch: 'feat/frontend-core-screens',
-    ),
-    (
-      module: 'Receipt Camera, TTS Summary & Test Suite',
-      owner: 'PAN ZIHENG (226922)',
-      branch: 'feat/camera-and-tests',
-    ),
-    (
-      module: 'Pro Paywall, Instant Alerts, Export & Goals',
-      owner: 'MA LINGXIANG (226885)',
-      branch: 'feat/pro-pack-business',
-    ),
-  ];
+  @override
+  State<_SpendWiseRootGate> createState() => _SpendWiseRootGateState();
+}
+
+class _SpendWiseRootGateState extends State<_SpendWiseRootGate> {
+  String? _lastBoundUid;
+  String? _autoSyncedUid;
+
+  void _syncActiveUser(UserProfile? user) {
+    final nextUid = user?.uid;
+    if (nextUid != _lastBoundUid) {
+      _lastBoundUid = nextUid;
+      if (nextUid == null) {
+        _autoSyncedUid = null;
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final financeVm = context.read<FinanceViewModel>();
+        final syncVm = context.read<SyncViewModel>();
+        final tts = context.read<TtsSummaryService>();
+        unawaited(tts.stop());
+        unawaited(financeVm.bindUser(nextUid));
+        unawaited(syncVm.bindUser(user));
+        if (user != null && user.isPro && _autoSyncedUid != nextUid) {
+          _autoSyncedUid = nextUid;
+          unawaited(_runAutoSync(user, syncVm, financeVm));
+        }
+      });
+    }
+  }
+
+  Future<void> _runAutoSync(
+    UserProfile user,
+    SyncViewModel syncVm,
+    FinanceViewModel financeVm,
+  ) async {
+    await syncVm.autoSyncOnLogin(user);
+    if (!mounted) return;
+    if (financeVm.activeUid == user.uid) {
+      await financeVm.refreshAll();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final authVm = context.watch<AuthViewModel>();
+    final themeVm = context.watch<ThemeViewModel>();
+    final user = authVm.currentUser;
 
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-          children: [
-            Container(
-              padding: const EdgeInsets.all(22),
-              decoration: BoxDecoration(
-                gradient: SpendWiseTheme.heroGradient,
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: SpendWiseTheme.softCardShadow,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: const Icon(
-                          Icons.account_balance_wallet_rounded,
-                          color: Colors.white,
-                          size: 26,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'SpendWise',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 22,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.4,
-                              ),
-                            ),
-                            Text(
-                              'SSW3401 Group 2 • v2 Foundation',
-                              style: TextStyle(
-                                color: Color(0xFFD1FAE5),
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          firebaseReady
-                              ? Icons.cloud_done_rounded
-                              : Icons.phonelink_lock_rounded,
-                          color: Colors.white,
-                          size: 16,
-                        ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            firebaseReady
-                                ? 'Firebase connected (group2-spendwise-app)'
-                                : 'Local Offline Preview Mode',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (firebaseStatusNote != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      firebaseStatusNote!,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.85),
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              'Team Feature Modules',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-            ),
-            const SizedBox(height: 10),
-            for (final item in _modules) ...[
-              Card(
-                child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 6,
-                  ),
-                  leading: CircleAvatar(
-                    backgroundColor: scheme.primaryContainer,
-                    child: Icon(
-                      item.branch.contains('Ready')
-                          ? Icons.check_circle_rounded
-                          : Icons.account_tree_rounded,
-                      color: scheme.onPrimaryContainer,
-                      size: 20,
-                    ),
-                  ),
-                  title: Text(
-                    item.module,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                    ),
-                  ),
-                  subtitle: Text(
-                    '${item.owner}\n${item.branch}',
-                    style: TextStyle(
-                      color: scheme.onSurfaceVariant,
-                      fontSize: 12,
-                      height: 1.35,
-                    ),
-                  ),
-                  isThreeLine: true,
-                ),
-              ),
-              const SizedBox(height: 8),
-            ],
-          ],
+    _syncActiveUser(user);
+
+    if (user == null) {
+      return AuthScreen(
+        isFirebaseBacked: authVm.isFirebaseBacked,
+        isLoading: authVm.isLoading,
+        errorMessage: authVm.errorMessage,
+        isDarkMode: themeVm.isDarkMode,
+        onSignIn: (email, password) =>
+            authVm.signIn(email: email, password: password),
+        onRegister: (name, email, password) =>
+            authVm.register(name: name, email: email, password: password),
+        onLocalDemoSignIn:
+            widget.firebaseReady ? null : authVm.signInAsLocalDemo,
+        onSendPasswordReset: authVm.sendPasswordReset,
+        onClearError: authVm.clearError,
+        onToggleTheme: themeVm.toggleTheme,
+      );
+    }
+
+    return _SpendWiseWorkspace(
+      user: user,
+      cameraService: widget.cameraService,
+      thumbnailService: widget.thumbnailService,
+      exportService: widget.exportService,
+    );
+  }
+}
+
+class _SpendWiseWorkspace extends StatefulWidget {
+  final UserProfile user;
+  final ReceiptCameraService cameraService;
+  final ReceiptThumbnailService thumbnailService;
+  final ReportExportService exportService;
+
+  const _SpendWiseWorkspace({
+    required this.user,
+    required this.cameraService,
+    required this.thumbnailService,
+    required this.exportService,
+  });
+
+  @override
+  State<_SpendWiseWorkspace> createState() => _SpendWiseWorkspaceState();
+}
+
+class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
+  int _selectedIndex = 0;
+  bool _isExportingPdf = false;
+  bool _isExportingCsv = false;
+
+  void _showSnack(String message, {SnackBarAction? action}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message), action: action));
+  }
+
+  List<BudgetEvaluation> _evaluateMonthBudgets(
+    FinanceViewModel financeVm,
+    String monthKey, {
+    List<TransactionItem>? overrideTransactions,
+  }) {
+    final txs = overrideTransactions ??
+        financeVm.transactions.where((t) => t.monthKey == monthKey).toList();
+    return BudgetAlertService.evaluateAll(
+      budgets: financeVm.budgets,
+      monthTransactions: txs,
+      categoryById: financeVm.categoryById,
+    );
+  }
+
+  Future<ReceiptAttachmentData?> _handleReceiptPick({
+    required bool fromCamera,
+  }) async {
+    final result = fromCamera
+        ? await widget.cameraService.captureFromCamera()
+        : await widget.cameraService.pickFromGallery();
+
+    if (!mounted) return null;
+
+    if (result.status == ReceiptCaptureStatus.cancelled) {
+      return null;
+    }
+
+    if (result.status == ReceiptCaptureStatus.permissionPermanentlyDenied) {
+      _showSnack(
+        result.errorMessage ?? 'Camera permission is permanently denied.',
+        action: SnackBarAction(
+          label: 'Settings',
+          onPressed: () {
+            unawaited(widget.cameraService.openSettings());
+          },
+        ),
+      );
+      return ReceiptAttachmentData(
+        message: result.errorMessage,
+        isError: true,
+      );
+    }
+
+    if (!result.isCaptured) {
+      return ReceiptAttachmentData(
+        message: result.errorMessage ?? 'Unable to attach receipt image.',
+        isError: true,
+      );
+    }
+
+    String? thumbBase64;
+    if (result.bytes != null && result.bytes!.isNotEmpty) {
+      thumbBase64 =
+          await widget.thumbnailService.encodeCompactThumbnail(result.bytes!);
+    }
+
+    final sizeText = result.fileSizeBytes != null
+        ? ' (${SpendWiseFormatters.formatFileSize(result.fileSizeBytes!)})'
+        : '';
+    return ReceiptAttachmentData(
+      fileName: result.fileName,
+      thumbBase64: thumbBase64,
+      fileSizeBytes: result.fileSizeBytes,
+      message: 'Receipt attached$sizeText',
+      isError: false,
+    );
+  }
+
+  Future<void> _openReceiptViewer({
+    String? receiptFile,
+    String? thumbBase64,
+    String title = 'Receipt',
+  }) async {
+    final File? resolved =
+        await widget.cameraService.resolveReceiptFile(receiptFile);
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ReceiptViewerPage(
+          localFile: resolved,
+          thumbBase64: thumbBase64,
+          title: title,
         ),
       ),
+    );
+  }
+
+  Future<void> _openAddScreen({
+    TransactionItem? editing,
+    bool autoTriggerCamera = false,
+  }) async {
+    final financeVm = context.read<FinanceViewModel>();
+    final authVm = context.read<AuthViewModel>();
+    final beforeEvals = editing != null
+        ? _evaluateMonthBudgets(financeVm, editing.monthKey)
+        : null;
+
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AddTransactionScreen(
+          initialTransaction: editing,
+          autoTriggerCamera: autoTriggerCamera,
+          onCaptureReceipt: () => _handleReceiptPick(fromCamera: true),
+          onPickGallery: () => _handleReceiptPick(fromCamera: false),
+          onPreviewReceipt: (file, thumb) {
+            unawaited(
+              _openReceiptViewer(receiptFile: file, thumbBase64: thumb),
+            );
+          },
+          onAfterSaveBudgetCheck: (saved) async {
+            if (!mounted) return;
+            final afterEvals = _evaluateMonthBudgets(financeVm, saved.monthKey);
+            final before = beforeEvals ??
+                _evaluateMonthBudgets(
+                  financeVm,
+                  saved.monthKey,
+                  overrideTransactions: financeVm.transactions
+                      .where(
+                        (t) => t.monthKey == saved.monthKey && t.id != saved.id,
+                      )
+                      .toList(),
+                );
+            await BudgetAlertService.showNewlyCrossedAlerts(
+              context: context,
+              isPro: authVm.isPro,
+              before: before,
+              after: afterEvals,
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openProUpgrade() async {
+    final authVm = context.read<AuthViewModel>();
+    final syncVm = context.read<SyncViewModel>();
+    final financeVm = context.read<FinanceViewModel>();
+
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Consumer<AuthViewModel>(
+          builder: (_, vm, _) => ProUpgradeScreen(
+            isPro: vm.isPro,
+            onChangeTier: (tier) async {
+              await vm.setPlanTier(tier);
+              final updated = vm.currentUser;
+              if (tier == PlanTier.pro && updated != null && syncVm.isOnline) {
+                await syncVm.autoSyncOnLogin(updated);
+                if (mounted) {
+                  await financeVm.refreshAll();
+                }
+              }
+            },
+          ),
+        ),
+      ),
+    );
+    // Keep lints happy by acknowledging authVm read above.
+    assert(authVm.currentUser != null || authVm.currentUser == null);
+  }
+
+  Future<void> _toggleSpeakSummary() async {
+    final tts = context.read<TtsSummaryService>();
+    if (tts.isSpeaking) {
+      await tts.stop();
+      return;
+    }
+    final financeVm = context.read<FinanceViewModel>();
+    final script = TtsSummaryService.buildMonthlySummaryScript(
+      monthLabel: SpendWiseFormatters.formatMonthLabel(financeVm.selectedMonth),
+      totalIncome: financeVm.totalIncome,
+      totalExpense: financeVm.totalExpense,
+      netBalance: financeVm.netBalance,
+      budgetStatusText: financeVm.overallBudgetStatusLabel,
+    );
+    await tts.speakSummary(script);
+  }
+
+  Future<void> _exportPdf() async {
+    final financeVm = context.read<FinanceViewModel>();
+    final user = context.read<AuthViewModel>().currentUser;
+    if (user == null || _isExportingPdf) return;
+    setState(() => _isExportingPdf = true);
+    try {
+      final evals = _evaluateMonthBudgets(financeVm, financeVm.selectedMonth);
+      await widget.exportService.exportAndSharePdf(
+        monthKey: financeVm.selectedMonth,
+        user: user,
+        transactions: financeVm.monthTransactions,
+        categoryById: financeVm.categoryById,
+        budgetEvaluations: evals,
+        totalIncome: financeVm.totalIncome,
+        totalExpense: financeVm.totalExpense,
+      );
+      _showSnack('Monthly PDF report ready to share.');
+    } catch (e) {
+      _showSnack('PDF export failed: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isExportingPdf = false);
+      }
+    }
+  }
+
+  Future<void> _exportCsv() async {
+    final financeVm = context.read<FinanceViewModel>();
+    if (_isExportingCsv) return;
+    setState(() => _isExportingCsv = true);
+    try {
+      await widget.exportService.exportAndShareCsv(
+        monthKey: financeVm.selectedMonth,
+        transactions: financeVm.monthTransactions,
+        categoryById: financeVm.categoryById,
+      );
+      _showSnack('Monthly CSV report ready to share.');
+    } catch (e) {
+      _showSnack('CSV export failed: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isExportingCsv = false);
+      }
+    }
+  }
+
+  Future<void> _syncNow() async {
+    final authVm = context.read<AuthViewModel>();
+    final syncVm = context.read<SyncViewModel>();
+    final financeVm = context.read<FinanceViewModel>();
+    final user = authVm.currentUser;
+    if (user == null) return;
+    final ok = await syncVm.syncNow(user: user);
+    if (ok && mounted) {
+      await financeVm.refreshAll();
+    }
+    final msg = syncVm.statusMessage ?? syncVm.errorMessage;
+    if (msg != null) {
+      _showSnack(msg);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final themeVm = context.watch<ThemeViewModel>();
+    final authVm = context.watch<AuthViewModel>();
+    final financeVm = context.watch<FinanceViewModel>();
+    final syncVm = context.watch<SyncViewModel>();
+    final tts = context.watch<TtsSummaryService>();
+    final user = authVm.currentUser ?? widget.user;
+
+    final pages = [
+      // Tab 0: Dashboard
+      DashboardScreen(
+        isDarkMode: themeVm.isDarkMode,
+        isPro: user.isPro,
+        isSpeaking: tts.isSpeaking,
+        onToggleTheme: themeVm.toggleTheme,
+        onSpeakSummary: _toggleSpeakSummary,
+        onOpenAdd: () => setState(() => _selectedIndex = 2),
+        onOpenAddWithReceipt: () => _openAddScreen(autoTriggerCamera: true),
+        onOpenHistory: () => setState(() => _selectedIndex = 1),
+        onOpenBudgets: () => setState(() => _selectedIndex = 3),
+        onOpenExport: () => setState(() => _selectedIndex = 4),
+        onOpenProUpgrade: _openProUpgrade,
+        onEditTransaction: (tx) => _openAddScreen(editing: tx),
+        onPreviewReceipt: (tx) => _openReceiptViewer(
+          receiptFile: tx.receiptFile,
+          thumbBase64: tx.receiptThumbBase64,
+          title: tx.note.isNotEmpty ? tx.note : 'Receipt',
+        ),
+      ),
+      // Tab 1: History
+      HistoryScreen(
+        onOpenAdd: () => setState(() => _selectedIndex = 2),
+        onEditTransaction: (tx) => _openAddScreen(editing: tx),
+        onPreviewReceipt: (tx) => _openReceiptViewer(
+          receiptFile: tx.receiptFile,
+          thumbBase64: tx.receiptThumbBase64,
+          title: tx.note.isNotEmpty ? tx.note : 'Receipt',
+        ),
+      ),
+      // Tab 2: Quick Add
+      AddTransactionScreen(
+        onCaptureReceipt: () => _handleReceiptPick(fromCamera: true),
+        onPickGallery: () => _handleReceiptPick(fromCamera: false),
+        onPreviewReceipt: (file, thumb) {
+          unawaited(_openReceiptViewer(receiptFile: file, thumbBase64: thumb));
+        },
+        onAfterSaveBudgetCheck: (saved) async {
+          if (!mounted) return;
+          final afterEvals = _evaluateMonthBudgets(financeVm, saved.monthKey);
+          final beforeEvals = _evaluateMonthBudgets(
+            financeVm,
+            saved.monthKey,
+            overrideTransactions: financeVm.transactions
+                .where((t) => t.monthKey == saved.monthKey && t.id != saved.id)
+                .toList(),
+          );
+          await BudgetAlertService.showNewlyCrossedAlerts(
+            context: context,
+            isPro: authVm.isPro,
+            before: beforeEvals,
+            after: afterEvals,
+          );
+        },
+        onSaved: () {
+          if (mounted) {
+            setState(() => _selectedIndex = 0);
+          }
+        },
+      ),
+      // Tab 3: Budgets & Goals
+      BudgetsGoalsScreen(
+        isPro: user.isPro,
+        onOpenProUpgrade: _openProUpgrade,
+        goalCardBuilder: (context, goal, onTopUp, onEdit, onDelete) =>
+            SavingsGoalCard(
+          goal: goal,
+          onTopUp: onTopUp,
+          onEdit: onEdit,
+          onDelete: onDelete,
+        ),
+      ),
+      // Tab 4: Profile & Sync
+      ProfileSyncScreen(
+        user: user,
+        isFirebaseBacked: authVm.isFirebaseBacked,
+        isOnline: syncVm.isOnline,
+        isSyncing: syncVm.isSyncing,
+        formattedLastSynced: syncVm.formattedLastSynced,
+        syncStatusMessage: syncVm.statusMessage,
+        syncErrorMessage: syncVm.errorMessage,
+        selectedMonthLabel:
+            SpendWiseFormatters.formatMonthLabel(financeVm.selectedMonth),
+        monthEntryCount: financeVm.monthTransactions.length,
+        isDarkMode: themeVm.isDarkMode,
+        isExportingPdf: _isExportingPdf,
+        isExportingCsv: _isExportingCsv,
+        onUpdateName: (newName) async {
+          final ok = await authVm.updateDisplayName(newName);
+          _showSnack(
+            ok
+                ? 'Display name updated.'
+                : (authVm.errorMessage ?? 'Could not update display name.'),
+          );
+        },
+        onSendEmailVerification: () async {
+          final ok = await authVm.sendEmailVerification();
+          _showSnack(
+            ok
+                ? (authVm.isFirebaseBacked
+                    ? 'Verification email sent.'
+                    : 'Local Preview: email verification simulated.')
+                : (authVm.errorMessage ?? 'Could not send verification email.'),
+          );
+        },
+        onReloadVerification: () async {
+          await authVm.reloadUser();
+          _showSnack('Account status refreshed.');
+        },
+        onToggleDarkMode: themeVm.setDarkMode,
+        onTogglePro: (enabled) async {
+          await authVm.setPlanTier(enabled ? PlanTier.pro : PlanTier.free);
+          final updated = authVm.currentUser;
+          if (enabled && updated != null && syncVm.isOnline) {
+            await syncVm.autoSyncOnLogin(updated);
+            if (mounted) {
+              await financeVm.refreshAll();
+            }
+          }
+        },
+        onToggleSyncThumbnails: authVm.setSyncReceiptThumbnails,
+        onOpenProUpgrade: _openProUpgrade,
+        onManageCategories: () {
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const ManageCategoriesScreen(),
+            ),
+          );
+        },
+        onSyncNow: _syncNow,
+        onExportPdf: _exportPdf,
+        onExportCsv: _exportCsv,
+        onLoadDemoData: () async {
+          await financeVm.seedDemoStudentData();
+          _showSnack('Loaded sample Malaysian student records.');
+        },
+        onClearDemoData: () async {
+          await financeVm.clearAllUserData();
+          _showSnack('All account records cleared.');
+        },
+        onSignOut: () {
+          unawaited(authVm.signOut());
+        },
+      ),
+    ];
+
+    return AdaptiveShell(
+      selectedIndex: _selectedIndex,
+      onDestinationSelected: (index) => setState(() => _selectedIndex = index),
+      pages: pages,
     );
   }
 }

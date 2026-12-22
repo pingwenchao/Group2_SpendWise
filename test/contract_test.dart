@@ -173,7 +173,7 @@ void main() {
     expect(TransactionItem.fromMap(tx.toMap()).receiptThumbBase64, 'AAAABBBB');
   });
 
-  testWidgets('SpendWiseApp foundation boots cleanly on narrow screens',
+  testWidgets('SpendWiseApp boots cleanly onto AuthScreen on narrow screens',
       (tester) async {
     tester.view.physicalSize = const Size(400, 840);
     tester.view.devicePixelRatio = 1.0;
@@ -186,8 +186,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('SpendWise'), findsOneWidget);
-    expect(find.text('Team Feature Modules'), findsOneWidget);
-    expect(find.text('Local Offline Preview Mode'), findsOneWidget);
+    expect(find.text('Sign In'), findsWidgets);
+    expect(find.text('Continue in Local Preview'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
