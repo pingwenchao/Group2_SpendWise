@@ -7,6 +7,24 @@ import 'package:spendwise/models/savings_goal.dart';
 import 'package:spendwise/models/transaction_item.dart';
 import 'package:spendwise/models/user_profile.dart';
 
+/// Shared deterministic logical clock for simulated multi-device sync tests.
+/// Prevents wall-clock races when two [FakeSpendWiseRepository] instances
+/// perform mutations within the same millisecond on fast CI runners.
+class _SharedLogicalClock {
+  int _current = 1000;
+
+  int tick() => ++_current;
+}
+
+class _ClockedFakeRepository extends FakeSpendWiseRepository {
+  final _SharedLogicalClock _sharedClock;
+
+  _ClockedFakeRepository(this._sharedClock);
+
+  @override
+  int nextTimestamp() => _sharedClock.tick();
+}
+
 /// Simulates the Pro incremental push/pull/merge cycle on one device,
 /// advancing the device's sync cursor strictly via `maxUpdatedAt` (never
 /// `DateTime.now()`).
@@ -54,8 +72,9 @@ void main() {
         updatedAt: 1,
       );
 
-      final deviceA = FakeSpendWiseRepository();
-      final deviceB = FakeSpendWiseRepository();
+      final clock = _SharedLogicalClock();
+      final deviceA = _ClockedFakeRepository(clock);
+      final deviceB = _ClockedFakeRepository(clock);
       final cloud = FakeCloudSyncBackend();
 
       int cursorA = 0;
@@ -259,8 +278,9 @@ void main() {
         updatedAt: 1,
       );
 
-      final deviceA = FakeSpendWiseRepository();
-      final deviceB = FakeSpendWiseRepository();
+      final clock = _SharedLogicalClock();
+      final deviceA = _ClockedFakeRepository(clock);
+      final deviceB = _ClockedFakeRepository(clock);
       final cloud = FakeCloudSyncBackend();
 
       await deviceA.seedDefaultCategories(uid);
@@ -362,8 +382,9 @@ void main() {
         updatedAt: 1,
       );
 
-      final sharedDeviceRepo = FakeSpendWiseRepository();
-      final betaSecondDeviceRepo = FakeSpendWiseRepository();
+      final clock = _SharedLogicalClock();
+      final sharedDeviceRepo = _ClockedFakeRepository(clock);
+      final betaSecondDeviceRepo = _ClockedFakeRepository(clock);
       final sharedCloud = FakeCloudSyncBackend();
 
       await sharedDeviceRepo.seedDefaultCategories(userAlpha.uid);
