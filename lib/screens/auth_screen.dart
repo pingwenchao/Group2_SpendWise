@@ -1,0 +1,821 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../theme/spendwise_theme.dart';
+
+/// Sign in / register gateway.
+///
+/// The screen only talks to the outside through callbacks, so it compiles and
+/// can be tested without Firebase or any ViewModel. `lib/app.dart` connects it
+/// to the real authentication logic.
+class AuthScreen extends StatefulWidget {
+  final bool isFirebaseBacked;
+  final bool isLoading;
+  final String? errorMessage;
+  final Future<bool> Function(String email, String password) onSignIn;
+  final Future<bool> Function(String name, String email, String password)
+      onRegister;
+  final Future<bool> Function()? onLocalDemoSignIn;
+  final Future<bool> Function(String email)? onSendPasswordReset;
+  final VoidCallback? onClearError;
+  final VoidCallback? onToggleTheme;
+  final bool isDarkMode;
+
+  const AuthScreen({
+    super.key,
+    required this.isFirebaseBacked,
+    this.isLoading = false,
+    this.errorMessage,
+    required this.onSignIn,
+    required this.onRegister,
+    this.onLocalDemoSignIn,
+    this.onSendPasswordReset,
+    this.onClearError,
+    this.onToggleTheme,
+    this.isDarkMode = false,
+  });
+
+  @override
+  State<AuthScreen> createState() => _AuthScreenState();
+}
+
+class _AuthScreenState extends State<AuthScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+
+  bool _isRegister = false;
+  bool _obscurePassword = true;
+  bool _isSubmitting = false;
+
+  /// Set when an action fails, in case the parent gives no error message.
+  bool _lastActionFailed = false;
+
+  bool get _isBusy => widget.isLoading || _isSubmitting;
+
+  String? get _visibleError =>
+      widget.errorMessage ??
+      (_lastActionFailed ? 'Something went wrong. Please try again.' : null);
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _clearError() {
+    if (_lastActionFailed) setState(() => _lastActionFailed = false);
+    if (widget.errorMessage != null) widget.onClearError?.call();
+  }
+
+  void _switchMode(bool isRegister) {
+    if (isRegister == _isRegister) return;
+    _clearError();
+    setState(() => _isRegister = isRegister);
+  }
+
+  Future<void> _run(Future<bool> Function() action) async {
+    if (_isBusy) return;
+    FocusScope.of(context).unfocus();
+    _clearError();
+    setState(() => _isSubmitting = true);
+
+    var succeeded = false;
+    try {
+      succeeded = await action();
+    } catch (error) {
+      debugPrint('AuthScreen action failed: $error');
+    }
+
+    if (succeeded) TextInput.finishAutofillContext();
+    if (!mounted) return;
+    setState(() {
+      _isSubmitting = false;
+      _lastActionFailed = !succeeded;
+    });
+  }
+
+  void _submit() {
+    if (_isBusy || !(_formKey.currentState?.validate() ?? false)) return;
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    _run(
+      () => _isRegister
+          ? widget.onRegister(_nameController.text.trim(), email, password)
+          : widget.onSignIn(email, password),
+    );
+  }
+
+  Future<void> _openPasswordReset() async {
+    _clearError();
+    final sentTo = await showDialog<String>(
+      context: context,
+      builder: (_) => _PasswordResetDialog(
+        initialEmail: _emailController.text.trim(),
+        isFirebaseBacked: widget.isFirebaseBacked,
+        onSend: widget.onSendPasswordReset!,
+      ),
+    );
+    if (sentTo == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          widget.isFirebaseBacked
+              ? 'If $sentTo is registered, a reset link is on its way.'
+              : 'Local Preview: no real email was sent.',
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // The header behind the status bar is always dark green.
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        body: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          child: Column(
+            children: [
+              _BrandHeader(
+                isFirebaseBacked: widget.isFirebaseBacked,
+                isDarkMode: widget.isDarkMode,
+                onToggleTheme: widget.onToggleTheme,
+              ),
+              // Pulls the form card up so it floats over the green header.
+              Transform.translate(
+                offset: const Offset(0, -_BrandHeader.cardOverlap),
+                child: SafeArea(
+                  top: false,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 440),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _buildFormCard(context),
+                            const SizedBox(height: 20),
+                            const _PrivacyNote(),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFormCard(BuildContext context) {
+    final error = _visibleError;
+    final showLocalPreview =
+        !widget.isFirebaseBacked && widget.onLocalDemoSignIn != null;
+
+    return Container(
+      decoration: SpendWiseTheme.elevatedCard(
+        context,
+        radius: SpendWiseTheme.heroRadius,
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Form(
+            key: _formKey,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            child: AutofillGroup(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _ModeSwitcher(
+                    isRegister: _isRegister,
+                    onChanged: _isBusy ? null : _switchMode,
+                  ),
+                  const SizedBox(height: 20),
+                  if (error != null) ...[
+                    _ErrorBanner(message: error, onDismiss: _clearError),
+                    const SizedBox(height: 16),
+                  ],
+                  _buildNameField(),
+                  _buildEmailField(),
+                  const SizedBox(height: 14),
+                  _buildPasswordField(),
+                  if (!_isRegister && widget.onSendPasswordReset != null)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: _isBusy ? null : _openPasswordReset,
+                        child: const Text('Forgot Password?'),
+                      ),
+                    )
+                  else
+                    const SizedBox(height: 20),
+                  _buildSubmitButton(),
+                  if (showLocalPreview) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: _isBusy
+                          ? null
+                          : () => _run(widget.onLocalDemoSignIn!),
+                      icon: const Icon(Icons.phone_android_rounded, size: 20),
+                      label: const Text('Continue in Local Preview'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNameField() {
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: !_isRegister
+          ? const SizedBox(width: double.infinity)
+          : Padding(
+              // Leaves room for the floating label inside the clipped area.
+              padding: const EdgeInsets.only(bottom: 14),
+              child: TextFormField(
+                controller: _nameController,
+                enabled: !_isBusy,
+                textCapitalization: TextCapitalization.words,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.name],
+                decoration: const InputDecoration(
+                  labelText: 'Full name',
+                  prefixIcon: Icon(Icons.person_outline_rounded),
+                ),
+                validator: _AuthValidators.name,
+                onChanged: (_) => _clearError(),
+              ),
+            ),
+    );
+  }
+
+  Widget _buildEmailField() {
+    return TextFormField(
+      // A new key per mode drops old validation errors but keeps the text.
+      key: ValueKey('email_$_isRegister'),
+      controller: _emailController,
+      enabled: !_isBusy,
+      keyboardType: TextInputType.emailAddress,
+      textInputAction: TextInputAction.next,
+      autocorrect: false,
+      autofillHints: const [AutofillHints.email],
+      decoration: const InputDecoration(
+        labelText: 'Email',
+        hintText: 'name@student.upm.edu.my',
+        prefixIcon: Icon(Icons.mail_outline_rounded),
+      ),
+      validator: _AuthValidators.email,
+      onChanged: (_) => _clearError(),
+    );
+  }
+
+  Widget _buildPasswordField() {
+    final toggleLabel = _obscurePassword ? 'Show password' : 'Hide password';
+
+    return TextFormField(
+      key: ValueKey('password_$_isRegister'),
+      controller: _passwordController,
+      enabled: !_isBusy,
+      obscureText: _obscurePassword,
+      enableSuggestions: false,
+      autocorrect: false,
+      textInputAction: TextInputAction.done,
+      autofillHints: [
+        _isRegister ? AutofillHints.newPassword : AutofillHints.password,
+      ],
+      decoration: InputDecoration(
+        labelText: 'Password',
+        helperText: _isRegister ? 'At least 6 characters' : null,
+        prefixIcon: const Icon(Icons.lock_outline_rounded),
+        suffixIcon: IconButton(
+          tooltip: toggleLabel,
+          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+          icon: Icon(
+            _obscurePassword
+                ? Icons.visibility_outlined
+                : Icons.visibility_off_outlined,
+            semanticLabel: toggleLabel,
+          ),
+        ),
+      ),
+      validator: _isRegister
+          ? _AuthValidators.newPassword
+          : _AuthValidators.currentPassword,
+      onChanged: (_) => _clearError(),
+      onFieldSubmitted: (_) => _submit(),
+    );
+  }
+
+  Widget _buildSubmitButton() {
+    final label = _isRegister ? 'Create Account' : 'Sign In';
+
+    return FilledButton(
+      onPressed: _isBusy ? null : _submit,
+      child: _isBusy
+          ? const SizedBox.square(
+              dimension: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                semanticsLabel: 'Please wait',
+              ),
+            )
+          : Text(label),
+    );
+  }
+}
+
+/// Form rules shared by the main form and the reset dialog.
+class _AuthValidators {
+  _AuthValidators._();
+
+  static final RegExp _emailPattern =
+      RegExp(r'^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$');
+
+  static String? name(String? value) {
+    final name = value?.trim() ?? '';
+    if (name.isEmpty) return 'Please enter your name.';
+    if (name.length < 2) return 'Name must have at least 2 characters.';
+    return null;
+  }
+
+  static String? email(String? value) {
+    final email = value?.trim() ?? '';
+    if (email.isEmpty) return 'Please enter your email.';
+    if (!_emailPattern.hasMatch(email)) {
+      return 'Please enter a valid email address.';
+    }
+    return null;
+  }
+
+  static String? currentPassword(String? value) =>
+      (value ?? '').isEmpty ? 'Please enter your password.' : null;
+
+  static String? newPassword(String? value) {
+    final password = value ?? '';
+    if (password.isEmpty) return 'Please create a password.';
+    // Firebase Authentication rejects anything shorter than 6 characters.
+    if (password.length < 6) return 'Use at least 6 characters.';
+    return null;
+  }
+}
+
+/// Curved emerald header with logo, tagline, and connection status.
+class _BrandHeader extends StatelessWidget {
+  static const double cardOverlap = 44;
+
+  final bool isFirebaseBacked;
+  final bool isDarkMode;
+  final VoidCallback? onToggleTheme;
+
+  const _BrandHeader({
+    required this.isFirebaseBacked,
+    required this.isDarkMode,
+    required this.onToggleTheme,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final themeLabel =
+        isDarkMode ? 'Switch to light mode' : 'Switch to dark mode';
+
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: SpendWiseTheme.heroGradient,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(36)),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: SafeArea(
+          bottom: false,
+          child: Stack(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  24,
+                  28,
+                  24,
+                  cardOverlap + 28,
+                ),
+                child: Center(
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Icon(
+                          Icons.account_balance_wallet_rounded,
+                          color: Colors.white,
+                          size: 32,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Semantics(
+                        header: true,
+                        child: const Text(
+                          'SpendWise',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 30,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.8,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Smart money habits for students',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: SpendWiseTheme.mintOnGradient,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      _ConnectionPill(isFirebaseBacked: isFirebaseBacked),
+                    ],
+                  ),
+                ),
+              ),
+              if (onToggleTheme != null)
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: IconButton(
+                    tooltip: themeLabel,
+                    onPressed: onToggleTheme,
+                    color: Colors.white,
+                    icon: Icon(
+                      isDarkMode
+                          ? Icons.light_mode_rounded
+                          : Icons.dark_mode_rounded,
+                      semanticLabel: themeLabel,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ConnectionPill extends StatelessWidget {
+  final bool isFirebaseBacked;
+
+  const _ConnectionPill({required this.isFirebaseBacked});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: SpendWiseTheme.deepEmerald.withValues(alpha: 0.42),
+        borderRadius: BorderRadius.circular(SpendWiseTheme.pillRadius),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            isFirebaseBacked
+                ? Icons.cloud_done_rounded
+                : Icons.phonelink_lock_rounded,
+            color: Colors.white,
+            size: 16,
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              isFirebaseBacked ? 'Cloud account ready' : 'Local Offline Preview',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Sliding two-option control for Sign In / Register.
+class _ModeSwitcher extends StatelessWidget {
+  final bool isRegister;
+  final ValueChanged<bool>? onChanged;
+
+  const _ModeSwitcher({required this.isRegister, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: theme.inputDecorationTheme.fillColor,
+        borderRadius: BorderRadius.circular(SpendWiseTheme.controlRadius),
+      ),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: AnimatedAlign(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              alignment:
+                  isRegister ? Alignment.centerRight : Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: 0.5,
+                heightFactor: 1,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? theme.colorScheme.primaryContainer
+                        : SpendWiseTheme.lightCard,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: isDark ? null : SpendWiseTheme.softCardShadow,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              _buildSegment(theme, label: 'Sign In', value: false),
+              _buildSegment(theme, label: 'Register', value: true),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSegment(
+    ThemeData theme, {
+    required String label,
+    required bool value,
+  }) {
+    final isSelected = value == isRegister;
+    final scheme = theme.colorScheme;
+
+    return Expanded(
+      child: MergeSemantics(
+        child: Semantics(
+          button: true,
+          selected: isSelected,
+          inMutuallyExclusiveGroup: true,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: onChanged == null ? null : () => onChanged!(value),
+            child: Container(
+              constraints: const BoxConstraints(
+                minHeight: SpendWiseTheme.minTouchTarget,
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: isSelected
+                      ? scheme.onPrimaryContainer
+                      : scheme.onSurfaceVariant,
+                  fontSize: 14,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ErrorBanner extends StatelessWidget {
+  final String message;
+  final VoidCallback? onDismiss;
+
+  const _ErrorBanner({required this.message, this.onDismiss});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      child: Container(
+        constraints: const BoxConstraints(
+          minHeight: SpendWiseTheme.minTouchTarget,
+        ),
+        padding: EdgeInsets.fromLTRB(14, 0, onDismiss == null ? 14 : 0, 0),
+        decoration: BoxDecoration(
+          color: scheme.errorContainer,
+          borderRadius: BorderRadius.circular(SpendWiseTheme.controlRadius),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.error_outline_rounded,
+              color: scheme.onErrorContainer,
+              size: 20,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Text(
+                  message,
+                  style: TextStyle(
+                    color: scheme.onErrorContainer,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    height: 1.35,
+                  ),
+                ),
+              ),
+            ),
+            if (onDismiss != null)
+              IconButton(
+                tooltip: 'Dismiss error',
+                onPressed: onDismiss,
+                color: scheme.onErrorContainer,
+                icon: const Icon(
+                  Icons.close_rounded,
+                  size: 20,
+                  semanticLabel: 'Dismiss error',
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PrivacyNote extends StatelessWidget {
+  const _PrivacyNote();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Text(
+        'Only your name, email, and records you enter are stored. '
+        'No bank login required.',
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          fontSize: 12,
+          height: 1.45,
+        ),
+      ),
+    );
+  }
+}
+
+/// Closes with the email address once the reset request succeeds.
+class _PasswordResetDialog extends StatefulWidget {
+  final String initialEmail;
+  final bool isFirebaseBacked;
+  final Future<bool> Function(String email) onSend;
+
+  const _PasswordResetDialog({
+    required this.initialEmail,
+    required this.isFirebaseBacked,
+    required this.onSend,
+  });
+
+  @override
+  State<_PasswordResetDialog> createState() => _PasswordResetDialogState();
+}
+
+class _PasswordResetDialogState extends State<_PasswordResetDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _emailController =
+      TextEditingController(text: widget.initialEmail);
+  bool _isSending = false;
+  bool _hasFailed = false;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    if (_isSending || !(_formKey.currentState?.validate() ?? false)) return;
+    final email = _emailController.text.trim();
+    setState(() {
+      _isSending = true;
+      _hasFailed = false;
+    });
+
+    var succeeded = false;
+    try {
+      succeeded = await widget.onSend(email);
+    } catch (error) {
+      debugPrint('Password reset failed: $error');
+    }
+
+    if (!mounted) return;
+    if (succeeded) {
+      Navigator.of(context).pop(email);
+      return;
+    }
+    setState(() {
+      _isSending = false;
+      _hasFailed = true;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      scrollable: true,
+      title: const Text('Reset password'),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              widget.isFirebaseBacked
+                  ? 'Enter your account email and we will send you a reset link.'
+                  : 'You are in Local Preview, so no real email will be sent.',
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _emailController,
+              enabled: !_isSending,
+              autofocus: true,
+              keyboardType: TextInputType.emailAddress,
+              autocorrect: false,
+              decoration: const InputDecoration(
+                labelText: 'Account email',
+                prefixIcon: Icon(Icons.mail_outline_rounded),
+              ),
+              validator: _AuthValidators.email,
+              onFieldSubmitted: (_) => _send(),
+            ),
+            if (_hasFailed) ...[
+              const SizedBox(height: 12),
+              const _ErrorBanner(
+                message: 'Could not send the reset email. Check the address '
+                    'and your connection, then try again.',
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isSending ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _isSending ? null : _send,
+          child: _isSending
+              ? const SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    semanticsLabel: 'Sending',
+                  ),
+                )
+              : const Text('Send Link'),
+        ),
+      ],
+    );
+  }
+}
