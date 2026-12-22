@@ -25,28 +25,39 @@ flutter pub get
 
 ---
 
-## 2. Role, Branch & File Ownership Matrix (Zero Overlap)
+## 2. Role, Branch, Issue & Detailed Spec Matrix (Zero Overlap)
 
-| Member | Matric | GitHub | Branch | Owned Paths |
-| :--- | :---: | :---: | :--- | :--- |
-| **PING WENCHAO** | 226969 | `@pingwenchao` | `main`, `chore/ci-docs` | `.github/*`, `README.md`, `docs/TEAM_HANDOFF.md`, `android/app/google-services.json.example`, `lib/main.dart`, `lib/app.dart` (integration wiring), PR reviews |
-| **SHENG JIAWEI** | 226994 | `@226994-oss` | `feat/backend-data-sync` | `lib/data/local/*`, `lib/data/repositories/sqlite_spendwise_repository.dart`, `lib/data/remote/firebase_auth_service.dart`, `lib/data/remote/firestore_cloud_sync_backend.dart`, `lib/viewmodels/auth_viewmodel.dart`, `lib/viewmodels/sync_viewmodel.dart` |
-| **LI JINZE** | 226805 | `@dawnL1777` | `feat/ui-design-system` | `lib/theme/spendwise_theme.dart`, `lib/viewmodels/theme_viewmodel.dart`, `lib/widgets/hero_balance_card.dart`, `lib/widgets/status_badge.dart`, `lib/widgets/empty_state_card.dart`, `lib/widgets/section_header.dart`, `lib/screens/auth_screen.dart`, `lib/screens/profile_sync_screen.dart` |
-| **CHEN SHUAIPENG** | 228163 | `@228163-Leo` | `feat/frontend-core-screens` | `lib/utils/formatters.dart`, `lib/viewmodels/finance_viewmodel.dart`, `lib/widgets/adaptive_shell.dart`, `lib/widgets/transaction_detail_sheet.dart`, `lib/screens/dashboard_screen.dart`, `lib/screens/add_transaction_screen.dart`, `lib/screens/history_screen.dart`, `lib/screens/budgets_goals_screen.dart`, `lib/screens/manage_categories_screen.dart` |
-| **PAN ZIHENG** | 226922 | `@pannnnn-cyber` | `feat/camera-and-tests` | `lib/services/receipt_camera_service.dart`, `lib/services/receipt_thumbnail_service.dart`, `lib/services/tts_summary_service.dart`, `lib/widgets/receipt_viewer_page.dart`, `test/*`, `docs/functional_test_cases.md` |
-| **MA LINGXIANG** | 226885 | `@226885-jpg` | `feat/pro-pack-business` | `lib/services/budget_alert_service.dart`, `lib/services/report_export_service.dart`, `lib/screens/pro_upgrade_screen.dart`, `lib/widgets/savings_goal_card.dart`, `docs/usability_and_market_survey.md` |
+| Member | Matric | GitHub | Issue | Branch | Detailed Engineering Spec |
+| :--- | :---: | :---: | :---: | :--- | :--- |
+| **PING WENCHAO** | 226969 | `@pingwenchao` | [#2](https://github.com/pingwenchao/Group2_SpendWise/issues/2) | `main`, `chore/ci-docs` | Leader integration, `.github/*`, `README.md`, `lib/main.dart`, `lib/app.dart` |
+| **SHENG JIAWEI** | 226994 | `@226994-oss` | [#3](https://github.com/pingwenchao/Group2_SpendWise/issues/3) | `feat/backend-data-sync` | [`handoffs/01_sheng_jiawei_backend.md`](handoffs/01_sheng_jiawei_backend.md) |
+| **LI JINZE** | 226805 | `@dawnL1777` | [#4](https://github.com/pingwenchao/Group2_SpendWise/issues/4) | `feat/ui-design-system` | [`handoffs/02_li_jinze_ui_ux.md`](handoffs/02_li_jinze_ui_ux.md) |
+| **CHEN SHUAIPENG** | 228163 | `@228163-Leo` | [#5](https://github.com/pingwenchao/Group2_SpendWise/issues/5) | `feat/frontend-core-screens` | [`handoffs/03_chen_shuaipeng_frontend.md`](handoffs/03_chen_shuaipeng_frontend.md) |
+| **PAN ZIHENG** | 226922 | `@pannnnn-cyber` | [#6](https://github.com/pingwenchao/Group2_SpendWise/issues/6) | `feat/camera-and-tests` | [`handoffs/04_pan_ziheng_mobile_qa.md`](handoffs/04_pan_ziheng_mobile_qa.md) |
+| **MA LINGXIANG** | 226885 | `@226885-jpg` | [#7](https://github.com/pingwenchao/Group2_SpendWise/issues/7) | `feat/pro-pack-business` | [`handoffs/05_ma_lingxiang_business_qa.md`](handoffs/05_ma_lingxiang_business_qa.md) |
 
-> Frozen shared contracts on `main`: `lib/models/*`, `lib/data/repositories/spendwise_repository.dart`, `lib/data/repositories/fake_spendwise_repository.dart`, `lib/data/remote/auth_service.dart`, `lib/data/remote/cloud_sync_backend.dart`. Coordinate with `@pingwenchao` before changing any contract field.
+> **Frozen shared contracts on `main`:** `lib/models/*`, `lib/data/repositories/spendwise_repository.dart`, `lib/data/repositories/fake_spendwise_repository.dart`, `lib/data/remote/auth_service.dart`, `lib/data/remote/cloud_sync_backend.dart`. Coordinate with `@pingwenchao` before changing any contract field.
+
+> **Standalone CI Compilation Rule:** Each feature branch must compile and pass `flutter analyze --no-fatal-infos` and `flutter test` against `main` **without** importing files from other unmerged feature branches.
 
 ---
 
-## 3. Standard Feature Branch Workflow
+## 3. Recommended PR Merge Order
+1. Parallel development begins immediately across `#3`, `#4`, `#5`, `#6`, and `#7`.
+2. Review and merge into `main` in this low-risk order:
+   - First wave: `#3` Backend, `#4` UI/UX, `#6` Mobile/QA, `#7` Business/QA
+   - Second wave: `#5` Frontend Core Screens
+3. Final Leader integration (`#2`): Wire all merged ViewModels, screens, callbacks, and services inside `lib/main.dart` & `lib/app.dart`, add end-to-end widget tests, and verify the Firebase-linked Release APK build in GitHub Actions.
+
+---
+
+## 4. Standard Feature Branch Workflow
 ```bash
 git checkout main
 git pull origin main
 git checkout -b feat/your-branch-name
 
-# Make your changes, then verify locally:
+# Implement your assigned spec, then verify locally:
 flutter analyze --no-fatal-infos
 flutter test
 
@@ -55,4 +66,4 @@ git add .
 git commit -m "feat(scope): clear summary of change"
 git push -u origin feat/your-branch-name
 ```
-Then open a Pull Request on GitHub targeting `main`, link your assigned Issue (`Closes #<id>`), confirm CI turns green, and wait for `@pingwenchao` to review and merge.
+Open a Pull Request on GitHub targeting `main`, include `Closes #<issue_id>`, confirm CI turns green, and wait for `@pingwenchao` to review and merge.
