@@ -5,7 +5,7 @@ An offline-first personal finance and receipt tracker for Malaysian university s
 **Repository:** [pingwenchao/Group2_SpendWise](https://github.com/pingwenchao/Group2_SpendWise)  
 **Application ID:** `com.upm.ssw3401.group2.spendwise`  
 **Firebase Project:** `group2-spendwise-app` (Spark Free Plan)  
-**CI/CD Pipeline:** Two-stage GitHub Actions (`Analyze & Test` → `Build Release APK`) in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
+**CI/CD Pipeline:** Two-stage GitHub Actions (`Analyze & Test` → `Build & Distribute Release APK`, GitHub Actions Artifact + Firebase App Distribution) in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
 
 ---
 
@@ -66,7 +66,10 @@ Real credentials are **never committed** (`.gitignore` excludes `android/app/goo
        }
      }
      ```
-3. For GitHub Actions Release APK builds, store the JSON contents of `google-services.json` under **Settings → Secrets and variables → Actions → `GOOGLE_SERVICES_JSON`**.
+3. For GitHub Actions Release APK builds and Firebase App Distribution, configure these secrets under **Settings → Secrets and variables → Actions**:
+   - `GOOGLE_SERVICES_JSON`: contents of `android/app/google-services.json` (used for cloud-enabled Release APK builds).
+   - `FIREBASE_APP_ID`: Firebase Android App ID (`1:390499161672:android:...`).
+   - `CREDENTIAL_FILE_CONTENT`: Google Cloud Service Account JSON with the `Firebase App Distribution Admin` role (enables automatic upload to the Firebase App Distribution `testers` group on pushes to `main`).
 
 ---
 

@@ -36,7 +36,7 @@ jobs:
         run: flutter test
 
   build_release_apk:
-    name: Build Release APK
+    name: Build & Distribute Release APK
     needs: quality_gate
     if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -79,3 +79,27 @@ jobs:
         with:
           name: spendwise-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Check Firebase App Distribution secrets
+        id: check_firebase_distribution
+        env:
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+          CREDENTIAL_FILE_CONTENT: ${{ secrets.CREDENTIAL_FILE_CONTENT }}
+        run: |
+          if [ -n "$FIREBASE_APP_ID" ] && [ -n "$CREDENTIAL_FILE_CONTENT" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "Firebase App Distribution secrets detected; deployment enabled."
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "FIREBASE_APP_ID or CREDENTIAL_FILE_CONTENT not set; skipping Firebase App Distribution."
+          fi
+
+      - name: Deploy to Firebase App Distribution
+        if: steps.check_firebase_distribution.outputs.enabled == 'true'
+        uses: wzieba/Firebase-Distribution-Github-Action@v1
+        with:
+          appId: ${{ secrets.FIREBASE_APP_ID }}
+          serviceCredentialsFileContent: ${{ secrets.CREDENTIAL_FILE_CONTENT }}
+          groups: testers
+          file: build/app/outputs/flutter-apk/app-release.apk
+          releaseNotes: "SpendWise Release #${{ github.run_number }} (${{ github.sha }})"
