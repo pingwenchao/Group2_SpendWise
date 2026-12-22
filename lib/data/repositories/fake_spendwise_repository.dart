@@ -242,5 +242,9 @@ class FakeSpendWiseRepository implements SpendWiseRepository {
         _goals[g.id] = g;
       }
     }
+    final maxRemote = bundle.maxUpdatedAt(_clock);
+    if (maxRemote > _clock) {
+      _clock = maxRemote;
+    }
   }
 }
