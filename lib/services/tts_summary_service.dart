@@ -121,10 +121,21 @@ class TtsSummaryService extends ChangeNotifier {
       }
     }
     try {
-      await _flutterTts.setLanguage('en-US');
+      final dynamic langs = await _flutterTts.getLanguages;
+      if (langs is Iterable) {
+        for (final entry in langs) {
+          final code = entry?.toString() ?? '';
+          if (code.toLowerCase().startsWith('en')) {
+            await _flutterTts.setLanguage(code);
+            return;
+          }
+        }
+      }
     } catch (_) {
-      // Allow the device's default TTS locale to be used.
+      // Ignore unsupported getLanguages calls on headless/older engines.
     }
+    // Leave the device's default installed TTS voice active when no English
+    // pack is installed (e.g., domestic ROMs without Google Speech Services).
   }
 
   /// Stops any active narration and speaks [text]. Safe in test/headless

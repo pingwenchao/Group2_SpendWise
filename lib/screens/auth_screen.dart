@@ -124,7 +124,7 @@ class _AuthScreenState extends State<AuthScreen> {
       SnackBar(
         content: Text(
           widget.isFirebaseBacked
-              ? 'If $sentTo is registered, a reset link is on its way.'
+              ? 'If $sentTo is registered, a reset link is on its way. Check your Spam/Junk folder if it does not arrive.'
               : 'Local Preview: no real email was sent.',
         ),
       ),
@@ -263,12 +263,14 @@ class _AuthScreenState extends State<AuthScreen> {
               child: TextFormField(
                 controller: _nameController,
                 enabled: !_isBusy,
+                maxLength: 40,
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.name],
                 decoration: const InputDecoration(
                   labelText: 'Full name',
                   prefixIcon: Icon(Icons.person_outline_rounded),
+                  counterText: '',
                 ),
                 validator: _AuthValidators.name,
                 onChanged: (_) => _clearError(),

@@ -231,9 +231,41 @@ class FakeSpendWiseRepository implements SpendWiseRepository {
     for (final b in bundle.budgets) {
       if (b.uid != uid) continue;
       final local = _budgets[b.id];
-      if (local == null || b.updatedAt >= local.updatedAt) {
-        _budgets[b.id] = b;
+      if (local != null && b.updatedAt < local.updatedAt) continue;
+
+      if (!b.isDeleted) {
+        final normalizedCat =
+            (b.categoryId == null || b.categoryId!.isEmpty) ? null : b.categoryId;
+        final conflictingIds = <String>[];
+        bool newerLocalExists = false;
+        for (final existing in _budgets.values) {
+          final existingCat =
+              (existing.categoryId == null || existing.categoryId!.isEmpty)
+                  ? null
+                  : existing.categoryId;
+          if (existing.uid == uid &&
+              !existing.isDeleted &&
+              existing.id != b.id &&
+              existing.month == b.month &&
+              existingCat == normalizedCat) {
+            if (existing.updatedAt > b.updatedAt) {
+              newerLocalExists = true;
+            } else {
+              conflictingIds.add(existing.id);
+            }
+          }
+        }
+        if (newerLocalExists) {
+          _budgets[b.id] = b.copyWith(isDeleted: true);
+          continue;
+        }
+        for (final dupId in conflictingIds) {
+          final dup = _budgets[dupId]!;
+          _budgets[dupId] = dup.copyWith(isDeleted: true);
+        }
       }
+
+      _budgets[b.id] = b;
     }
     for (final g in bundle.goals) {
       if (g.uid != uid) continue;

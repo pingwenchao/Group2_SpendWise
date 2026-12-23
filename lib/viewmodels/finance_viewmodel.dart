@@ -642,6 +642,7 @@ class FinanceViewModel extends ChangeNotifier {
     String? id,
     required String title,
     required double targetAmount,
+    double? currentAmount,
     required DateTime deadline,
   }) async {
     final uid = _requireUid();
@@ -651,6 +652,9 @@ class FinanceViewModel extends ChangeNotifier {
     }
     if (!targetAmount.isFinite || targetAmount <= 0) {
       throw ArgumentError('Target amount must be greater than zero.');
+    }
+    if (currentAmount != null && (!currentAmount.isFinite || currentAmount < 0)) {
+      throw ArgumentError('Current saved amount cannot be negative.');
     }
 
     SavingsGoal? existing;
@@ -663,13 +667,17 @@ class FinanceViewModel extends ChangeNotifier {
       }
     }
 
+    final resolvedCurrent = currentAmount != null
+        ? (currentAmount * 100).round() / 100.0
+        : (existing?.currentAmount ?? 0.0);
+
     final goal = SavingsGoal(
       id: existing?.id ??
           ((id != null && id.trim().isNotEmpty) ? id.trim() : _uuid.v4()),
       uid: uid,
       title: trimmed,
       targetAmount: (targetAmount * 100).round() / 100.0,
-      currentAmount: existing?.currentAmount ?? 0.0,
+      currentAmount: resolvedCurrent,
       deadline: deadline,
       updatedAt: _nowProvider().millisecondsSinceEpoch,
       isDeleted: false,

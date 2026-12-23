@@ -45,6 +45,7 @@ class AddTransactionScreen extends StatefulWidget {
   final Future<ReceiptAttachmentData?> Function()? onPickGallery;
   final void Function(String? receiptFile, String? thumbBase64)?
       onPreviewReceipt;
+  final Future<void> Function(String fileName)? onDeleteOrphanReceipt;
   final Future<void> Function(TransactionItem saved)? onAfterSaveBudgetCheck;
   final VoidCallback? onSaved;
 
@@ -55,6 +56,7 @@ class AddTransactionScreen extends StatefulWidget {
     this.onCaptureReceipt,
     this.onPickGallery,
     this.onPreviewReceipt,
+    this.onDeleteOrphanReceipt,
     this.onAfterSaveBudgetCheck,
     this.onSaved,
   });
@@ -76,6 +78,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   String? _receiptFile;
   String? _receiptThumbBase64;
   int? _receiptSizeBytes;
+  late final String? _originalReceiptFile;
+  final List<String> _capturedSessionFiles = [];
+  bool _didSave = false;
   bool _isSaving = false;
   bool _isPickingReceipt = false;
 
@@ -89,6 +94,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     _selectedCategoryId = tx?.categoryId;
     _selectedDate = tx?.date ?? DateTime.now();
     _receiptFile = tx?.receiptFile;
+    _originalReceiptFile = tx?.receiptFile;
     _receiptThumbBase64 = tx?.receiptThumbBase64;
     _amountController = TextEditingController(
       text: tx != null ? tx.amount.toStringAsFixed(2) : '',
@@ -104,6 +110,13 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   @override
   void dispose() {
+    if (!_didSave && widget.onDeleteOrphanReceipt != null) {
+      for (final fileName in _capturedSessionFiles) {
+        if (fileName != _originalReceiptFile) {
+          widget.onDeleteOrphanReceipt!(fileName);
+        }
+      }
+    }
     _amountController.dispose();
     _noteController.dispose();
     super.dispose();
@@ -180,6 +193,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       if (result == null) return;
 
       if (result.hasAttachment) {
+        final newFile = result.fileName;
+        if (newFile != null && newFile.trim().isNotEmpty) {
+          _capturedSessionFiles.add(newFile.trim());
+        }
         setState(() {
           _receiptFile = result.fileName;
           _receiptThumbBase64 = result.thumbBase64;
@@ -205,6 +222,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   Future<void> _handleSave(FinanceViewModel vm) async {
     if (_isSaving) return;
+    FocusScope.of(context).unfocus();
     if (_formKey.currentState?.validate() != true) return;
 
     final amount = double.tryParse(_amountController.text.trim());
@@ -231,6 +249,21 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         receiptFile: _receiptFile,
         receiptThumbBase64: _receiptThumbBase64,
       );
+
+      _didSave = true;
+      if (widget.onDeleteOrphanReceipt != null) {
+        for (final fileName in _capturedSessionFiles) {
+          if (fileName != _receiptFile) {
+            await widget.onDeleteOrphanReceipt!(fileName);
+          }
+        }
+        if (_isEditing &&
+            _originalReceiptFile != null &&
+            _originalReceiptFile != _receiptFile) {
+          await widget.onDeleteOrphanReceipt!(_originalReceiptFile);
+        }
+      }
+      _capturedSessionFiles.clear();
 
       HapticFeedback.mediumImpact();
       if (!mounted) return;
@@ -586,6 +619,55 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                                 ),
                               ),
                             ),
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              ChoiceChip(
+                                label: const Text('Today'),
+                                selected: DateUtils.isSameDay(
+                                  _selectedDate,
+                                  DateTime.now(),
+                                ),
+                                onSelected: (_) {
+                                  final now = DateTime.now();
+                                  setState(() {
+                                    _selectedDate = DateTime(
+                                      now.year,
+                                      now.month,
+                                      now.day,
+                                      now.hour,
+                                      now.minute,
+                                    );
+                                  });
+                                },
+                              ),
+                              ChoiceChip(
+                                label: const Text('Yesterday'),
+                                selected: DateUtils.isSameDay(
+                                  _selectedDate,
+                                  DateTime.now().subtract(
+                                    const Duration(days: 1),
+                                  ),
+                                ),
+                                onSelected: (_) {
+                                  final y = DateTime.now().subtract(
+                                    const Duration(days: 1),
+                                  );
+                                  setState(() {
+                                    _selectedDate = DateTime(
+                                      y.year,
+                                      y.month,
+                                      y.day,
+                                      12,
+                                      0,
+                                    );
+                                  });
+                                },
+                              ),
+                            ],
                           ),
                           const Padding(
                             padding: EdgeInsets.symmetric(vertical: 10),

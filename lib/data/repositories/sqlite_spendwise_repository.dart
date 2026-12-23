@@ -419,14 +419,7 @@ class SqliteSpendWiseRepository implements SpendWiseRepository {
 
       for (final budget in bundle.budgets) {
         if (budget.uid != uid) continue;
-        await _mergeLwwRow(
-          txn,
-          table: AppDatabase.tableBudgets,
-          uid: uid,
-          id: budget.id,
-          remoteUpdatedAt: budget.updatedAt,
-          values: budget.toMap(),
-        );
+        await _mergeBudgetLwwWithDedup(txn, uid: uid, budget: budget);
       }
 
       for (final goal in bundle.goals) {
@@ -441,6 +434,99 @@ class SqliteSpendWiseRepository implements SpendWiseRepository {
         );
       }
     });
+  }
+
+  Future<void> _mergeBudgetLwwWithDedup(
+    Transaction txn, {
+    required String uid,
+    required BudgetItem budget,
+  }) async {
+    final existing = await txn.query(
+      AppDatabase.tableBudgets,
+      columns: ['uid', 'updatedAt'],
+      where: 'id = ?',
+      whereArgs: [budget.id],
+      limit: 1,
+    );
+
+    if (existing.isNotEmpty) {
+      final existingUid = existing.first['uid'] as String?;
+      if (existingUid != null && existingUid != uid) return;
+      final localUpdatedAt = (existing.first['updatedAt'] as num?)?.toInt() ?? 0;
+      if (budget.updatedAt < localUpdatedAt) return;
+    }
+
+    final normalizedCat =
+        (budget.categoryId == null || budget.categoryId!.isEmpty)
+            ? null
+            : budget.categoryId;
+
+    if (!budget.isDeleted) {
+      final List<Map<String, Object?>> conflicts = normalizedCat == null
+          ? await txn.query(
+              AppDatabase.tableBudgets,
+              columns: ['id', 'updatedAt'],
+              where:
+                  'uid = ? AND month = ? AND categoryId IS NULL AND isDeleted = 0 AND id != ?',
+              whereArgs: [uid, budget.month, budget.id],
+            )
+          : await txn.query(
+              AppDatabase.tableBudgets,
+              columns: ['id', 'updatedAt'],
+              where:
+                  'uid = ? AND month = ? AND categoryId = ? AND isDeleted = 0 AND id != ?',
+              whereArgs: [uid, budget.month, normalizedCat, budget.id],
+            );
+
+      bool newerLocalExists = false;
+      final olderIds = <String>[];
+      for (final row in conflicts) {
+        final rowTs = (row['updatedAt'] as num?)?.toInt() ?? 0;
+        if (rowTs > budget.updatedAt) {
+          newerLocalExists = true;
+        } else {
+          olderIds.add(row['id'] as String);
+        }
+      }
+
+      if (newerLocalExists) {
+        final tombstoned = budget.copyWith(
+          clearCategoryId: normalizedCat == null,
+          categoryId: normalizedCat,
+          isDeleted: true,
+        );
+        await txn.insert(
+          AppDatabase.tableBudgets,
+          tombstoned.toMap(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+        if (budget.updatedAt > _lastTs) {
+          _lastTs = budget.updatedAt;
+        }
+        return;
+      }
+
+      for (final dupId in olderIds) {
+        await txn.update(
+          AppDatabase.tableBudgets,
+          {'isDeleted': 1},
+          where: 'id = ? AND uid = ?',
+          whereArgs: [dupId, uid],
+        );
+      }
+    }
+
+    final normalized = normalizedCat == null
+        ? budget.copyWith(clearCategoryId: true)
+        : budget.copyWith(categoryId: normalizedCat);
+    await txn.insert(
+      AppDatabase.tableBudgets,
+      normalized.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+    if (budget.updatedAt > _lastTs) {
+      _lastTs = budget.updatedAt;
+    }
   }
 
   Future<void> _mergeLwwRow(

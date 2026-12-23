@@ -289,6 +289,53 @@ class BudgetsGoalsScreen extends StatelessWidget {
                             : (val) =>
                                 setModalState(() => selectedCategoryId = val),
                       ),
+                      if (existing == null) ...[
+                        Builder(
+                          builder: (context) {
+                            BudgetItem? dup;
+                            for (final b in vm.budgets) {
+                              final matches = selectedCategoryId == null
+                                  ? b.isOverall
+                                  : (!b.isOverall &&
+                                      b.categoryId == selectedCategoryId);
+                              if (matches) {
+                                dup = b;
+                                break;
+                              }
+                            }
+                            if (dup == null) return const SizedBox.shrink();
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 10),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.info_outline_rounded,
+                                    size: 16,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      'Existing limit: ${SpendWiseFormatters.formatMyr(dup.limitAmount)} — saving will update it.',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .primary,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ],
                       const SizedBox(height: 14),
                       TextFormField(
                         controller: amountController,
@@ -402,11 +449,14 @@ class BudgetsGoalsScreen extends StatelessWidget {
     final targetController = TextEditingController(
       text: existing != null ? existing.targetAmount.toStringAsFixed(2) : '',
     );
+    final currentController = TextEditingController(
+      text: existing != null ? existing.currentAmount.toStringAsFixed(2) : '0.00',
+    );
     DateTime deadline =
         existing?.deadline ?? DateTime.now().add(const Duration(days: 90));
 
     final result = await showDialog<
-        ({String title, double target, DateTime deadline})>(
+        ({String title, double target, double? current, DateTime deadline})>(
       context: context,
       builder: (dialogContext) {
         return StatefulBuilder(
@@ -463,6 +513,31 @@ class BudgetsGoalsScreen extends StatelessWidget {
                           return null;
                         },
                       ),
+                      if (existing != null) ...[
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: currentController,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(
+                              RegExp(r'^\d*\.?\d{0,2}'),
+                            ),
+                          ],
+                          decoration: const InputDecoration(
+                            labelText: 'Current Saved (RM)',
+                            prefixText: 'RM ',
+                          ),
+                          validator: (raw) {
+                            final val = double.tryParse((raw ?? '').trim());
+                            if (val == null || val < 0) {
+                              return 'Enter RM 0.00 or greater.';
+                            }
+                            return null;
+                          },
+                        ),
+                      ],
                       const SizedBox(height: 12),
                       OutlinedButton.icon(
                         onPressed: () async {
@@ -499,6 +574,9 @@ class BudgetsGoalsScreen extends StatelessWidget {
                     Navigator.of(dialogContext).pop((
                       title: titleController.text.trim(),
                       target: double.parse(targetController.text.trim()),
+                      current: existing != null
+                          ? double.parse(currentController.text.trim())
+                          : null,
                       deadline: deadline,
                     ));
                   },
@@ -513,12 +591,14 @@ class BudgetsGoalsScreen extends StatelessWidget {
 
     titleController.dispose();
     targetController.dispose();
+    currentController.dispose();
     if (result == null) return;
 
     await vm.saveSavingsGoal(
       id: existing?.id,
       title: result.title,
       targetAmount: result.target,
+      currentAmount: result.current,
       deadline: result.deadline,
     );
     HapticFeedback.lightImpact();

@@ -3,14 +3,17 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../data/remote/auth_service.dart';
+import '../data/remote/cloud_sync_backend.dart';
 import '../data/repositories/spendwise_repository.dart';
 import '../models/user_profile.dart';
 
 /// Authentication and account preference state manager.
 ///
 /// Subscribes to [AuthService.authStateChanges], automatically seeds default
-/// categories on login, and merges auth session updates with persisted local
-/// [UserProfile] preferences (`planTier`, `syncReceiptThumbnails`).
+/// categories on login, merges auth session updates with persisted local
+/// [UserProfile] preferences (`planTier`, `syncReceiptThumbnails`), and
+/// mirrors profile updates (`emailVerified`, `name`, `planTier`) to the cloud
+/// backend when available.
 class AuthViewModel extends ChangeNotifier {
   static const String localDemoUid = 'local_demo_student';
   static const String localDemoName = 'Demo Student';
@@ -18,10 +21,13 @@ class AuthViewModel extends ChangeNotifier {
 
   final AuthService _authService;
   final SpendWiseRepository _repository;
+  final CloudSyncBackend? _syncBackend;
 
   StreamSubscription<AuthSessionUser?>? _authSub;
   UserProfile? _currentUser;
   bool _isLoading = false;
+  bool _isInitializing = false;
+  bool _hadLocalProfileBeforeHydrate = false;
   bool _isLocalDemoSession = false;
   bool _isDisposed = false;
   String? _errorMessage;
@@ -29,17 +35,20 @@ class AuthViewModel extends ChangeNotifier {
   AuthViewModel({
     required this._authService,
     required this._repository,
+    this._syncBackend,
   }) {
     _authSub = _authService.authStateChanges.listen(_onAuthStateChanged);
     final initial = _authService.currentUser;
     if (initial != null) {
-      unawaited(_hydrateSession(initial));
+      _isInitializing = true;
+      unawaited(_bootstrapInitialSession(initial));
     }
   }
 
   UserProfile? get currentUser => _currentUser;
   bool get isAuthenticated => _currentUser != null;
   bool get isLoading => _isLoading;
+  bool get isInitializing => _isInitializing;
   bool get isPro => _currentUser?.isPro ?? false;
   bool get isFirebaseBacked => _authService.isFirebaseBacked;
   String? get errorMessage => _errorMessage;
@@ -58,11 +67,40 @@ class AuthViewModel extends ChangeNotifier {
     return raw.isEmpty ? 'Something went wrong. Please try again.' : raw;
   }
 
+  Future<void> _bootstrapInitialSession(AuthSessionUser initial) async {
+    try {
+      await _hydrateSession(initial);
+    } catch (_) {
+      // Ignore startup hydration errors so UI can proceed cleanly.
+    } finally {
+      _isInitializing = false;
+      _safeNotify();
+    }
+
+    if (!_isDisposed &&
+        _authService.isFirebaseBacked &&
+        _currentUser != null &&
+        !_currentUser!.emailVerified) {
+      unawaited(reloadUser(silent: true));
+    }
+  }
+
+  Future<void> _mirrorProfileToCloud(UserProfile profile) async {
+    final backend = _syncBackend;
+    if (backend == null || _isLocalDemoSession) return;
+    try {
+      await backend.pushUserProfile(profile);
+    } catch (_) {
+      // Offline or transient cloud failure must never block local UX.
+    }
+  }
+
   void _onAuthStateChanged(AuthSessionUser? session) {
     if (_isDisposed) return;
     if (session == null) {
       if (_isLocalDemoSession) return;
       _currentUser = null;
+      _hadLocalProfileBeforeHydrate = false;
       _safeNotify();
       return;
     }
@@ -73,6 +111,7 @@ class AuthViewModel extends ChangeNotifier {
   Future<UserProfile?> _hydrateSession(AuthSessionUser session) async {
     await _repository.seedDefaultCategories(session.uid);
     final existing = await _repository.getUserProfile(session.uid);
+    _hadLocalProfileBeforeHydrate = existing != null;
 
     final resolvedName = session.name.trim().isNotEmpty
         ? session.name.trim()
@@ -124,7 +163,10 @@ class AuthViewModel extends ChangeNotifier {
         email: email.trim(),
         password: password,
       );
-      await _hydrateSession(session);
+      final persisted = await _hydrateSession(session);
+      if (persisted != null) {
+        await _mirrorProfileToCloud(persisted);
+      }
       return true;
     } catch (e) {
       if (!_isDisposed) {
@@ -212,6 +254,7 @@ class AuthViewModel extends ChangeNotifier {
     try {
       final wasLocalDemo = _isLocalDemoSession;
       _isLocalDemoSession = false;
+      _hadLocalProfileBeforeHydrate = false;
       if (!wasLocalDemo || _authService.currentUser != null) {
         await _authService.signOut();
       }
@@ -275,7 +318,10 @@ class AuthViewModel extends ChangeNotifier {
       }
 
       final updatedSession = await _authService.updateDisplayName(trimmed);
-      await _hydrateSession(updatedSession);
+      final persisted = await _hydrateSession(updatedSession);
+      if (persisted != null) {
+        await _mirrorProfileToCloud(persisted);
+      }
       return true;
     } catch (e) {
       if (!_isDisposed) {
@@ -307,35 +353,46 @@ class AuthViewModel extends ChangeNotifier {
     }
   }
 
-  Future<void> reloadUser() async {
-    _isLoading = true;
-    _errorMessage = null;
-    _safeNotify();
+  Future<bool> reloadUser({bool silent = false}) async {
+    if (!silent) {
+      _isLoading = true;
+      _errorMessage = null;
+      _safeNotify();
+    }
 
     try {
       if (_isLocalDemoSession && _currentUser != null) {
         final latest = await _repository.getUserProfile(_currentUser!.uid);
         if (!_isDisposed && latest != null) {
           _currentUser = latest;
+          _safeNotify();
         }
-        return;
+        return true;
       }
 
       final refreshed = await _authService.reloadUser();
       if (refreshed == null) {
         if (!_isDisposed) {
           _currentUser = null;
+          _safeNotify();
         }
-        return;
+        return false;
       }
-      await _hydrateSession(refreshed);
+      final persisted = await _hydrateSession(refreshed);
+      if (persisted != null) {
+        await _mirrorProfileToCloud(persisted);
+      }
+      return true;
     } catch (e) {
-      if (!_isDisposed) {
+      if (!silent && !_isDisposed) {
         _errorMessage = _cleanError(e);
       }
+      return false;
     } finally {
-      _isLoading = false;
-      _safeNotify();
+      if (!silent) {
+        _isLoading = false;
+        _safeNotify();
+      }
     }
   }
 
@@ -343,23 +400,35 @@ class AuthViewModel extends ChangeNotifier {
     final user = _currentUser;
     if (user == null || user.uid != remote.uid) return user;
 
-    final shouldApply =
-        remote.updatedAt > user.updatedAt || (!user.isPro && remote.isPro);
-    if (!shouldApply) return user;
+    final shouldApplyRemotePrefs =
+        !_hadLocalProfileBeforeHydrate || remote.updatedAt > user.updatedAt;
 
-    final updated = user.copyWith(
-      planTier: remote.planTier,
-      syncReceiptThumbnails: remote.syncReceiptThumbnails,
-      updatedAt: remote.updatedAt > user.updatedAt
-          ? remote.updatedAt
-          : user.updatedAt,
-    );
-    await _repository.upsertUserProfile(updated);
-    final persisted = await _repository.getUserProfile(user.uid) ?? updated;
-    if (_isDisposed) return null;
-    _currentUser = persisted;
-    _safeNotify();
-    return persisted;
+    UserProfile resolved = user;
+    if (shouldApplyRemotePrefs) {
+      final updated = user.copyWith(
+        planTier: remote.planTier,
+        syncReceiptThumbnails: remote.syncReceiptThumbnails,
+        updatedAt: remote.updatedAt > user.updatedAt
+            ? remote.updatedAt
+            : user.updatedAt,
+      );
+      await _repository.upsertUserProfile(updated);
+      resolved = await _repository.getUserProfile(user.uid) ?? updated;
+      if (_isDisposed) return null;
+      _currentUser = resolved;
+      _safeNotify();
+    }
+
+    final shouldMirrorBack = resolved.emailVerified != remote.emailVerified ||
+        resolved.name != remote.name ||
+        resolved.planTier != remote.planTier ||
+        resolved.syncReceiptThumbnails != remote.syncReceiptThumbnails ||
+        resolved.updatedAt > remote.updatedAt;
+    if (shouldMirrorBack) {
+      await _mirrorProfileToCloud(resolved);
+    }
+
+    return resolved;
   }
 
   Future<void> setPlanTier(PlanTier tier) async {
@@ -375,6 +444,7 @@ class AuthViewModel extends ChangeNotifier {
     if (_isDisposed) return;
     _currentUser = persisted;
     _safeNotify();
+    unawaited(_mirrorProfileToCloud(persisted));
   }
 
   Future<void> setSyncReceiptThumbnails(bool enabled) async {
@@ -390,6 +460,7 @@ class AuthViewModel extends ChangeNotifier {
     if (_isDisposed) return;
     _currentUser = persisted;
     _safeNotify();
+    unawaited(_mirrorProfileToCloud(persisted));
   }
 
   void clearError() {

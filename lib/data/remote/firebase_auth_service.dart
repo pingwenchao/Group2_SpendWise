@@ -142,6 +142,9 @@ class FirebaseAuthService implements AuthService {
     if (user == null) return null;
     try {
       await user.reload();
+      try {
+        await _auth.currentUser?.getIdToken(true);
+      } catch (_) {}
       return _mapUser(_auth.currentUser);
     } on FirebaseAuthException catch (e) {
       throw Exception(friendlyAuthError(e));

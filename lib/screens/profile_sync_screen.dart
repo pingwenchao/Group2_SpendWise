@@ -26,6 +26,7 @@ class ProfileSyncScreen extends StatelessWidget {
   final Future<void> Function(String newName) onUpdateName;
   final Future<void> Function() onSendEmailVerification;
   final Future<void> Function() onReloadVerification;
+  final Future<void> Function()? onSendPasswordReset;
   final ValueChanged<bool> onToggleDarkMode;
   final ValueChanged<bool> onTogglePro;
   final ValueChanged<bool> onToggleSyncThumbnails;
@@ -55,6 +56,7 @@ class ProfileSyncScreen extends StatelessWidget {
     required this.onUpdateName,
     required this.onSendEmailVerification,
     required this.onReloadVerification,
+    this.onSendPasswordReset,
     required this.onToggleDarkMode,
     required this.onTogglePro,
     required this.onToggleSyncThumbnails,
@@ -98,6 +100,14 @@ class ProfileSyncScreen extends StatelessWidget {
                   _buildPreferencesPanel(context),
                   const SizedBox(height: 24),
                   _buildSignOutButton(context),
+                  const SizedBox(height: 16),
+                  Text(
+                    'SpendWise v1.0.0 · Offline-First Personal Finance',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                  ),
                 ],
               ),
             ),
@@ -565,6 +575,28 @@ class ProfileSyncScreen extends StatelessWidget {
             title: const Text('Manage Categories', style: titleStyle),
             trailing: const Icon(Icons.chevron_right_rounded),
           ),
+          if (onSendPasswordReset != null && user != null) ...[
+            const Divider(indent: 16, endIndent: 16),
+            _AsyncAction(
+              action: onSendPasswordReset,
+              confirm: () => _confirm(
+                context,
+                title: 'Reset password?',
+                message: 'Send a password reset link to ${user!.email}? '
+                    'Check your Spam/Junk folder if it does not arrive.',
+                confirmLabel: 'Send Link',
+              ),
+              builder: (_, onPressed, isBusy) => ListTile(
+                enabled: onPressed != null,
+                onTap: onPressed,
+                leading: isBusy
+                    ? const _ButtonSpinner()
+                    : const Icon(Icons.lock_reset_rounded),
+                title: const Text('Reset Password', style: titleStyle),
+                trailing: const Icon(Icons.chevron_right_rounded),
+              ),
+            ),
+          ],
           if (hasDemoTools) ...[
             const Divider(indent: 16, endIndent: 16),
             Padding(

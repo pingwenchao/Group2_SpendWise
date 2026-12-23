@@ -96,22 +96,10 @@ class FirestoreCloudSyncBackend implements CloudSyncBackend {
     final userRef = _userDoc(uid);
 
     final snapshots = await Future.wait([
-      userRef
-          .collection(_categoriesSubcollection)
-          .where('updatedAt', isGreaterThan: sinceMs)
-          .get(),
-      userRef
-          .collection(_transactionsSubcollection)
-          .where('updatedAt', isGreaterThan: sinceMs)
-          .get(),
-      userRef
-          .collection(_budgetsSubcollection)
-          .where('updatedAt', isGreaterThan: sinceMs)
-          .get(),
-      userRef
-          .collection(_goalsSubcollection)
-          .where('updatedAt', isGreaterThan: sinceMs)
-          .get(),
+      userRef.collection(_categoriesSubcollection).get(),
+      userRef.collection(_transactionsSubcollection).get(),
+      userRef.collection(_budgetsSubcollection).get(),
+      userRef.collection(_goalsSubcollection).get(),
     ]);
 
     final categories = snapshots[0].docs.map((doc) {
@@ -158,5 +146,10 @@ class FirestoreCloudSyncBackend implements CloudSyncBackend {
     final data = Map<String, dynamic>.from(raw);
     data['uid'] = uid;
     return UserProfile.fromMap(data);
+  }
+
+  @override
+  Future<void> pushUserProfile(UserProfile user) async {
+    await _userDoc(user.uid).set(user.toFirestoreMap(), SetOptions(merge: true));
   }
 }

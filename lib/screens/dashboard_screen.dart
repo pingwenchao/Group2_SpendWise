@@ -32,6 +32,7 @@ class DashboardScreen extends StatefulWidget {
   final VoidCallback? onOpenHistory;
   final VoidCallback? onOpenProUpgrade;
   final VoidCallback? onToggleTheme;
+  final VoidCallback? onLoadSampleData;
   final bool isDarkMode;
   final bool isPro;
   final VoidCallback? onSpeakSummary;
@@ -48,6 +49,7 @@ class DashboardScreen extends StatefulWidget {
     this.onOpenHistory,
     this.onOpenProUpgrade,
     this.onToggleTheme,
+    this.onLoadSampleData,
     this.isDarkMode = false,
     this.isPro = false,
     this.onSpeakSummary,
@@ -265,16 +267,35 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       onAction: widget.onOpenHistory,
                     ),
                     if (recent.isEmpty)
-                      EmptyStateCard(
-                        icon: Icons.receipt_long_rounded,
-                        title: 'No records in $monthLabel',
-                        subtitle:
-                            'Log your first expense or allowance to see charts '
-                            'and monthly insights come alive.',
-                        actionLabel: widget.onOpenAdd != null
-                            ? 'Add Transaction'
-                            : null,
-                        onAction: widget.onOpenAdd,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          EmptyStateCard(
+                            icon: Icons.receipt_long_rounded,
+                            title: 'No records in $monthLabel',
+                            subtitle:
+                                'Log your first expense or allowance to see charts '
+                                'and monthly insights come alive.',
+                            actionLabel: widget.onOpenAdd != null
+                                ? 'Add First Transaction'
+                                : null,
+                            onAction: widget.onOpenAdd,
+                          ),
+                          if (vm.transactions.isEmpty &&
+                              widget.onLoadSampleData != null) ...[
+                            const SizedBox(height: 8),
+                            Center(
+                              child: TextButton.icon(
+                                onPressed: widget.onLoadSampleData,
+                                icon: const Icon(
+                                  Icons.auto_awesome_rounded,
+                                  size: 18,
+                                ),
+                                label: const Text('Try Sample Student Data'),
+                              ),
+                            ),
+                          ],
+                        ],
                       )
                     else
                       Container(

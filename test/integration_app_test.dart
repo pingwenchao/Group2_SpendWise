@@ -6,12 +6,14 @@ import 'package:spendwise/data/local/prefs_service.dart';
 import 'package:spendwise/data/remote/auth_service.dart';
 import 'package:spendwise/data/remote/cloud_sync_backend.dart';
 import 'package:spendwise/data/repositories/fake_spendwise_repository.dart';
+import 'package:spendwise/data/repositories/spendwise_repository.dart';
 import 'package:spendwise/models/budget_item.dart';
 import 'package:spendwise/models/category_item.dart';
 import 'package:spendwise/models/transaction_item.dart';
 import 'package:spendwise/models/user_profile.dart';
 import 'package:spendwise/services/budget_alert_service.dart';
 import 'package:spendwise/theme/spendwise_theme.dart';
+import 'package:spendwise/viewmodels/auth_viewmodel.dart';
 import 'package:spendwise/viewmodels/finance_viewmodel.dart';
 import 'package:spendwise/viewmodels/sync_viewmodel.dart';
 import 'package:spendwise/viewmodels/theme_viewmodel.dart';
@@ -36,6 +38,43 @@ SpendWiseApp _buildTestApp({
     prefsService: PrefsService(),
     themeViewModel: themeVm ?? ThemeViewModel(),
   );
+}
+
+class _VerifiableFakeAuthService extends LocalPreviewAuthService {
+  bool nextReloadVerified = false;
+  AuthSessionUser? _seededUser;
+
+  _VerifiableFakeAuthService({AuthSessionUser? initialUser})
+      : _seededUser = initialUser;
+
+  @override
+  bool get isFirebaseBacked => true;
+
+  @override
+  AuthSessionUser? get currentUser => _seededUser ?? super.currentUser;
+
+  @override
+  Future<AuthSessionUser> register({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    final user = await super.register(
+      name: name,
+      email: email,
+      password: password,
+    );
+    _seededUser = user;
+    return user;
+  }
+
+  @override
+  Future<AuthSessionUser?> reloadUser() async {
+    final base = currentUser;
+    if (base == null) return null;
+    _seededUser = base.copyWith(emailVerified: nextReloadVerified);
+    return _seededUser;
+  }
 }
 
 void main() {
@@ -183,6 +222,147 @@ void main() {
     expect(remoteProfile, isNotNull);
     expect(remoteProfile!.isPro, isTrue);
     expect(remoteProfile.uid, proUser.uid);
+  });
+
+  test(
+      'AuthViewModel mirrors emailVerified and Pro->Free downgrade to cloud backend',
+      () async {
+    final repo = FakeSpendWiseRepository();
+    final cloud = FakeCloudSyncBackend();
+    final auth = _VerifiableFakeAuthService();
+    final vm = AuthViewModel(
+      authService: auth,
+      repository: repo,
+      syncBackend: cloud,
+    );
+    addTearDown(vm.dispose);
+
+    final registered = await vm.register(
+      name: 'Verified Student',
+      email: 'verified@student.upm.edu.my',
+      password: 'Password123',
+    );
+    expect(registered, isTrue);
+    final uid = vm.currentUser!.uid;
+    expect(cloud.users[uid]?.emailVerified, isFalse);
+
+    // Simulate clicking email verification link then reloading.
+    auth.nextReloadVerified = true;
+    final reloaded = await vm.reloadUser();
+    expect(reloaded, isTrue);
+    expect(vm.currentUser!.emailVerified, isTrue);
+    expect(cloud.users[uid]?.emailVerified, isTrue);
+
+    // Upgrade to Pro, then downgrade back to Free — cloud must match Free.
+    await vm.setPlanTier(PlanTier.pro);
+    await Future<void>.delayed(Duration.zero);
+    expect(cloud.users[uid]?.planTier, PlanTier.pro);
+
+    await vm.setPlanTier(PlanTier.free);
+    await Future<void>.delayed(Duration.zero);
+    expect(cloud.users[uid]?.planTier, PlanTier.free);
+
+    // Reconciling with an older remote Pro snapshot must NOT revert Free -> Pro.
+    final olderRemotePro = vm.currentUser!.copyWith(
+      planTier: PlanTier.pro,
+      emailVerified: false,
+      updatedAt: vm.currentUser!.updatedAt - 5000,
+    );
+    final resolved = await vm.applyRemoteProfilePreferences(olderRemotePro);
+    expect(resolved?.planTier, PlanTier.free);
+    expect(cloud.users[uid]?.planTier, PlanTier.free);
+    expect(cloud.users[uid]?.emailVerified, isTrue);
+  });
+
+  test('AuthViewModel sets isInitializing when restoring an existing session',
+      () async {
+    final repo = FakeSpendWiseRepository();
+    final auth = _VerifiableFakeAuthService(
+      initialUser: const AuthSessionUser(
+        uid: 'uid_cached',
+        name: 'Cached Student',
+        email: 'cached@student.upm.edu.my',
+        emailVerified: true,
+      ),
+    );
+    final vm = AuthViewModel(
+      authService: auth,
+      repository: repo,
+    );
+    addTearDown(vm.dispose);
+
+    expect(vm.isInitializing, isTrue);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(vm.isInitializing, isFalse);
+    expect(vm.currentUser?.uid, 'uid_cached');
+    expect(vm.currentUser?.emailVerified, isTrue);
+  });
+
+  test(
+      'FakeSpendWiseRepository.mergeRemoteChanges deduplicates same month/category budgets',
+      () async {
+    final repo = FakeSpendWiseRepository();
+    const uid = 'uid_budget_dedup';
+    await repo.seedDefaultCategories(uid);
+
+    await repo.upsertBudget(
+      const BudgetItem(
+        id: 'b_local',
+        uid: uid,
+        categoryId: null,
+        month: '2026-12',
+        limitAmount: 500,
+        updatedAt: 100,
+      ),
+    );
+    final localBudget = (await repo.getBudgets(uid, month: '2026-12')).single;
+
+    await repo.mergeRemoteChanges(
+      uid: uid,
+      bundle: SyncBundle(
+        budgets: [
+          BudgetItem(
+            id: 'b_remote_newer',
+            uid: uid,
+            categoryId: null,
+            month: '2026-12',
+            limitAmount: 750,
+            updatedAt: localBudget.updatedAt + 500,
+          ),
+        ],
+      ),
+    );
+
+    final after = await repo.getBudgets(uid, month: '2026-12');
+    expect(after.length, 1);
+    expect(after.single.id, 'b_remote_newer');
+    expect(after.single.limitAmount, 750);
+  });
+
+  test('FinanceViewModel.saveSavingsGoal allows updating currentAmount directly',
+      () async {
+    final repo = FakeSpendWiseRepository();
+    final vm = FinanceViewModel(repository: repo);
+    addTearDown(vm.dispose);
+
+    await vm.bindUser('uid_goal_edit');
+    await vm.saveSavingsGoal(
+      title: 'Laptop',
+      targetAmount: 2000,
+      deadline: DateTime(2027, 6, 1),
+    );
+    final goal = vm.savingsGoals.single;
+    await vm.topUpSavingsGoal(goal.id, 500);
+    expect(vm.savingsGoals.single.currentAmount, 500);
+
+    await vm.saveSavingsGoal(
+      id: goal.id,
+      title: 'Laptop',
+      targetAmount: 2000,
+      currentAmount: 250,
+      deadline: DateTime(2027, 6, 1),
+    );
+    expect(vm.savingsGoals.single.currentAmount, 250);
   });
 
   testWidgets('BudgetAlertService triggers combined Pro alert on 80%/100% cross',

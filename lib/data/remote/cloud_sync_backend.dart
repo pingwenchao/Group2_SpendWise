@@ -21,6 +21,8 @@ abstract class CloudSyncBackend {
   });
 
   Future<UserProfile?> pullUserProfile(String uid);
+
+  Future<void> pushUserProfile(UserProfile user);
 }
 
 /// Deterministic in-memory [CloudSyncBackend] for tests and offline demos.
@@ -92,4 +94,9 @@ class FakeCloudSyncBackend implements CloudSyncBackend {
 
   @override
   Future<UserProfile?> pullUserProfile(String uid) async => users[uid];
+
+  @override
+  Future<void> pushUserProfile(UserProfile user) async {
+    users[user.uid] = user;
+  }
 }

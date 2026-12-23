@@ -355,6 +355,51 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 ),
                 const SizedBox(height: 10),
 
+                // 2b. Compact Month Switcher when viewing a single month
+                if (vm.filterSelectedMonthOnly) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 2,
+                      ),
+                      decoration: SpendWiseTheme.elevatedCard(
+                        context,
+                        radius: SpendWiseTheme.controlRadius,
+                      ),
+                      child: Row(
+                        children: [
+                          IconButton(
+                            tooltip: 'Previous month',
+                            onPressed: vm.previousMonth,
+                            icon: const Icon(Icons.chevron_left_rounded),
+                          ),
+                          Expanded(
+                            child: Text(
+                              SpendWiseFormatters.formatMonthLabel(
+                                vm.selectedMonth,
+                              ),
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Next month',
+                            onPressed: vm.nextMonth,
+                            icon: const Icon(Icons.chevron_right_rounded),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+
                 // 3. Filtered Summary Strip
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -401,38 +446,42 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
                 // 4. Day-Grouped List or Empty State
                 Expanded(
-                  child: filtered.isEmpty
-                      ? SingleChildScrollView(
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                          child: vm.transactions.isEmpty
-                              ? EmptyStateCard(
-                                  icon: Icons.receipt_long_rounded,
-                                  title: 'No transactions yet',
-                                  subtitle:
-                                      'Start logging your daily campus meals, '
-                                      'transport, or allowance to build your history.',
-                                  actionLabel: widget.onOpenAdd != null
-                                      ? 'Record Transaction'
-                                      : null,
-                                  onAction: widget.onOpenAdd,
-                                )
-                              : EmptyStateCard(
-                                  icon: Icons.filter_alt_off_rounded,
-                                  title: 'No matching entries',
-                                  subtitle:
-                                      'Try clearing search text or switching '
-                                      'to All Months to see more records.',
-                                  actionLabel: 'Clear Filters',
-                                  onAction: () {
-                                    _searchController.clear();
-                                    vm.clearHistoryFilters();
-                                    vm.setFilterSelectedMonthOnly(false);
-                                  },
-                                ),
-                        )
-                      : ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-                          itemCount: groups.length,
+                  child: RefreshIndicator(
+                    onRefresh: vm.refreshAll,
+                    child: filtered.isEmpty
+                        ? SingleChildScrollView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                            child: vm.transactions.isEmpty
+                                ? EmptyStateCard(
+                                    icon: Icons.receipt_long_rounded,
+                                    title: 'No transactions yet',
+                                    subtitle:
+                                        'Start logging your daily campus meals, '
+                                        'transport, or allowance to build your history.',
+                                    actionLabel: widget.onOpenAdd != null
+                                        ? 'Record Transaction'
+                                        : null,
+                                    onAction: widget.onOpenAdd,
+                                  )
+                                : EmptyStateCard(
+                                    icon: Icons.filter_alt_off_rounded,
+                                    title: 'No matching entries',
+                                    subtitle:
+                                        'Try clearing search text or switching '
+                                        'to All Months to see more records.',
+                                    actionLabel: 'Clear Filters',
+                                    onAction: () {
+                                      _searchController.clear();
+                                      vm.clearHistoryFilters();
+                                      vm.setFilterSelectedMonthOnly(false);
+                                    },
+                                  ),
+                          )
+                        : ListView.builder(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                            itemCount: groups.length,
                           itemBuilder: (context, groupIndex) {
                             final group = groups[groupIndex];
                             final dayNet = _computeNet(group.items);
@@ -538,6 +587,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             );
                           },
                         ),
+                  ),
                 ),
               ],
             ),

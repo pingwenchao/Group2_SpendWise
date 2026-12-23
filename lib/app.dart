@@ -115,6 +115,7 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
     _authViewModel = AuthViewModel(
       authService: _authService,
       repository: _repository,
+      syncBackend: _syncBackend,
     );
     _financeViewModel = FinanceViewModel(repository: _repository);
     _syncViewModel = SyncViewModel(
@@ -208,9 +209,33 @@ class _SpendWiseRootGate extends StatefulWidget {
   State<_SpendWiseRootGate> createState() => _SpendWiseRootGateState();
 }
 
-class _SpendWiseRootGateState extends State<_SpendWiseRootGate> {
+class _SpendWiseRootGateState extends State<_SpendWiseRootGate>
+    with WidgetsBindingObserver {
   String? _lastBoundUid;
   String? _autoSyncedUid;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      final authVm = context.read<AuthViewModel>();
+      final user = authVm.currentUser;
+      if (user != null && !user.emailVerified && authVm.isFirebaseBacked) {
+        unawaited(authVm.reloadUser(silent: true));
+      }
+    }
+  }
 
   void _syncActiveUser(UserProfile? user) {
     final nextUid = user?.uid;
@@ -269,6 +294,10 @@ class _SpendWiseRootGateState extends State<_SpendWiseRootGate> {
     final user = authVm.currentUser;
 
     _syncActiveUser(user);
+
+    if (authVm.isInitializing && user == null) {
+      return const _SpendWiseSplashScreen();
+    }
 
     if (user == null) {
       return AuthScreen(
@@ -419,9 +448,8 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
   }) async {
     final financeVm = context.read<FinanceViewModel>();
     final authVm = context.read<AuthViewModel>();
-    final beforeEvals = editing != null
-        ? _evaluateMonthBudgets(financeVm, editing.monthKey)
-        : null;
+    final preEditTransactions =
+        List<TransactionItem>.from(financeVm.transactions);
 
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -435,20 +463,18 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
               _openReceiptViewer(receiptFile: file, thumbBase64: thumb),
             );
           },
+          onDeleteOrphanReceipt: widget.cameraService.deleteReceiptFile,
           onAfterSaveBudgetCheck: (saved) async {
             if (!mounted) return;
             financeVm.setSelectedMonth(saved.monthKey);
             final afterEvals = _evaluateMonthBudgets(financeVm, saved.monthKey);
-            final before = beforeEvals ??
-                _evaluateMonthBudgets(
-                  financeVm,
-                  saved.monthKey,
-                  overrideTransactions: financeVm.transactions
-                      .where(
-                        (t) => t.monthKey == saved.monthKey && t.id != saved.id,
-                      )
-                      .toList(),
-                );
+            final before = _evaluateMonthBudgets(
+              financeVm,
+              saved.monthKey,
+              overrideTransactions: preEditTransactions
+                  .where((t) => t.monthKey == saved.monthKey)
+                  .toList(),
+            );
             await BudgetAlertService.showNewlyCrossedAlerts(
               context: context,
               isPro: authVm.isPro,
@@ -517,7 +543,9 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         ..showSnackBar(
           SnackBar(
             duration: const Duration(seconds: 6),
-            content: Text('Voice unavailable — $script'),
+            content: Text(
+              'Voice unavailable (check media volume or Android TTS settings) — $script',
+            ),
           ),
         );
     }
@@ -580,6 +608,14 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
                           },
                     icon: const Icon(Icons.table_chart_rounded, size: 20),
                     label: const Text('Export Monthly CSV'),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Tip: Export CSV if your notes contain non-English characters.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ] else ...[
                   Container(
@@ -703,6 +739,10 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         isPro: user.isPro,
         isSpeaking: tts.isSpeaking,
         onToggleTheme: themeVm.toggleTheme,
+        onLoadSampleData: () async {
+          await financeVm.seedDemoStudentData();
+          _showSnack('Loaded sample Malaysian student records.');
+        },
         onSpeakSummary: _toggleSpeakSummary,
         onOpenAdd: () => setState(() => _selectedIndex = 2),
         onOpenAddWithReceipt: () => _openAddScreen(autoTriggerCamera: true),
@@ -734,6 +774,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         onPreviewReceipt: (file, thumb) {
           unawaited(_openReceiptViewer(receiptFile: file, thumbBase64: thumb));
         },
+        onDeleteOrphanReceipt: widget.cameraService.deleteReceiptFile,
         onAfterSaveBudgetCheck: (saved) async {
           if (!mounted) return;
           financeVm.setSelectedMonth(saved.monthKey);
@@ -804,8 +845,35 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
           );
         },
         onReloadVerification: () async {
-          await authVm.reloadUser();
-          _showSnack('Account status refreshed.');
+          final ok = await authVm.reloadUser();
+          if (!ok) {
+            _showSnack(
+              authVm.errorMessage ?? 'Could not refresh account status.',
+            );
+            return;
+          }
+          final verified = authVm.currentUser?.emailVerified ?? false;
+          if (verified) {
+            _showSnack(
+              authVm.isFirebaseBacked
+                  ? 'Email verified and synced to cloud!'
+                  : 'Email is verified.',
+            );
+          } else {
+            _showSnack(
+              'Still unverified. Check your inbox or Spam folder, click the link, then tap Refresh.',
+            );
+          }
+        },
+        onSendPasswordReset: () async {
+          final ok = await authVm.sendPasswordReset(user.email);
+          _showSnack(
+            ok
+                ? (authVm.isFirebaseBacked
+                    ? 'Password reset link sent to ${user.email}. Check Spam/Junk if needed.'
+                    : 'Local Preview: no real reset email was sent.')
+                : (authVm.errorMessage ?? 'Could not send reset link.'),
+          );
         },
         onToggleDarkMode: themeVm.setDarkMode,
         onTogglePro: (enabled) async {
@@ -860,6 +928,52 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
       selectedIndex: _selectedIndex,
       onDestinationSelected: (index) => setState(() => _selectedIndex = index),
       pages: pages,
+    );
+  }
+}
+
+class _SpendWiseSplashScreen extends StatelessWidget {
+  const _SpendWiseSplashScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: SpendWiseTheme.heroGradient,
+        ),
+        child: const Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.account_balance_wallet_rounded,
+                size: 56,
+                color: Colors.white,
+              ),
+              SizedBox(height: 16),
+              Text(
+                'SpendWise',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.6,
+                ),
+              ),
+              SizedBox(height: 20),
+              SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: Colors.white,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

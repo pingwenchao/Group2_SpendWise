@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Clean white fintech wallet body -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M34,34h36c3.31,0 6,2.69 6,6v3h-2c-3.31,0 -6,2.69 -6,6v10c0,3.31 2.69,6 6,6h2v3c0,3.31 -2.69,6 -6,6H34c-4.42,0 -8,-3.58 -8,-8V42c0,-4.42 3.58,-8 8,-8z" />
+    <!-- Top flap accent -->
+    <path
+        android:fillColor="#FFD1FAE5"
+        android:pathData="M34,30h30c2.21,0 4,1.79 4,4H30c0,-2.21 1.79,-4 4,-4z" />
+    <!-- Clasp pocket -->
+    <path
+        android:fillColor="#FF10B981"
+        android:pathData="M74,47h8c2.21,0 4,1.79 4,4v6c0,2.21 -1.79,4 -4,4h-8c-2.21,0 -4,-1.79 -4,-4v-6c0,-2.21 1.79,-4 4,-4z" />
+    <!-- Gold clasp coin -->
+    <path
+        android:fillColor="#FFFCD34D"
+        android:pathData="M75.5,54m-2.5,0a2.5,2.5 0 1,0 5,0a2.5,2.5 0 1,0 -5,0" />
+    <!-- Minimal RM coin / savings dot inside wallet -->
+    <path
+        android:fillColor="#FF0F766E"
+        android:pathData="M38,49h16c1.66,0 3,1.34 3,3s-1.34,3 -3,3H38c-1.66,0 -3,-1.34 -3,-3s1.34,-3 3,-3z" />
+    <path
+        android:fillColor="#FF0D9488"
+        android:pathData="M38,59h10c1.38,0 2.5,1.12 2.5,2.5S49.38,64 48,64H38c-1.38,0 -2.5,-1.12 -2.5,-2.5S36.62,59 38,59z" />
+</vector>

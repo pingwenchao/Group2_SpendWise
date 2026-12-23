@@ -60,11 +60,13 @@ class ReportExportService {
 
   // Keep rows short enough to paginate, even for unbroken pasted notes.
   String _ascii(String text, {int max = 96}) {
-    final safe = text
+    final original = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (original.isEmpty) return '-';
+    final safe = original
+        .replaceAll(RegExp(r'[^ -~]+'), ' ')
         .replaceAll(RegExp(r'\s+'), ' ')
-        .trim()
-        .replaceAll(RegExp(r'[^ -~]+'), '?');
-    if (safe.isEmpty) return '-';
+        .trim();
+    if (safe.isEmpty) return '[non-ASCII text - see CSV]';
     return safe.length > max ? '${safe.substring(0, max - 3)}...' : safe;
   }
 
