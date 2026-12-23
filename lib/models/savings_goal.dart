@@ -1,3 +1,5 @@
+import 'model_parsers.dart';
+
 /// SpendWise Pro savings target model with deadline and progress helpers.
 class SavingsGoal {
   final String id;
@@ -71,17 +73,17 @@ class SavingsGoal {
       };
 
   factory SavingsGoal.fromMap(Map<String, dynamic> map) {
-    final rawDeleted = map['isDeleted'];
     return SavingsGoal(
-      id: map['id'] as String,
-      uid: map['uid'] as String,
-      title: map['title'] as String,
-      targetAmount: (map['targetAmount'] as num).toDouble(),
-      currentAmount: (map['currentAmount'] as num?)?.toDouble() ?? 0.0,
-      deadline:
-          DateTime.fromMillisecondsSinceEpoch((map['deadline'] as num).toInt()),
-      updatedAt: (map['updatedAt'] as num?)?.toInt() ?? 0,
-      isDeleted: rawDeleted == true || rawDeleted == 1,
+      id: parseString(map['id']),
+      uid: parseString(map['uid']),
+      title: parseString(map['title'], fallback: 'Savings Goal'),
+      targetAmount: parseDouble(map['targetAmount']),
+      currentAmount: parseDouble(map['currentAmount']),
+      deadline: DateTime.fromMillisecondsSinceEpoch(
+        parseEpochMs(map['deadline']),
+      ),
+      updatedAt: parseEpochMs(map['updatedAt']),
+      isDeleted: parseBool(map['isDeleted']),
     );
   }
 }

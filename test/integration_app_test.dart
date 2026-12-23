@@ -9,6 +9,7 @@ import 'package:spendwise/data/repositories/fake_spendwise_repository.dart';
 import 'package:spendwise/data/repositories/spendwise_repository.dart';
 import 'package:spendwise/models/budget_item.dart';
 import 'package:spendwise/models/category_item.dart';
+import 'package:spendwise/models/savings_goal.dart';
 import 'package:spendwise/models/transaction_item.dart';
 import 'package:spendwise/models/user_profile.dart';
 import 'package:spendwise/services/budget_alert_service.dart';
@@ -38,6 +39,18 @@ SpendWiseApp _buildTestApp({
     prefsService: PrefsService(),
     themeViewModel: themeVm ?? ThemeViewModel(),
   );
+}
+
+class _FailingPushCloudBackend extends FakeCloudSyncBackend {
+  bool shouldFailPush = false;
+
+  @override
+  Future<void> pushUserProfile(UserProfile user) async {
+    if (shouldFailPush) {
+      throw Exception('PERMISSION_DENIED');
+    }
+    await super.pushUserProfile(user);
+  }
 }
 
 class _VerifiableFakeAuthService extends LocalPreviewAuthService {
@@ -363,6 +376,143 @@ void main() {
       deadline: DateTime(2027, 6, 1),
     );
     expect(vm.savingsGoals.single.currentAmount, 250);
+  });
+
+  test(
+      'C-1 & E-3: reconcileWithCloud preserves remote Pro on fresh login, creates missing cloud doc, and tracks mirror failure',
+      () async {
+    final repo = FakeSpendWiseRepository();
+    final cloud = _FailingPushCloudBackend();
+    final auth = _VerifiableFakeAuthService();
+    final vm = AuthViewModel(
+      authService: auth,
+      repository: repo,
+      syncBackend: cloud,
+    );
+    addTearDown(vm.dispose);
+
+    // 1. Fresh device signs in where remote already has Pro + emailVerified=true.
+    final signedIn = await vm.signIn(
+      email: 'pro@student.upm.edu.my',
+      password: 'Password123',
+    );
+    expect(signedIn, isTrue);
+    final uid = vm.currentUser!.uid;
+    expect(vm.currentUser!.updatedAt, 0);
+
+    final remotePro = UserProfile(
+      uid: uid,
+      name: 'Pro Student',
+      email: 'pro@student.upm.edu.my',
+      planTier: PlanTier.pro,
+      emailVerified: true,
+      syncReceiptThumbnails: true,
+      updatedAt: 50000,
+    );
+    final reconciled = await vm.reconcileWithCloud(remotePro);
+    expect(reconciled?.planTier, PlanTier.pro);
+    expect(reconciled?.emailVerified, isTrue);
+    expect(reconciled?.syncReceiptThumbnails, isTrue);
+
+    // 2. When remote is null (legacy account without Firestore doc), push creates it.
+    cloud.users.clear();
+    await vm.reconcileWithCloud(null);
+    expect(cloud.users[uid], isNotNull);
+    expect(cloud.users[uid]!.emailVerified, isTrue);
+    expect(vm.lastCloudMirrorSucceeded, isTrue);
+
+    // 3. When cloud write fails, lastCloudMirrorSucceeded accurately turns false.
+    cloud.shouldFailPush = true;
+    await vm.reconcileWithCloud(
+      remotePro.copyWith(emailVerified: false),
+    );
+    expect(vm.lastCloudMirrorSucceeded, isFalse);
+    expect(vm.lastCloudMirrorError, contains('PERMISSION_DENIED'));
+  });
+
+  test('E-3: Defensive model fromMap handles null, string, and ISO dates safely',
+      () {
+    final tx = TransactionItem.fromMap({
+      'id': 'tx_dirty',
+      'uid': 'uid_1',
+      'type': 'income',
+      'amount': '42.50',
+      'categoryId': null,
+      'date': '2026-12-23T08:30:00Z',
+      'note': null,
+      'receiptFile': '',
+      'updatedAt': 'bad_ts',
+      'isDeleted': 'true',
+    });
+    expect(tx.amount, 42.5);
+    expect(tx.type, TransactionType.income);
+    expect(tx.receiptFile, isNull);
+    expect(tx.isDeleted, isTrue);
+    expect(tx.updatedAt, 0);
+
+    final budget = BudgetItem.fromMap({
+      'id': 'b_dirty',
+      'uid': 'uid_1',
+      'month': '2026-12',
+      'limitAmount': 'not_a_number',
+      'categoryId': '  ',
+    });
+    expect(budget.limitAmount, 0.0);
+    expect(budget.isOverall, isTrue);
+
+    final goal = SavingsGoal.fromMap({
+      'id': 'g_dirty',
+      'uid': 'uid_1',
+      'title': null,
+      'targetAmount': double.infinity,
+      'currentAmount': '100',
+      'deadline': null,
+    });
+    expect(goal.title, 'Savings Goal');
+    expect(goal.targetAmount, 0.0);
+    expect(goal.currentAmount, 100.0);
+  });
+
+  test('B-3: FinanceViewModel rejects amounts exceeding maximum safe bounds',
+      () async {
+    final repo = FakeSpendWiseRepository();
+    final vm = FinanceViewModel(repository: repo);
+    addTearDown(vm.dispose);
+
+    await vm.bindUser('uid_bounds');
+    expect(
+      () => vm.saveTransaction(
+        type: TransactionType.expense,
+        amount: FinanceViewModel.maxTransactionAmount + 1,
+        categoryId: CategoryItem.otherCategoryIdFor('uid_bounds'),
+        date: DateTime(2026, 12, 23),
+        note: 'Too big',
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => vm.saveBudget(limitAmount: FinanceViewModel.maxBudgetAmount + 1),
+      throwsArgumentError,
+    );
+    expect(
+      () => vm.saveSavingsGoal(
+        title: 'Unrealistic',
+        targetAmount: FinanceViewModel.maxSavingsGoalAmount + 1,
+        deadline: DateTime(2027, 6, 1),
+      ),
+      throwsArgumentError,
+    );
+
+    await vm.saveSavingsGoal(
+      title: 'Max Goal',
+      targetAmount: 1000,
+      currentAmount: FinanceViewModel.maxSavingsGoalAmount - 10,
+      deadline: DateTime(2027, 6, 1),
+    );
+    expect(
+      () => vm.topUpSavingsGoal(vm.savingsGoals.single.id, 50),
+      throwsArgumentError,
+    );
   });
 
   testWidgets('BudgetAlertService triggers combined Pro alert on 80%/100% cross',

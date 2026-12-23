@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../models/budget_item.dart';
 import '../../models/category_item.dart';
@@ -10,8 +11,12 @@ import 'cloud_sync_backend.dart';
 
 /// Cloud Firestore implementation of [CloudSyncBackend] aligned with
 /// SpendWise Firestore Security Rules v2 (`users/{uid}` and 4 subcollections).
+///
+/// Enforces network timeouts and per-document error isolation so a single
+/// malformed document or stalled captive portal never hangs or crashes sync.
 class FirestoreCloudSyncBackend implements CloudSyncBackend {
   static const int maxOpsPerBatch = 450;
+  static const Duration networkTimeout = Duration(seconds: 15);
 
   static const String _usersCollection = 'users';
   static const String _categoriesSubcollection = 'categories';
@@ -52,7 +57,7 @@ class FirestoreCloudSyncBackend implements CloudSyncBackend {
       batch.set(ref, data, SetOptions(merge: true));
       pendingOps++;
       if (pendingOps >= maxOpsPerBatch) {
-        await batch.commit();
+        await batch.commit().timeout(networkTimeout);
         batch = _firestore.batch();
         pendingOps = 0;
       }
@@ -84,7 +89,7 @@ class FirestoreCloudSyncBackend implements CloudSyncBackend {
     }
 
     if (pendingOps > 0) {
-      await batch.commit();
+      await batch.commit().timeout(networkTimeout);
     }
   }
 
@@ -96,51 +101,42 @@ class FirestoreCloudSyncBackend implements CloudSyncBackend {
     final userRef = _userDoc(uid);
 
     final snapshots = await Future.wait([
-      userRef.collection(_categoriesSubcollection).get(),
-      userRef.collection(_transactionsSubcollection).get(),
-      userRef.collection(_budgetsSubcollection).get(),
-      userRef.collection(_goalsSubcollection).get(),
+      userRef.collection(_categoriesSubcollection).get().timeout(networkTimeout),
+      userRef.collection(_transactionsSubcollection).get().timeout(networkTimeout),
+      userRef.collection(_budgetsSubcollection).get().timeout(networkTimeout),
+      userRef.collection(_goalsSubcollection).get().timeout(networkTimeout),
     ]);
 
-    final categories = snapshots[0].docs.map((doc) {
-      final data = Map<String, dynamic>.from(doc.data());
-      data.putIfAbsent('id', () => doc.id);
-      data.putIfAbsent('uid', () => uid);
-      return CategoryItem.fromMap(data);
-    }).toList();
-
-    final transactions = snapshots[1].docs.map((doc) {
-      final data = Map<String, dynamic>.from(doc.data());
-      data.putIfAbsent('id', () => doc.id);
-      data.putIfAbsent('uid', () => uid);
-      return TransactionItem.fromMap(data);
-    }).toList();
-
-    final budgets = snapshots[2].docs.map((doc) {
-      final data = Map<String, dynamic>.from(doc.data());
-      data.putIfAbsent('id', () => doc.id);
-      data.putIfAbsent('uid', () => uid);
-      return BudgetItem.fromMap(data);
-    }).toList();
-
-    final goals = snapshots[3].docs.map((doc) {
-      final data = Map<String, dynamic>.from(doc.data());
-      data.putIfAbsent('id', () => doc.id);
-      data.putIfAbsent('uid', () => uid);
-      return SavingsGoal.fromMap(data);
-    }).toList();
+    List<T> parseDocs<T>(
+      QuerySnapshot<Map<String, dynamic>> snapshot,
+      String label,
+      T Function(Map<String, dynamic> data) parser,
+    ) {
+      final results = <T>[];
+      for (final doc in snapshot.docs) {
+        try {
+          final data = Map<String, dynamic>.from(doc.data());
+          data.putIfAbsent('id', () => doc.id);
+          data.putIfAbsent('uid', () => uid);
+          results.add(parser(data));
+        } catch (e) {
+          debugPrint('SpendWise skipped malformed $label doc ${doc.id}: $e');
+        }
+      }
+      return results;
+    }
 
     return SyncBundle(
-      categories: categories,
-      transactions: transactions,
-      budgets: budgets,
-      goals: goals,
+      categories: parseDocs(snapshots[0], 'category', CategoryItem.fromMap),
+      transactions: parseDocs(snapshots[1], 'transaction', TransactionItem.fromMap),
+      budgets: parseDocs(snapshots[2], 'budget', BudgetItem.fromMap),
+      goals: parseDocs(snapshots[3], 'savings_goal', SavingsGoal.fromMap),
     );
   }
 
   @override
   Future<UserProfile?> pullUserProfile(String uid) async {
-    final snapshot = await _userDoc(uid).get();
+    final snapshot = await _userDoc(uid).get().timeout(networkTimeout);
     final raw = snapshot.data();
     if (!snapshot.exists || raw == null) return null;
     final data = Map<String, dynamic>.from(raw);
@@ -150,6 +146,8 @@ class FirestoreCloudSyncBackend implements CloudSyncBackend {
 
   @override
   Future<void> pushUserProfile(UserProfile user) async {
-    await _userDoc(user.uid).set(user.toFirestoreMap(), SetOptions(merge: true));
+    await _userDoc(user.uid)
+        .set(user.toFirestoreMap(), SetOptions(merge: true))
+        .timeout(networkTimeout);
   }
 }

@@ -250,7 +250,7 @@ class ReportExportService {
     return doc.save();
   }
 
-  Future<File> exportAndShareCsv({
+  Future<ShareResult> exportAndShareCsv({
     required String monthKey,
     required List<TransactionItem> transactions,
     required Map<String, CategoryItem> categoryById,
@@ -263,7 +263,7 @@ class ReportExportService {
     return _share(monthKey, 'csv', utf8.encode(content));
   }
 
-  Future<File> exportAndSharePdf({
+  Future<ShareResult> exportAndSharePdf({
     required String monthKey,
     required UserProfile user,
     required List<TransactionItem> transactions,
@@ -284,18 +284,34 @@ class ReportExportService {
     return _share(monthKey, 'pdf', bytes);
   }
 
-  Future<File> _share(String month, String extension, List<int> bytes) async {
+  Future<ShareResult> _share(
+    String month,
+    String extension,
+    List<int> bytes,
+  ) async {
     final temp = await getTemporaryDirectory();
+    try {
+      await for (final entity in temp.list()) {
+        if (entity is Directory && entity.path.contains('spendwise-')) {
+          final age = DateTime.now().difference(entity.statSync().modified);
+          if (age > const Duration(hours: 1)) {
+            await entity.delete(recursive: true);
+          }
+        }
+      }
+    } catch (_) {
+      // Ignore best-effort temp cleanup failures.
+    }
+
     final directory = await temp.createTemp('spendwise-');
     final file = File('${directory.path}/SpendWise-$month.$extension');
     await file.writeAsBytes(bytes, flush: true);
-    await SharePlus.instance.share(
+    return SharePlus.instance.share(
       ShareParams(
         files: [XFile(file.path)],
         subject: 'SpendWise Monthly Summary - $month',
         text: 'SpendWise $month report (${extension.toUpperCase()})',
       ),
     );
-    return file;
   }
 }

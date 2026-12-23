@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../models/savings_goal.dart';
 import '../theme/spendwise_theme.dart';
+import '../utils/formatters.dart';
 
 class SavingsGoalCard extends StatelessWidget {
   const SavingsGoalCard({
@@ -23,32 +23,27 @@ class SavingsGoalCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final text = theme.textTheme;
-    final money = NumberFormat.currency(
-      locale: 'en_MY',
-      symbol: 'RM ',
-      decimalDigits: 2,
-    );
     final percent = goal.isCompleted
         ? 'Reached'
         : '${(goal.progress * 100).round().clamp(0, 99)}%';
-    final deadline = DateFormat('d MMM yyyy', 'en_US').format(goal.deadline);
+    final deadline = SpendWiseFormatters.formatShortDate(goal.deadline);
 
     Widget figure(String title, double value) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          title,
-          style: text.labelMedium?.copyWith(color: colors.onSurfaceVariant),
-        ),
-        Text(
-          money.format(value),
-          style: SpendWiseTheme.tabular(
-            text.titleSmall!.copyWith(fontWeight: FontWeight.bold),
-          ),
-        ),
-      ],
-    );
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              title,
+              style: text.labelMedium?.copyWith(color: colors.onSurfaceVariant),
+            ),
+            Text(
+              SpendWiseFormatters.formatMyr(value),
+              style: SpendWiseTheme.tabular(
+                text.titleSmall!.copyWith(fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
+        );
 
     return Card(
       child: Padding(

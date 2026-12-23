@@ -100,7 +100,17 @@ abstract class SpendWiseRepository {
     required String uid,
     required int sinceMs,
   });
-  Future<void> mergeRemoteChanges({
+
+  /// Marks rows inside [bundle] as synced (`needsSync = 0`) when their local
+  /// `updatedAt` has not advanced since upload started.
+  Future<void> markSynced({
+    required String uid,
+    required SyncBundle bundle,
+  });
+
+  /// Merges remote records using Last-Write-Wins rules and returns the count
+  /// of rows actually inserted or updated locally.
+  Future<int> mergeRemoteChanges({
     required String uid,
     required SyncBundle bundle,
   });

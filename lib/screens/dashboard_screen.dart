@@ -86,22 +86,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
     FinanceViewModel vm,
     TransactionItem tx,
   ) async {
-    await vm.deleteTransaction(tx.id);
-    HapticFeedback.lightImpact();
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            'Deleted ${SpendWiseFormatters.formatSignedMyr(tx.amount, tx.type)}',
+    try {
+      await vm.deleteTransaction(tx.id);
+      HapticFeedback.lightImpact();
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'Deleted ${SpendWiseFormatters.formatSignedMyr(tx.amount, tx.type)}',
+            ),
+            action: SnackBarAction(
+              label: 'Undo',
+              onPressed: () {
+                vm.restoreTransaction(tx).catchError((Object e) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      SnackBar(content: Text('Could not undo delete: $e')),
+                    );
+                });
+              },
+            ),
           ),
-          action: SnackBarAction(
-            label: 'Undo',
-            onPressed: () => vm.restoreTransaction(tx),
-          ),
-        ),
-      );
+        );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('Could not delete record: $e')));
+    }
   }
 
   @override
@@ -189,6 +205,45 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (vm.isLoading && vm.transactions.isEmpty) ...[
+                      const LinearProgressIndicator(),
+                      const SizedBox(height: 12),
+                    ],
+                    if (vm.errorMessage != null) ...[
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: scheme.errorContainer,
+                          borderRadius: BorderRadius.circular(
+                            SpendWiseTheme.controlRadius,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.error_outline_rounded,
+                              color: scheme.onErrorContainer,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                vm.errorMessage!,
+                                style: TextStyle(
+                                  color: scheme.onErrorContainer,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: vm.refreshAll,
+                              child: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     // 1. Emerald Gradient Hero Wallet Card
                     HeroBalanceCard(
                       monthLabel: monthLabel,

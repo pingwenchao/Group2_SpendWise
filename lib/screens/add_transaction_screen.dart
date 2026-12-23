@@ -139,7 +139,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   void _addQuickAmount(int delta) {
     HapticFeedback.selectionClick();
     final current = double.tryParse(_amountController.text.trim()) ?? 0.0;
-    final next = current + delta;
+    final next = (current + delta).clamp(0.0, FinanceViewModel.maxTransactionAmount);
     _amountController.text = next == next.truncateToDouble()
         ? next.toInt().toString()
         : next.toStringAsFixed(2);
@@ -278,9 +278,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         return;
       }
 
-      // Reset inputs for rapid sequential logging when hosted inside the tab bar.
+      // Reset inputs & orphan tracking for rapid sequential logging inside Tab 2.
       _amountController.clear();
       _noteController.clear();
+      _didSave = false;
       setState(() {
         _receiptFile = null;
         _receiptThumbBase64 = null;
@@ -712,6 +713,13 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                       },
                       onRemove: () {
                         HapticFeedback.selectionClick();
+                        final removed = _receiptFile;
+                        if (removed != null &&
+                            _capturedSessionFiles.contains(removed) &&
+                            removed != _originalReceiptFile) {
+                          _capturedSessionFiles.remove(removed);
+                          widget.onDeleteOrphanReceipt?.call(removed);
+                        }
                         setState(() {
                           _receiptFile = null;
                           _receiptThumbBase64 = null;

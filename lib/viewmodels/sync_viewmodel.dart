@@ -68,6 +68,9 @@ class SyncViewModel extends ChangeNotifier {
       results.any((r) => r != ConnectivityResult.none);
 
   String _cleanError(Object error) {
+    if (error is TimeoutException) {
+      return 'Sync timed out. Your data is safely saved on this device — check your connection and try again.';
+    }
     final raw = error.toString().trim();
     if (raw.startsWith('Exception: ')) {
       return raw.substring('Exception: '.length).trim();
@@ -184,11 +187,13 @@ class SyncViewModel extends ChangeNotifier {
         bundle: localDelta,
         includeThumbnails: user.syncReceiptThumbnails,
       );
+      await _repository.markSynced(uid: user.uid, bundle: localDelta);
+
       final remoteDelta = await _backend.pullChanges(
         uid: user.uid,
         sinceMs: since,
       );
-      await _repository.mergeRemoteChanges(
+      final appliedCount = await _repository.mergeRemoteChanges(
         uid: user.uid,
         bundle: remoteDelta,
       );
@@ -206,7 +211,7 @@ class SyncViewModel extends ChangeNotifier {
       if (_isDisposed) return true;
       _lastSyncedAtMs = nextSync;
       _lastSyncedDisplayMs = nowMs;
-      final totalChanges = localDelta.totalCount + remoteDelta.totalCount;
+      final totalChanges = localDelta.totalCount + appliedCount;
       _statusMessage = totalChanges == 0
           ? 'Already up to date.'
           : 'Synced $totalChanges ${totalChanges == 1 ? 'change' : 'changes'}.';

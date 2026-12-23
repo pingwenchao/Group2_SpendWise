@@ -9,31 +9,20 @@ import '../theme/spendwise_theme.dart';
 import '../utils/formatters.dart';
 import '../viewmodels/finance_viewmodel.dart';
 import '../widgets/empty_state_card.dart';
+import '../widgets/savings_goal_card.dart';
 import '../widgets/section_header.dart';
 import '../widgets/status_badge.dart';
 import 'manage_categories_screen.dart';
-
-/// Builder hook so `lib/app.dart` can plug in the shared Pro `SavingsGoalCard`
-/// while keeping this branch cleanly standalone-compilable.
-typedef SavingsGoalCardBuilder = Widget Function(
-  BuildContext context,
-  SavingsGoal goal,
-  VoidCallback onTopUp,
-  VoidCallback onEdit,
-  VoidCallback onDelete,
-);
 
 /// Monthly overall & per-category budgets screen plus SpendWise Pro Savings Goals.
 class BudgetsGoalsScreen extends StatelessWidget {
   final bool isPro;
   final VoidCallback? onOpenProUpgrade;
-  final SavingsGoalCardBuilder? goalCardBuilder;
 
   const BudgetsGoalsScreen({
     super.key,
     this.isPro = false,
     this.onOpenProUpgrade,
-    this.goalCardBuilder,
   });
 
   @override
@@ -172,30 +161,16 @@ class BudgetsGoalsScreen extends StatelessWidget {
                     Column(
                       children: [
                         for (final goal in vm.savingsGoals) ...[
-                          goalCardBuilder != null
-                              ? goalCardBuilder!(
-                                  context,
-                                  goal,
-                                  () => _openTopUpDialog(context, vm, goal),
-                                  () => _openGoalDialog(
-                                    context,
-                                    vm,
-                                    existing: goal,
-                                  ),
-                                  () => _confirmDeleteGoal(context, vm, goal),
-                                )
-                              : _FallbackSavingsGoalCard(
-                                  goal: goal,
-                                  onTopUp: () =>
-                                      _openTopUpDialog(context, vm, goal),
-                                  onEdit: () => _openGoalDialog(
-                                    context,
-                                    vm,
-                                    existing: goal,
-                                  ),
-                                  onDelete: () =>
-                                      _confirmDeleteGoal(context, vm, goal),
-                                ),
+                          SavingsGoalCard(
+                            goal: goal,
+                            onTopUp: () => _openTopUpDialog(context, vm, goal),
+                            onEdit: () => _openGoalDialog(
+                              context,
+                              vm,
+                              existing: goal,
+                            ),
+                            onDelete: () => _confirmDeleteGoal(context, vm, goal),
+                          ),
                           const SizedBox(height: 10),
                         ],
                       ],
@@ -357,6 +332,9 @@ class BudgetsGoalsScreen extends StatelessWidget {
                           if (val == null || val <= 0) {
                             return 'Enter a limit greater than RM 0.';
                           }
+                          if (val > FinanceViewModel.maxBudgetAmount) {
+                            return 'Limit cannot exceed RM ${FinanceViewModel.maxBudgetAmount.toStringAsFixed(2)}.';
+                          }
                           return null;
                         },
                       ),
@@ -389,16 +367,23 @@ class BudgetsGoalsScreen extends StatelessWidget {
     amountController.dispose();
     if (result == null) return;
 
-    await vm.saveBudget(
-      id: existing?.id,
-      categoryId: result.categoryId,
-      limitAmount: result.limit,
-    );
-    HapticFeedback.lightImpact();
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('Budget saved.')));
+    try {
+      await vm.saveBudget(
+        id: existing?.id,
+        categoryId: result.categoryId,
+        limitAmount: result.limit,
+      );
+      HapticFeedback.lightImpact();
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('Budget saved.')));
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('Could not save budget: $e')));
+    }
   }
 
   Future<void> _confirmDeleteBudget(
@@ -432,11 +417,18 @@ class BudgetsGoalsScreen extends StatelessWidget {
       },
     );
     if (confirmed != true) return;
-    await vm.deleteBudget(budget.id);
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('$label removed.')));
+    try {
+      await vm.deleteBudget(budget.id);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('$label removed.')));
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('Could not remove budget: $e')));
+    }
   }
 
   Future<void> _openGoalDialog(
@@ -510,6 +502,9 @@ class BudgetsGoalsScreen extends StatelessWidget {
                           if (val == null || val <= 0) {
                             return 'Enter a target greater than RM 0.';
                           }
+                          if (val > FinanceViewModel.maxSavingsGoalAmount) {
+                            return 'Target cannot exceed RM ${FinanceViewModel.maxSavingsGoalAmount.toStringAsFixed(2)}.';
+                          }
                           return null;
                         },
                       ),
@@ -533,6 +528,9 @@ class BudgetsGoalsScreen extends StatelessWidget {
                             final val = double.tryParse((raw ?? '').trim());
                             if (val == null || val < 0) {
                               return 'Enter RM 0.00 or greater.';
+                            }
+                            if (val > FinanceViewModel.maxSavingsGoalAmount) {
+                              return 'Amount cannot exceed RM ${FinanceViewModel.maxSavingsGoalAmount.toStringAsFixed(2)}.';
                             }
                             return null;
                           },
@@ -594,20 +592,27 @@ class BudgetsGoalsScreen extends StatelessWidget {
     currentController.dispose();
     if (result == null) return;
 
-    await vm.saveSavingsGoal(
-      id: existing?.id,
-      title: result.title,
-      targetAmount: result.target,
-      currentAmount: result.current,
-      deadline: result.deadline,
-    );
-    HapticFeedback.lightImpact();
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text('Savings goal "${result.title}" saved.')),
+    try {
+      await vm.saveSavingsGoal(
+        id: existing?.id,
+        title: result.title,
+        targetAmount: result.target,
+        currentAmount: result.current,
+        deadline: result.deadline,
       );
+      HapticFeedback.lightImpact();
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('Savings goal "${result.title}" saved.')),
+        );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('Could not save goal: $e')));
+    }
   }
 
   Future<void> _openTopUpDialog(
@@ -656,6 +661,10 @@ class BudgetsGoalsScreen extends StatelessWidget {
                       if (val == null || val <= 0) {
                         return 'Enter a positive amount.';
                       }
+                      if (goal.currentAmount + val >
+                          FinanceViewModel.maxSavingsGoalAmount) {
+                        return 'Exceeds maximum goal amount.';
+                      }
                       return null;
                     },
                   ),
@@ -701,18 +710,25 @@ class BudgetsGoalsScreen extends StatelessWidget {
     controller.dispose();
     if (amount == null) return;
 
-    await vm.topUpSavingsGoal(goal.id, amount);
-    HapticFeedback.mediumImpact();
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            'Added ${SpendWiseFormatters.formatMyr(amount)} to ${goal.title}.',
+    try {
+      await vm.topUpSavingsGoal(goal.id, amount);
+      HapticFeedback.mediumImpact();
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'Added ${SpendWiseFormatters.formatMyr(amount)} to ${goal.title}.',
+            ),
           ),
-        ),
-      );
+        );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('Could not top up goal: $e')));
+    }
   }
 
   Future<void> _confirmDeleteGoal(
@@ -745,11 +761,18 @@ class BudgetsGoalsScreen extends StatelessWidget {
       },
     );
     if (confirmed != true) return;
-    await vm.deleteSavingsGoal(goal.id);
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('Deleted "${goal.title}".')));
+    try {
+      await vm.deleteSavingsGoal(goal.id);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('Deleted "${goal.title}".')));
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('Could not delete goal: $e')));
+    }
   }
 }
 
@@ -1213,131 +1236,6 @@ class _ProGoalsPromoCard extends StatelessWidget {
             onPressed: onExplorePro,
             icon: const Icon(Icons.auto_awesome_rounded, size: 18),
             label: const Text('Explore SpendWise Pro'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FallbackSavingsGoalCard extends StatelessWidget {
-  final SavingsGoal goal;
-  final VoidCallback onTopUp;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-
-  const _FallbackSavingsGoalCard({
-    required this.goal,
-    required this.onTopUp,
-    required this.onEdit,
-    required this.onDelete,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final pct = goal.isCompleted
-        ? 'Reached'
-        : '${(goal.progress * 100).round().clamp(0, 99)}%';
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: SpendWiseTheme.elevatedCard(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              CircleAvatar(
-                backgroundColor: scheme.primaryContainer,
-                foregroundColor: scheme.onPrimaryContainer,
-                child: Icon(
-                  goal.isCompleted
-                      ? Icons.emoji_events_rounded
-                      : Icons.savings_rounded,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      goal.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    Text(
-                      'Due ${SpendWiseFormatters.formatShortDate(goal.deadline)}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: scheme.primaryContainer,
-                  borderRadius:
-                      BorderRadius.circular(SpendWiseTheme.pillRadius),
-                ),
-                child: Text(
-                  pct,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: scheme.onPrimaryContainer,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          LinearProgressIndicator(
-            value: goal.progress,
-            minHeight: 8,
-            borderRadius: BorderRadius.circular(SpendWiseTheme.pillRadius),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${SpendWiseFormatters.formatMyr(goal.currentAmount)} / '
-                  '${SpendWiseFormatters.formatMyr(goal.targetAmount)}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: SpendWiseTheme.tabular(
-                    theme.textTheme.bodySmall!.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-              FilledButton.tonalIcon(
-                onPressed: onTopUp,
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Top Up'),
-              ),
-              IconButton(
-                tooltip: 'Edit goal',
-                onPressed: onEdit,
-                icon: const Icon(Icons.edit_outlined, size: 19),
-              ),
-              IconButton(
-                tooltip: 'Delete goal',
-                color: scheme.error,
-                onPressed: onDelete,
-                icon: const Icon(Icons.delete_outline_rounded, size: 19),
-              ),
-            ],
           ),
         ],
       ),

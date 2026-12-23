@@ -1,3 +1,5 @@
+import 'model_parsers.dart';
+
 /// Monthly spending limit record.
 /// When [categoryId] is `null`, the budget represents the overall monthly limit.
 class BudgetItem {
@@ -61,15 +63,14 @@ class BudgetItem {
       };
 
   factory BudgetItem.fromMap(Map<String, dynamic> map) {
-    final rawDeleted = map['isDeleted'];
     return BudgetItem(
-      id: map['id'] as String,
-      uid: map['uid'] as String,
-      categoryId: map['categoryId'] as String?,
-      month: map['month'] as String,
-      limitAmount: (map['limitAmount'] as num).toDouble(),
-      updatedAt: (map['updatedAt'] as num?)?.toInt() ?? 0,
-      isDeleted: rawDeleted == true || rawDeleted == 1,
+      id: parseString(map['id']),
+      uid: parseString(map['uid']),
+      categoryId: parseNullableString(map['categoryId']),
+      month: parseString(map['month']),
+      limitAmount: parseDouble(map['limitAmount']),
+      updatedAt: parseEpochMs(map['updatedAt']),
+      isDeleted: parseBool(map['isDeleted']),
     );
   }
 }

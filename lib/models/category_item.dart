@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
+import 'model_parsers.dart';
+
 /// Maps persisted integer icon codes to compile-time constant [IconData]
 /// instances so Android Release APK icon tree-shaking works safely.
 class CategoryIconCatalog {
@@ -240,18 +242,16 @@ class CategoryItem {
       };
 
   factory CategoryItem.fromMap(Map<String, dynamic> map) {
-    final rawCustom = map['isCustom'];
-    final rawDeleted = map['isDeleted'];
     return CategoryItem(
-      id: map['id'] as String,
-      uid: map['uid'] as String,
-      name: map['name'] as String,
-      iconCode: (map['iconCode'] as num?)?.toInt() ?? CategoryIconCatalog.other,
+      id: parseString(map['id']),
+      uid: parseString(map['uid']),
+      name: parseString(map['name'], fallback: 'Other'),
+      iconCode: parseInt(map['iconCode'], fallback: CategoryIconCatalog.other),
       colorValue:
-          (map['colorValue'] as num?)?.toInt() ?? CategoryColorPalette.slate,
-      isCustom: rawCustom == true || rawCustom == 1,
-      updatedAt: (map['updatedAt'] as num?)?.toInt() ?? 0,
-      isDeleted: rawDeleted == true || rawDeleted == 1,
+          parseInt(map['colorValue'], fallback: CategoryColorPalette.slate),
+      isCustom: parseBool(map['isCustom']),
+      updatedAt: parseEpochMs(map['updatedAt']),
+      isDeleted: parseBool(map['isDeleted']),
     );
   }
 }

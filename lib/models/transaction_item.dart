@@ -1,3 +1,5 @@
+import 'model_parsers.dart';
+
 /// Direction of a financial transaction entry.
 enum TransactionType {
   expense,
@@ -115,19 +117,19 @@ class TransactionItem {
       };
 
   factory TransactionItem.fromMap(Map<String, dynamic> map) {
-    final rawDeleted = map['isDeleted'];
+    final rawDate = map['date'];
     return TransactionItem(
-      id: map['id'] as String,
-      uid: map['uid'] as String,
-      type: TransactionType.fromStorage(map['type'] as String?),
-      amount: (map['amount'] as num).toDouble(),
-      categoryId: map['categoryId'] as String,
-      date: DateTime.fromMillisecondsSinceEpoch((map['date'] as num).toInt()),
-      note: (map['note'] as String?) ?? '',
-      receiptFile: map['receiptFile'] as String?,
-      receiptThumbBase64: map['receiptThumbBase64'] as String?,
-      updatedAt: (map['updatedAt'] as num?)?.toInt() ?? 0,
-      isDeleted: rawDeleted == true || rawDeleted == 1,
+      id: parseString(map['id']),
+      uid: parseString(map['uid']),
+      type: TransactionType.fromStorage(parseNullableString(map['type'])),
+      amount: parseDouble(map['amount']),
+      categoryId: parseString(map['categoryId']),
+      date: DateTime.fromMillisecondsSinceEpoch(parseEpochMs(rawDate)),
+      note: parseString(map['note']),
+      receiptFile: parseNullableString(map['receiptFile']),
+      receiptThumbBase64: parseNullableString(map['receiptThumbBase64']),
+      updatedAt: parseEpochMs(map['updatedAt']),
+      isDeleted: parseBool(map['isDeleted']),
     );
   }
 }

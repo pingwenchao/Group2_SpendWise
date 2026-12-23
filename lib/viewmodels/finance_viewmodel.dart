@@ -6,6 +6,7 @@ import '../models/budget_item.dart';
 import '../models/category_item.dart';
 import '../models/savings_goal.dart';
 import '../models/transaction_item.dart';
+import '../services/budget_alert_service.dart';
 import '../theme/spendwise_theme.dart';
 import '../utils/formatters.dart';
 
@@ -13,6 +14,9 @@ import '../utils/formatters.dart';
 /// history filters, budgets, custom categories, and savings goals.
 class FinanceViewModel extends ChangeNotifier {
   static const Uuid _uuid = Uuid();
+  static const double maxTransactionAmount = 999999.99;
+  static const double maxBudgetAmount = 999999.99;
+  static const double maxSavingsGoalAmount = 9999999.99;
 
   final SpendWiseRepository _repository;
   final DateTime Function() _nowProvider;
@@ -279,15 +283,8 @@ class FinanceViewModel extends ChangeNotifier {
     return (spentSen * 100) ~/ limitSen;
   }
 
-  SpendWiseStatus statusForBudget(BudgetItem budget) {
-    if (budget.limitAmount <= 0) return SpendWiseStatus.onTrack;
-    final spentSen = (spentForBudget(budget) * 100).round();
-    final limitSen = (budget.limitAmount * 100).round();
-    if (limitSen <= 0) return SpendWiseStatus.onTrack;
-    if (spentSen >= limitSen) return SpendWiseStatus.overBudget;
-    if (spentSen * 100 >= limitSen * 80) return SpendWiseStatus.nearLimit;
-    return SpendWiseStatus.onTrack;
-  }
+  SpendWiseStatus statusForBudget(BudgetItem budget) =>
+      BudgetAlertService.classify(spentForBudget(budget), budget.limitAmount);
 
   double? get overallBudgetProgress {
     final overall = overallBudget;
@@ -497,6 +494,11 @@ class FinanceViewModel extends ChangeNotifier {
     if (!amount.isFinite || amount <= 0) {
       throw ArgumentError('Transaction amount must be greater than zero.');
     }
+    if (amount > maxTransactionAmount) {
+      throw ArgumentError(
+        'Transaction amount cannot exceed RM ${maxTransactionAmount.toStringAsFixed(2)}.',
+      );
+    }
 
     final resolvedCategoryId = _categoryById.containsKey(categoryId)
         ? categoryId
@@ -608,6 +610,11 @@ class FinanceViewModel extends ChangeNotifier {
     if (!limitAmount.isFinite || limitAmount <= 0) {
       throw ArgumentError('Budget limit must be greater than zero.');
     }
+    if (limitAmount > maxBudgetAmount) {
+      throw ArgumentError(
+        'Budget limit cannot exceed RM ${maxBudgetAmount.toStringAsFixed(2)}.',
+      );
+    }
 
     final normalizedCategory =
         (categoryId != null && categoryId.trim().isNotEmpty)
@@ -653,8 +660,18 @@ class FinanceViewModel extends ChangeNotifier {
     if (!targetAmount.isFinite || targetAmount <= 0) {
       throw ArgumentError('Target amount must be greater than zero.');
     }
+    if (targetAmount > maxSavingsGoalAmount) {
+      throw ArgumentError(
+        'Target amount cannot exceed RM ${maxSavingsGoalAmount.toStringAsFixed(2)}.',
+      );
+    }
     if (currentAmount != null && (!currentAmount.isFinite || currentAmount < 0)) {
       throw ArgumentError('Current saved amount cannot be negative.');
+    }
+    if (currentAmount != null && currentAmount > maxSavingsGoalAmount) {
+      throw ArgumentError(
+        'Current saved amount cannot exceed RM ${maxSavingsGoalAmount.toStringAsFixed(2)}.',
+      );
     }
 
     SavingsGoal? existing;
@@ -702,9 +719,16 @@ class FinanceViewModel extends ChangeNotifier {
     }
     if (existing == null) return;
 
+    final nextCurrent =
+        (((existing.currentAmount + addAmount) * 100).round()) / 100.0;
+    if (nextCurrent > maxSavingsGoalAmount) {
+      throw ArgumentError(
+        'Total saved amount cannot exceed RM ${maxSavingsGoalAmount.toStringAsFixed(2)}.',
+      );
+    }
+
     final updated = existing.copyWith(
-      currentAmount:
-          (((existing.currentAmount + addAmount) * 100).round()) / 100.0,
+      currentAmount: nextCurrent,
       updatedAt: _nowProvider().millisecondsSinceEpoch,
     );
 

@@ -44,6 +44,7 @@ Future<int> _syncDevice({
     bundle: localDelta,
     includeThumbnails: includeThumbnails,
   );
+  await repo.markSynced(uid: user.uid, bundle: localDelta);
 
   final remoteDelta = await cloud.pullChanges(
     uid: user.uid,

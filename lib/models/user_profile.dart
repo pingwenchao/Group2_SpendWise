@@ -1,3 +1,5 @@
+import 'model_parsers.dart';
+
 /// Subscription tier demonstrated via an in-app switch (no payment gateway required).
 enum PlanTier {
   free,
@@ -75,18 +77,15 @@ class UserProfile {
       };
 
   factory UserProfile.fromMap(Map<String, dynamic> map) {
-    final rawVerified = map['emailVerified'];
-    final rawThumbs = map['syncReceiptThumbnails'];
+    final rawName = parseString(map['name']).trim();
     return UserProfile(
-      uid: map['uid'] as String,
-      name: (map['name'] as String?)?.trim().isNotEmpty == true
-          ? (map['name'] as String).trim()
-          : 'Student',
-      email: (map['email'] as String?) ?? '',
-      planTier: PlanTier.fromStorage(map['planTier'] as String?),
-      emailVerified: rawVerified == true || rawVerified == 1,
-      syncReceiptThumbnails: rawThumbs == true || rawThumbs == 1,
-      updatedAt: (map['updatedAt'] as num?)?.toInt() ?? 0,
+      uid: parseString(map['uid']),
+      name: rawName.isNotEmpty ? rawName : 'Student',
+      email: parseString(map['email']),
+      planTier: PlanTier.fromStorage(parseNullableString(map['planTier'])),
+      emailVerified: parseBool(map['emailVerified']),
+      syncReceiptThumbnails: parseBool(map['syncReceiptThumbnails']),
+      updatedAt: parseEpochMs(map['updatedAt']),
     );
   }
 }

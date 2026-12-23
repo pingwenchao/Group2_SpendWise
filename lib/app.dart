@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'data/local/prefs_service.dart';
 import 'data/remote/auth_service.dart';
@@ -33,7 +34,6 @@ import 'viewmodels/sync_viewmodel.dart';
 import 'viewmodels/theme_viewmodel.dart';
 import 'widgets/adaptive_shell.dart';
 import 'widgets/receipt_viewer_page.dart';
-import 'widgets/savings_goal_card.dart';
 
 /// Root SpendWise application integrating all 6 team modules:
 /// - Data/Backend: SQLite repository, Firebase Auth lifecycle, Firestore sync
@@ -211,6 +211,7 @@ class _SpendWiseRootGate extends StatefulWidget {
 
 class _SpendWiseRootGateState extends State<_SpendWiseRootGate>
     with WidgetsBindingObserver {
+  AuthViewModel? _authVm;
   String? _lastBoundUid;
   String? _autoSyncedUid;
 
@@ -218,10 +219,26 @@ class _SpendWiseRootGateState extends State<_SpendWiseRootGate>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _handleAuthChanged();
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final nextVm = context.read<AuthViewModel>();
+    if (!identical(_authVm, nextVm)) {
+      _authVm?.removeListener(_handleAuthChanged);
+      _authVm = nextVm;
+      _authVm?.addListener(_handleAuthChanged);
+    }
   }
 
   @override
   void dispose() {
+    _authVm?.removeListener(_handleAuthChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -231,33 +248,35 @@ class _SpendWiseRootGateState extends State<_SpendWiseRootGate>
     if (state == AppLifecycleState.resumed && mounted) {
       final authVm = context.read<AuthViewModel>();
       final user = authVm.currentUser;
-      if (user != null && !user.emailVerified && authVm.isFirebaseBacked) {
+      if (user != null &&
+          authVm.isFirebaseBacked &&
+          (!user.emailVerified || !authVm.lastCloudMirrorSucceeded)) {
         unawaited(authVm.reloadUser(silent: true));
       }
     }
   }
 
-  void _syncActiveUser(UserProfile? user) {
+  void _handleAuthChanged() {
+    if (!mounted) return;
+    final authVm = context.read<AuthViewModel>();
+    final user = authVm.currentUser;
     final nextUid = user?.uid;
-    if (nextUid != _lastBoundUid) {
-      _lastBoundUid = nextUid;
-      if (nextUid == null) {
-        _autoSyncedUid = null;
-      }
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        final authVm = context.read<AuthViewModel>();
-        final financeVm = context.read<FinanceViewModel>();
-        final syncVm = context.read<SyncViewModel>();
-        final tts = context.read<TtsSummaryService>();
-        unawaited(tts.stop());
-        unawaited(financeVm.bindUser(nextUid));
-        unawaited(syncVm.bindUser(user));
-        if (user != null && _autoSyncedUid != nextUid) {
-          _autoSyncedUid = nextUid;
-          unawaited(_restoreAndAutoSync(user, authVm, syncVm, financeVm));
-        }
-      });
+    if (nextUid == _lastBoundUid) return;
+
+    _lastBoundUid = nextUid;
+    if (nextUid == null) {
+      _autoSyncedUid = null;
+    }
+
+    final financeVm = context.read<FinanceViewModel>();
+    final syncVm = context.read<SyncViewModel>();
+    final tts = context.read<TtsSummaryService>();
+    unawaited(tts.stop());
+    unawaited(financeVm.bindUser(nextUid));
+    unawaited(syncVm.bindUser(user));
+    if (user != null && _autoSyncedUid != nextUid) {
+      _autoSyncedUid = nextUid;
+      unawaited(_restoreAndAutoSync(user, authVm, syncVm, financeVm));
     }
   }
 
@@ -270,10 +289,8 @@ class _SpendWiseRootGateState extends State<_SpendWiseRootGate>
     if (syncVm.isFirebaseBacked || syncVm.isOnline) {
       final remote = await syncVm.fetchRemoteUserProfile(user.uid);
       if (!mounted) return;
-      if (remote != null) {
-        await authVm.applyRemoteProfilePreferences(remote);
-        if (!mounted) return;
-      }
+      await authVm.reconcileWithCloud(remote);
+      if (!mounted) return;
     }
 
     final effectiveUser = authVm.currentUser ?? user;
@@ -292,8 +309,6 @@ class _SpendWiseRootGateState extends State<_SpendWiseRootGate>
     final authVm = context.watch<AuthViewModel>();
     final themeVm = context.watch<ThemeViewModel>();
     final user = authVm.currentUser;
-
-    _syncActiveUser(user);
 
     if (authVm.isInitializing && user == null) {
       return const _SpendWiseSplashScreen();
@@ -495,7 +510,6 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
   }
 
   Future<void> _openProUpgrade() async {
-    final authVm = context.read<AuthViewModel>();
     final syncVm = context.read<SyncViewModel>();
     final financeVm = context.read<FinanceViewModel>();
 
@@ -518,8 +532,6 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         ),
       ),
     );
-    // Keep lints happy by acknowledging authVm read above.
-    assert(authVm.currentUser != null || authVm.currentUser == null);
   }
 
   Future<void> _toggleSpeakSummary() async {
@@ -668,7 +680,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
     setState(() => _isExportingPdf = true);
     try {
       final evals = _evaluateMonthBudgets(financeVm, financeVm.selectedMonth);
-      await widget.exportService.exportAndSharePdf(
+      final result = await widget.exportService.exportAndSharePdf(
         monthKey: financeVm.selectedMonth,
         user: user,
         transactions: financeVm.monthTransactions,
@@ -677,7 +689,9 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         totalIncome: financeVm.totalIncome,
         totalExpense: financeVm.totalExpense,
       );
-      _showSnack('Monthly PDF report ready to share.');
+      if (result.status != ShareResultStatus.dismissed) {
+        _showSnack('Monthly PDF report shared.');
+      }
     } catch (e) {
       _showSnack('PDF export failed: $e');
     } finally {
@@ -692,12 +706,14 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
     if (_isExportingCsv) return;
     setState(() => _isExportingCsv = true);
     try {
-      await widget.exportService.exportAndShareCsv(
+      final result = await widget.exportService.exportAndShareCsv(
         monthKey: financeVm.selectedMonth,
         transactions: financeVm.monthTransactions,
         categoryById: financeVm.categoryById,
       );
-      _showSnack('Monthly CSV report ready to share.');
+      if (result.status != ShareResultStatus.dismissed) {
+        _showSnack('Monthly CSV report shared.');
+      }
     } catch (e) {
       _showSnack('CSV export failed: $e');
     } finally {
@@ -803,13 +819,6 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
       BudgetsGoalsScreen(
         isPro: user.isPro,
         onOpenProUpgrade: _openProUpgrade,
-        goalCardBuilder: (context, goal, onTopUp, onEdit, onDelete) =>
-            SavingsGoalCard(
-          goal: goal,
-          onTopUp: onTopUp,
-          onEdit: onEdit,
-          onDelete: onDelete,
-        ),
       ),
       // Tab 4: Profile & Sync
       ProfileSyncScreen(
@@ -854,11 +863,15 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
           }
           final verified = authVm.currentUser?.emailVerified ?? false;
           if (verified) {
-            _showSnack(
-              authVm.isFirebaseBacked
-                  ? 'Email verified and synced to cloud!'
-                  : 'Email is verified.',
-            );
+            if (!authVm.isFirebaseBacked) {
+              _showSnack('Email is verified.');
+            } else if (authVm.lastCloudMirrorSucceeded) {
+              _showSnack('Email verified and synced to cloud!');
+            } else {
+              _showSnack(
+                'Email verified locally, but cloud sync failed (${authVm.lastCloudMirrorError ?? 'offline'}). Will retry when online.',
+              );
+            }
           } else {
             _showSnack(
               'Still unverified. Check your inbox or Spam folder, click the link, then tap Refresh.',

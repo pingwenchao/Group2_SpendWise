@@ -4,8 +4,8 @@ import 'package:sqflite/sqflite.dart';
 /// Singleton SQLite helper for SpendWise local offline-first storage.
 ///
 /// Manages 5 normalized tables (`users`, `categories`, `transactions`,
-/// `budgets`, `savings_goals`) and 4 composite indexes supporting per-UID
-/// isolation and incremental `updatedAt` delta sync.
+/// `budgets`, `savings_goals`) with schema migrations (`onUpgrade`),
+/// per-UID isolation, dirty-row tracking (`needsSync`), and composite indexes.
 class AppDatabase {
   AppDatabase._internal();
 
@@ -13,8 +13,16 @@ class AppDatabase {
 
   factory AppDatabase() => instance;
 
+  /// Creates an isolated instance backed by a pre-opened [Database] (e.g., via
+  /// `sqflite_common_ffi` during automated tests).
+  AppDatabase.forTest(Database db)
+      : _database = db,
+        _isTestInstance = true;
+
+  bool _isTestInstance = false;
+
   static const String databaseName = 'spendwise.db';
-  static const int databaseVersion = 1;
+  static const int databaseVersion = 2;
 
   static const String tableUsers = 'users';
   static const String tableCategories = 'categories';
@@ -29,6 +37,9 @@ class AppDatabase {
     final existing = _database;
     if (existing != null && existing.isOpen) {
       return existing;
+    }
+    if (_isTestInstance) {
+      throw StateError('Test AppDatabase instance has been closed.');
     }
     _opening ??= _open();
     try {
@@ -45,11 +56,14 @@ class AppDatabase {
     return openDatabase(
       fullPath,
       version: databaseVersion,
-      onCreate: _onCreate,
+      onCreate: onCreateSchema,
+      onUpgrade: onUpgradeSchema,
     );
   }
 
-  Future<void> _onCreate(Database db, int version) async {
+  /// Creates the full SpendWise schema for version [version]. Exposed for
+  /// deterministic migration testing with `sqflite_common_ffi`.
+  static Future<void> onCreateSchema(Database db, int version) async {
     await db.execute('''
       CREATE TABLE $tableUsers (
         uid TEXT PRIMARY KEY,
@@ -71,7 +85,8 @@ class AppDatabase {
         colorValue INTEGER NOT NULL,
         isCustom INTEGER NOT NULL DEFAULT 0,
         updatedAt INTEGER NOT NULL,
-        isDeleted INTEGER NOT NULL DEFAULT 0
+        isDeleted INTEGER NOT NULL DEFAULT 0,
+        needsSync INTEGER NOT NULL DEFAULT 1
       )
     ''');
 
@@ -87,7 +102,8 @@ class AppDatabase {
         receiptFile TEXT,
         receiptThumbBase64 TEXT,
         updatedAt INTEGER NOT NULL,
-        isDeleted INTEGER NOT NULL DEFAULT 0
+        isDeleted INTEGER NOT NULL DEFAULT 0,
+        needsSync INTEGER NOT NULL DEFAULT 1
       )
     ''');
 
@@ -99,7 +115,8 @@ class AppDatabase {
         month TEXT NOT NULL,
         limitAmount REAL NOT NULL,
         updatedAt INTEGER NOT NULL,
-        isDeleted INTEGER NOT NULL DEFAULT 0
+        isDeleted INTEGER NOT NULL DEFAULT 0,
+        needsSync INTEGER NOT NULL DEFAULT 1
       )
     ''');
 
@@ -112,22 +129,75 @@ class AppDatabase {
         currentAmount REAL NOT NULL DEFAULT 0,
         deadline INTEGER NOT NULL,
         updatedAt INTEGER NOT NULL,
-        isDeleted INTEGER NOT NULL DEFAULT 0
+        isDeleted INTEGER NOT NULL DEFAULT 0,
+        needsSync INTEGER NOT NULL DEFAULT 1
       )
     ''');
 
     await db.execute(
-      'CREATE INDEX idx_cat_uid_sync ON $tableCategories (uid, isDeleted, updatedAt)',
+      'CREATE INDEX IF NOT EXISTS idx_cat_uid_sync ON $tableCategories (uid, isDeleted, updatedAt)',
     );
     await db.execute(
-      'CREATE INDEX idx_tx_uid_date ON $tableTransactions (uid, isDeleted, date DESC)',
+      'CREATE INDEX IF NOT EXISTS idx_tx_uid_date ON $tableTransactions (uid, isDeleted, date DESC)',
     );
     await db.execute(
-      'CREATE INDEX idx_bud_uid_month ON $tableBudgets (uid, isDeleted, month)',
+      'CREATE INDEX IF NOT EXISTS idx_bud_uid_month ON $tableBudgets (uid, isDeleted, month)',
     );
     await db.execute(
-      'CREATE INDEX idx_goal_uid_sync ON $tableSavingsGoals (uid, isDeleted, updatedAt)',
+      'CREATE INDEX IF NOT EXISTS idx_goal_uid_sync ON $tableSavingsGoals (uid, isDeleted, updatedAt)',
     );
+    await _createDirtySyncIndexes(db);
+  }
+
+  /// Migrates legacy SpendWise SQLite databases forward cleanly without data loss.
+  static Future<void> onUpgradeSchema(
+    Database db,
+    int oldVersion,
+    int newVersion,
+  ) async {
+    if (oldVersion < 2) {
+      for (final table in const [
+        tableCategories,
+        tableTransactions,
+        tableBudgets,
+        tableSavingsGoals,
+      ]) {
+        final hasCol = await _tableHasColumn(db, table, 'needsSync');
+        if (!hasCol) {
+          await db.execute(
+            'ALTER TABLE $table ADD COLUMN needsSync INTEGER NOT NULL DEFAULT 1',
+          );
+        }
+      }
+      await _createDirtySyncIndexes(db);
+    }
+  }
+
+  static Future<void> _createDirtySyncIndexes(Database db) async {
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_cat_uid_dirty ON $tableCategories (uid, needsSync, updatedAt)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_tx_uid_dirty ON $tableTransactions (uid, needsSync, updatedAt)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_bud_uid_dirty ON $tableBudgets (uid, needsSync, updatedAt)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_goal_uid_dirty ON $tableSavingsGoals (uid, needsSync, updatedAt)',
+    );
+  }
+
+  static Future<bool> _tableHasColumn(
+    Database db,
+    String table,
+    String column,
+  ) async {
+    final rows = await db.rawQuery('PRAGMA table_info($table)');
+    for (final row in rows) {
+      if (row['name'] == column) return true;
+    }
+    return false;
   }
 
   Future<void> close() async {

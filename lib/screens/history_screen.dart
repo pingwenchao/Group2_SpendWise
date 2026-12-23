@@ -54,25 +54,39 @@ class _HistoryScreenState extends State<HistoryScreen> {
     FinanceViewModel vm,
     TransactionItem tx,
   ) async {
-    await vm.deleteTransaction(tx.id);
-    HapticFeedback.lightImpact();
-    if (!context.mounted) return;
+    try {
+      await vm.deleteTransaction(tx.id);
+      HapticFeedback.lightImpact();
+      if (!context.mounted) return;
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            'Deleted ${SpendWiseFormatters.formatSignedMyr(tx.amount, tx.type)}',
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'Deleted ${SpendWiseFormatters.formatSignedMyr(tx.amount, tx.type)}',
+            ),
+            action: SnackBarAction(
+              label: 'Undo',
+              onPressed: () {
+                vm.restoreTransaction(tx).catchError((Object e) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      SnackBar(content: Text('Could not undo delete: $e')),
+                    );
+                });
+              },
+            ),
           ),
-          action: SnackBarAction(
-            label: 'Undo',
-            onPressed: () {
-              vm.restoreTransaction(tx);
-            },
-          ),
-        ),
-      );
+        );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('Could not delete record: $e')));
+    }
   }
 
   void _openEdit(BuildContext context, TransactionItem tx) {
@@ -226,6 +240,44 @@ class _HistoryScreenState extends State<HistoryScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (vm.isLoading && vm.transactions.isEmpty)
+                  const LinearProgressIndicator(),
+                if (vm.errorMessage != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: scheme.errorContainer,
+                        borderRadius: BorderRadius.circular(
+                          SpendWiseTheme.controlRadius,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.error_outline_rounded,
+                            color: scheme.onErrorContainer,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              vm.errorMessage!,
+                              style: TextStyle(
+                                color: scheme.onErrorContainer,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: vm.refreshAll,
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 // 1. Pill Search Bar
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
