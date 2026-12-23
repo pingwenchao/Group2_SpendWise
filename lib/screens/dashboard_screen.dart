@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n_extensions.dart';
 import '../models/budget_item.dart';
 import '../models/category_item.dart';
+import '../models/currency_config.dart';
 import '../models/transaction_item.dart';
 import '../theme/spendwise_theme.dart';
 import '../utils/formatters.dart';
@@ -86,6 +88,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     FinanceViewModel vm,
     TransactionItem tx,
   ) async {
+    final l10n = context.l10n;
     try {
       await vm.deleteTransaction(tx.id);
       HapticFeedback.lightImpact();
@@ -95,17 +98,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ..showSnackBar(
           SnackBar(
             content: Text(
-              'Deleted ${SpendWiseFormatters.formatSignedMyr(tx.amount, tx.type)}',
+              l10n.dashDeletedTx(
+                SpendWiseFormatters.formatSignedMyr(tx.amount, tx.type),
+              ),
             ),
             action: SnackBarAction(
-              label: 'Undo',
+              label: l10n.commonUndo,
               onPressed: () {
                 vm.restoreTransaction(tx).catchError((Object e) {
                   if (!context.mounted) return;
                   ScaffoldMessenger.of(context)
                     ..hideCurrentSnackBar()
                     ..showSnackBar(
-                      SnackBar(content: Text('Could not undo delete: $e')),
+                      SnackBar(content: Text(l10n.dashUndoFailed('$e'))),
                     );
                 });
               },
@@ -116,18 +121,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('Could not delete record: $e')));
+        ..showSnackBar(SnackBar(content: Text(l10n.dashDeleteFailed('$e'))));
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final localeCode = Localizations.localeOf(context).languageCode;
     final vm = context.watch<FinanceViewModel>();
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final monthLabel = SpendWiseFormatters.formatMonthLabel(vm.selectedMonth);
+    final monthLabel = SpendWiseFormatters.formatMonthLabel(
+      vm.selectedMonth,
+      localeCode: localeCode,
+    );
     final alerts = vm.alertedBudgets;
     final recent = vm.recentMonthTransactions;
+
+    final overallBudget = vm.overallBudget;
+    final statusLabel = overallBudget != null
+        ? '${vm.statusForBudget(overallBudget).localizedLabel(l10n)} (${vm.percentForBudget(overallBudget)}%)'
+        : (vm.totalIncome > 0 && vm.totalExpense > vm.totalIncome
+            ? l10n.heroExceedsIncome
+            : l10n.statusOnTrack);
 
     return Scaffold(
       appBar: AppBar(
@@ -181,8 +198,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           if (widget.onToggleTheme != null)
             IconButton(
               tooltip: widget.isDarkMode
-                  ? 'Switch to light mode'
-                  : 'Switch to dark mode',
+                  ? l10n.commonLightMode
+                  : l10n.commonDarkMode,
               onPressed: widget.onToggleTheme,
               icon: Icon(
                 widget.isDarkMode
@@ -237,7 +254,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             ),
                             TextButton(
                               onPressed: vm.refreshAll,
-                              child: const Text('Retry'),
+                              child: Text(l10n.commonRetry),
                             ),
                           ],
                         ),
@@ -255,7 +272,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           SpendWiseFormatters.formatMyr(vm.totalExpense),
                       budgetProgress: vm.overallBudgetProgress,
                       status: vm.overallBudgetStatus,
-                      statusLabel: vm.overallBudgetStatusLabel,
+                      statusLabel: statusLabel,
                       onPreviousMonth: () {
                         setState(() => _touchedPieIndex = -1);
                         vm.previousMonth();
@@ -303,7 +320,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       savingsRate: '${vm.savingsRatePercent}%',
                       savingsRatePositive: vm.savingsRatePercent >= 0,
                       topCategoryName:
-                          vm.topExpenseCategory?.category.name ?? 'None',
+                          vm.topExpenseCategory?.category.localizedName(l10n) ??
+                              l10n.commonNone,
                       topCategoryColor:
                           vm.topExpenseCategory?.category.color ??
                               scheme.onSurfaceVariant,
@@ -316,9 +334,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                     // 6. Recent Transactions (max 6)
                     SectionHeader(
-                      title: 'Recent Transactions',
+                      title: l10n.dashRecentTransactions,
                       actionLabel:
-                          widget.onOpenHistory != null ? 'See All' : null,
+                          widget.onOpenHistory != null ? l10n.commonSeeAll : null,
                       onAction: widget.onOpenHistory,
                     ),
                     if (recent.isEmpty)
@@ -327,12 +345,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         children: [
                           EmptyStateCard(
                             icon: Icons.receipt_long_rounded,
-                            title: 'No records in $monthLabel',
-                            subtitle:
-                                'Log your first expense or allowance to see charts '
-                                'and monthly insights come alive.',
+                            title: l10n.dashNoRecordsInMonth(monthLabel),
+                            subtitle: l10n.dashNoRecordsSubtitle,
                             actionLabel: widget.onOpenAdd != null
-                                ? 'Add First Transaction'
+                                ? l10n.dashAddFirstTx
                                 : null,
                             onAction: widget.onOpenAdd,
                           ),
@@ -346,7 +362,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   Icons.auto_awesome_rounded,
                                   size: 18,
                                 ),
-                                label: const Text('Try Sample Student Data'),
+                                label: Text(l10n.dashTrySampleData),
                               ),
                             ),
                           ],
@@ -401,6 +417,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     FinanceViewModel vm,
     String monthLabel,
   ) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
@@ -417,7 +434,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             runSpacing: 8,
             children: [
               Text(
-                'Spending Analytics',
+                l10n.dashAnalyticsTitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.titleMedium?.copyWith(
@@ -428,9 +445,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               _MiniSegmentToggle<_AnalyticsTab>(
                 value: _analyticsTab,
                 leftValue: _AnalyticsTab.categories,
-                leftLabel: 'Categories',
+                leftLabel: l10n.dashTabCategories,
                 rightValue: _AnalyticsTab.sixMonth,
-                rightLabel: '6-Month',
+                rightLabel: l10n.dashTabSixMonth,
                 onChanged: (next) {
                   setState(() {
                     _analyticsTab = next;
@@ -456,6 +473,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     String monthLabel,
     ColorScheme scheme,
   ) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final breakdown = _pieType == TransactionType.expense
         ? vm.expenseByCategory
@@ -477,7 +495,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           runSpacing: 8,
           children: [
             ChoiceChip(
-              label: const Text('Expense'),
+              label: Text(l10n.commonExpense),
               selected: _pieType == TransactionType.expense,
               onSelected: (_) {
                 setState(() {
@@ -487,7 +505,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               },
             ),
             ChoiceChip(
-              label: const Text('Income'),
+              label: Text(l10n.commonIncome),
               selected: _pieType == TransactionType.income,
               onSelected: (_) {
                 setState(() {
@@ -511,7 +529,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'No ${_pieType.label.toLowerCase()} data in $monthLabel',
+                  l10n.dashNoDataInMonth(
+                    _pieType.localizedLabel(l10n),
+                    monthLabel,
+                  ),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
@@ -519,8 +540,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Add a ${_pieType.label.toLowerCase()} record to view your '
-                  'category breakdown.',
+                  l10n.dashAddDataHint(_pieType.localizedLabel(l10n)),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
@@ -531,7 +551,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   OutlinedButton.icon(
                     onPressed: widget.onOpenAdd,
                     icon: const Icon(Icons.add_rounded, size: 18),
-                    label: const Text('Add Record'),
+                    label: Text(l10n.dashAddRecord),
                   ),
                 ],
               ],
@@ -606,8 +626,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         children: [
                           Text(
                             activeEntry != null
-                                ? (activeCategory?.name ?? 'Other')
-                                : 'Total ${_pieType.label}',
+                                ? (activeCategory?.localizedName(l10n) ??
+                                    l10n.commonOther)
+                                : l10n.dashTotalType(
+                                    _pieType.localizedLabel(l10n),
+                                  ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.center,
@@ -673,6 +696,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildSixMonthBarView(BuildContext context, FinanceViewModel vm) {
+    final l10n = context.l10n;
+    final localeCode = Localizations.localeOf(context).languageCode;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final trend = vm.sixMonthTrend;
@@ -691,9 +716,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       children: [
         Row(
           children: [
-            _ChartLegendDot(color: incomeColor, label: 'Income'),
+            _ChartLegendDot(color: incomeColor, label: l10n.commonIncome),
             const SizedBox(width: 14),
-            _ChartLegendDot(color: expenseColor, label: 'Expenses'),
+            _ChartLegendDot(color: expenseColor, label: l10n.commonExpenses),
           ],
         ),
         const SizedBox(height: 14),
@@ -758,7 +783,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       return Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
-                          trend[idx].label,
+                          SpendWiseFormatters.formatShortMonthLabel(
+                            trend[idx].monthKey,
+                            localeCode: localeCode,
+                          ),
                           style: theme.textTheme.labelSmall?.copyWith(
                             fontWeight: isSelectedMonth
                                 ? FontWeight.w800
@@ -786,10 +814,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       return null;
                     }
                     final point = trend[groupIndex];
-                    final kind = rodIndex == 0 ? 'Income' : 'Expense';
+                    final kind =
+                        rodIndex == 0 ? l10n.commonIncome : l10n.commonExpense;
                     final val = rodIndex == 0 ? point.income : point.expense;
+                    final monthShort =
+                        SpendWiseFormatters.formatShortMonthLabel(
+                      point.monthKey,
+                      localeCode: localeCode,
+                    );
                     return BarTooltipItem(
-                      '${point.label} $kind\n'
+                      '$monthShort $kind\n'
                       '${SpendWiseFormatters.formatMyr(val)}',
                       const TextStyle(
                         color: Colors.white,
@@ -831,7 +865,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         if (maxAmount <= 0) ...[
           const SizedBox(height: 8),
           Text(
-            'Tap any bar once transactions are logged to inspect monthly totals.',
+            l10n.dashBarHint,
             textAlign: TextAlign.center,
             style: theme.textTheme.bodySmall?.copyWith(
               color: scheme.onSurfaceVariant,
@@ -858,12 +892,13 @@ class _QuickActionsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Row(
       children: [
         Expanded(
           child: _QuickActionItem(
             icon: Icons.add_rounded,
-            label: 'Expense',
+            label: l10n.dashQuickExpense,
             color: SpendWiseTheme.brandTeal,
             onTap: onExpense,
           ),
@@ -872,7 +907,7 @@ class _QuickActionsRow extends StatelessWidget {
         Expanded(
           child: _QuickActionItem(
             icon: Icons.photo_camera_rounded,
-            label: 'Receipt',
+            label: l10n.dashQuickReceipt,
             color: const Color(CategoryColorPalette.sapphire),
             onTap: onReceipt,
           ),
@@ -881,7 +916,7 @@ class _QuickActionsRow extends StatelessWidget {
         Expanded(
           child: _QuickActionItem(
             icon: Icons.pie_chart_rounded,
-            label: 'Budget',
+            label: l10n.dashQuickBudget,
             color: const Color(CategoryColorPalette.amber),
             onTap: onBudget,
           ),
@@ -890,7 +925,7 @@ class _QuickActionsRow extends StatelessWidget {
         Expanded(
           child: _QuickActionItem(
             icon: Icons.ios_share_rounded,
-            label: 'Export',
+            label: l10n.dashQuickExport,
             color: const Color(CategoryColorPalette.violet),
             onTap: onExport,
           ),
@@ -966,6 +1001,7 @@ class _BudgetAlertBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final hasOver =
         alerts.any((b) => vm.statusForBudget(b) == SpendWiseStatus.overBudget);
@@ -975,8 +1011,9 @@ class _BudgetAlertBanner extends StatelessWidget {
 
     final summaryNames = alerts.take(2).map((b) {
       final name = b.isOverall
-          ? 'Overall'
-          : (vm.categoryById[b.categoryId]?.name ?? 'Category');
+          ? l10n.budgetsOverallTitle
+          : (vm.categoryById[b.categoryId]?.localizedName(l10n) ??
+              l10n.historyCategory);
       return '$name (${vm.percentForBudget(b)}%)';
     }).join(' · ');
 
@@ -1005,8 +1042,8 @@ class _BudgetAlertBanner extends StatelessWidget {
                     children: [
                       Text(
                         hasOver
-                            ? 'Budget limit exceeded'
-                            : 'Approaching budget limit',
+                            ? l10n.dashBudgetExceeded
+                            : l10n.dashBudgetApproaching,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall?.copyWith(
@@ -1049,6 +1086,7 @@ class _FreeAlertHintCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
@@ -1080,8 +1118,8 @@ class _FreeAlertHintCard extends StatelessWidget {
             Expanded(
               child: Text(
                 alertCount > 0
-                    ? '$alertCount budget threshold reached — upgrade to Pro for instant 80%/100% alerts.'
-                    : 'Enable SpendWise Pro for instant 80%/100% budget alerts & cloud sync.',
+                    ? l10n.dashFreeAlertReached(alertCount)
+                    : l10n.dashFreeAlertPromo,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -1120,6 +1158,7 @@ class _MonthlyInsightsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1128,7 +1167,7 @@ class _MonthlyInsightsRow extends StatelessWidget {
             child: _InsightTile(
               icon: Icons.today_rounded,
               iconColor: SpendWiseTheme.brandTeal,
-              label: 'Daily Avg',
+              label: l10n.dashDailyAvg,
               value: dailyAvg,
               isNumeric: true,
             ),
@@ -1140,7 +1179,7 @@ class _MonthlyInsightsRow extends StatelessWidget {
               iconColor: savingsRatePositive
                   ? SpendWiseStatus.onTrack.color(context)
                   : SpendWiseStatus.overBudget.color(context),
-              label: 'Savings Rate',
+              label: l10n.dashSavingsRate,
               value: savingsRate,
               isNumeric: true,
             ),
@@ -1150,7 +1189,7 @@ class _MonthlyInsightsRow extends StatelessWidget {
             child: _InsightTile(
               icon: Icons.local_fire_department_rounded,
               iconColor: topCategoryColor,
-              label: 'Top Category',
+              label: l10n.dashTopCategory,
               value: topCategoryName,
               isNumeric: false,
             ),
@@ -1350,7 +1389,8 @@ class _PieLegendRow extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                category?.name ?? 'Other',
+                category?.localizedName(context.l10n) ??
+                    context.l10n.commonOther,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodyMedium?.copyWith(
@@ -1425,11 +1465,13 @@ class _RecentTransactionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final localeCode = Localizations.localeOf(context).languageCode;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final catColor = category?.color ?? const Color(CategoryColorPalette.slate);
     final catIcon = category?.icon ?? Icons.category_rounded;
-    final catName = category?.name ?? 'Other';
+    final catName = category?.localizedName(l10n) ?? l10n.commonOther;
     final isIncome = tx.type == TransactionType.income;
     final title = tx.note.trim().isNotEmpty ? tx.note.trim() : catName;
 
@@ -1492,7 +1534,7 @@ class _RecentTransactionRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '$catName · ${SpendWiseFormatters.formatShortDate(tx.date)}',
+                      '$catName · ${SpendWiseFormatters.formatShortDate(tx.date, localeCode: localeCode)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -1503,16 +1545,31 @@ class _RecentTransactionRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              Text(
-                SpendWiseFormatters.formatSignedMyr(tx.amount, tx.type),
-                style: SpendWiseTheme.tabular(
-                  theme.textTheme.titleSmall!.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: isIncome
-                        ? SpendWiseStatus.onTrack.color(context)
-                        : scheme.onSurface,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    SpendWiseFormatters.formatSignedMyr(tx.amount, tx.type),
+                    style: SpendWiseTheme.tabular(
+                      theme.textTheme.titleSmall!.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: isIncome
+                            ? SpendWiseStatus.onTrack.color(context)
+                            : scheme.onSurface,
+                      ),
+                    ),
                   ),
-                ),
+                  if (tx.hasOriginalCurrency)
+                    Text(
+                      '${SpendWiseFormatters.formatMoney(tx.originalAmount!, currencyCode: tx.originalCurrency)} '
+                      '${CurrencyCatalog.normalizeCode(tx.originalCurrency)}',
+                      style: SpendWiseTheme.tabular(
+                        theme.textTheme.labelSmall!.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ],
           ),

@@ -1,3 +1,4 @@
+import 'currency_config.dart';
 import 'model_parsers.dart';
 
 /// Subscription tier demonstrated via an in-app switch (no payment gateway required).
@@ -22,6 +23,8 @@ class UserProfile {
   final PlanTier planTier;
   final bool emailVerified;
   final bool syncReceiptThumbnails;
+  final String currencyCode;
+  final String? localeCode;
   final int updatedAt;
 
   const UserProfile({
@@ -31,10 +34,19 @@ class UserProfile {
     this.planTier = PlanTier.free,
     this.emailVerified = false,
     this.syncReceiptThumbnails = false,
+    this.currencyCode = CurrencyCatalog.defaultCode,
+    this.localeCode,
     required this.updatedAt,
   });
 
   bool get isPro => planTier == PlanTier.pro;
+
+  static String? normalizeLocaleCode(String? raw) {
+    final lower = raw?.trim().toLowerCase() ?? '';
+    if (lower.startsWith('zh')) return 'zh';
+    if (lower.startsWith('en')) return 'en';
+    return null;
+  }
 
   UserProfile copyWith({
     String? name,
@@ -42,6 +54,9 @@ class UserProfile {
     PlanTier? planTier,
     bool? emailVerified,
     bool? syncReceiptThumbnails,
+    String? currencyCode,
+    String? localeCode,
+    bool clearLocaleCode = false,
     int? updatedAt,
   }) {
     return UserProfile(
@@ -52,6 +67,14 @@ class UserProfile {
       emailVerified: emailVerified ?? this.emailVerified,
       syncReceiptThumbnails:
           syncReceiptThumbnails ?? this.syncReceiptThumbnails,
+      currencyCode: currencyCode != null
+          ? CurrencyCatalog.normalizeCode(currencyCode)
+          : this.currencyCode,
+      localeCode: clearLocaleCode
+          ? null
+          : (localeCode != null
+              ? normalizeLocaleCode(localeCode)
+              : this.localeCode),
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
@@ -63,6 +86,8 @@ class UserProfile {
         'planTier': planTier.name,
         'emailVerified': emailVerified ? 1 : 0,
         'syncReceiptThumbnails': syncReceiptThumbnails ? 1 : 0,
+        'currencyCode': CurrencyCatalog.normalizeCode(currencyCode),
+        'localeCode': normalizeLocaleCode(localeCode),
         'updatedAt': updatedAt,
       };
 
@@ -73,6 +98,8 @@ class UserProfile {
         'planTier': planTier.name,
         'emailVerified': emailVerified,
         'syncReceiptThumbnails': syncReceiptThumbnails,
+        'currencyCode': CurrencyCatalog.normalizeCode(currencyCode),
+        'localeCode': normalizeLocaleCode(localeCode),
         'updatedAt': updatedAt,
       };
 
@@ -85,6 +112,9 @@ class UserProfile {
       planTier: PlanTier.fromStorage(parseNullableString(map['planTier'])),
       emailVerified: parseBool(map['emailVerified']),
       syncReceiptThumbnails: parseBool(map['syncReceiptThumbnails']),
+      currencyCode:
+          CurrencyCatalog.normalizeCode(parseNullableString(map['currencyCode'])),
+      localeCode: normalizeLocaleCode(parseNullableString(map['localeCode'])),
       updatedAt: parseEpochMs(map['updatedAt']),
     );
   }

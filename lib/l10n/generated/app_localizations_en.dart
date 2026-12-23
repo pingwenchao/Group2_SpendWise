@@ -1,0 +1,1278 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appName => 'SpendWise';
+
+  @override
+  String get appTagline => 'Smart money habits for students';
+
+  @override
+  String get appFooterVersion =>
+      'SpendWise v1.1.0 · Offline-First Personal Finance';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navHistory => 'History';
+
+  @override
+  String get navAdd => 'Add';
+
+  @override
+  String get navBudgets => 'Budgets';
+
+  @override
+  String get navProfile => 'Profile';
+
+  @override
+  String get commonCancel => 'Cancel';
+
+  @override
+  String get commonSave => 'Save';
+
+  @override
+  String get commonCreate => 'Create';
+
+  @override
+  String get commonEdit => 'Edit';
+
+  @override
+  String get commonDelete => 'Delete';
+
+  @override
+  String get commonRemove => 'Remove';
+
+  @override
+  String get commonClose => 'Close';
+
+  @override
+  String get commonRetry => 'Retry';
+
+  @override
+  String get commonReset => 'Reset';
+
+  @override
+  String get commonUndo => 'Undo';
+
+  @override
+  String get commonGotIt => 'Got it';
+
+  @override
+  String get commonView => 'View';
+
+  @override
+  String get commonSettings => 'Settings';
+
+  @override
+  String get commonClear => 'Clear';
+
+  @override
+  String get commonManage => 'Manage';
+
+  @override
+  String get commonSeeAll => 'See All';
+
+  @override
+  String get commonAddPlus => '+ Add';
+
+  @override
+  String get commonNone => 'None';
+
+  @override
+  String get commonYes => 'Yes';
+
+  @override
+  String get commonNo => 'No';
+
+  @override
+  String get commonLoading => 'Please wait';
+
+  @override
+  String get commonSaving => 'Saving...';
+
+  @override
+  String get commonInProgress => 'In progress';
+
+  @override
+  String get commonLightMode => 'Switch to light mode';
+
+  @override
+  String get commonDarkMode => 'Switch to dark mode';
+
+  @override
+  String get commonPreviousMonth => 'Previous month';
+
+  @override
+  String get commonNextMonth => 'Next month';
+
+  @override
+  String get commonGenericError => 'Something went wrong. Please try again.';
+
+  @override
+  String get commonProBadge => 'PRO';
+
+  @override
+  String get commonFreeBadge => 'FREE';
+
+  @override
+  String get commonDemo => 'Demo';
+
+  @override
+  String get commonOnline => 'Online';
+
+  @override
+  String get commonOffline => 'Offline';
+
+  @override
+  String get commonExpense => 'Expense';
+
+  @override
+  String get commonExpenses => 'Expenses';
+
+  @override
+  String get commonIncome => 'Income';
+
+  @override
+  String get commonAll => 'All';
+
+  @override
+  String get commonToday => 'Today';
+
+  @override
+  String get commonYesterday => 'Yesterday';
+
+  @override
+  String get commonOther => 'Other';
+
+  @override
+  String commonEntriesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries',
+      one: '1 entry',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String commonTransactionsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transactions',
+      one: '1 transaction',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statusOnTrack => 'On Track';
+
+  @override
+  String get statusNearLimit => 'Near Limit';
+
+  @override
+  String get statusOverBudget => 'Over Budget';
+
+  @override
+  String get catFood => 'Food';
+
+  @override
+  String get catTransport => 'Transport';
+
+  @override
+  String get catStudy => 'Study';
+
+  @override
+  String get catBills => 'Bills';
+
+  @override
+  String get catShopping => 'Shopping';
+
+  @override
+  String get catAllowance => 'Allowance';
+
+  @override
+  String get catOther => 'Other';
+
+  @override
+  String get authCloudReady => 'Cloud account ready';
+
+  @override
+  String get authLocalPreviewBadge => 'Local Offline Preview';
+
+  @override
+  String get authSignIn => 'Sign In';
+
+  @override
+  String get authRegister => 'Register';
+
+  @override
+  String get authCreateAccount => 'Create Account';
+
+  @override
+  String get authFullName => 'Full name';
+
+  @override
+  String get authEmail => 'Email';
+
+  @override
+  String get authEmailHint => 'name@student.upm.edu.my';
+
+  @override
+  String get authPassword => 'Password';
+
+  @override
+  String get authPasswordHelper => 'At least 6 characters';
+
+  @override
+  String get authShowPassword => 'Show password';
+
+  @override
+  String get authHidePassword => 'Hide password';
+
+  @override
+  String get authForgotPassword => 'Forgot Password?';
+
+  @override
+  String get authContinueLocalPreview => 'Continue in Local Preview';
+
+  @override
+  String get authPrivacyNote =>
+      'Only your name, email, and records you enter are stored. No bank login required.';
+
+  @override
+  String get authDismissError => 'Dismiss error';
+
+  @override
+  String get authResetPasswordTitle => 'Reset password';
+
+  @override
+  String get authResetPasswordCloudMsg =>
+      'Enter your account email and we will send you a reset link.';
+
+  @override
+  String get authResetPasswordLocalMsg =>
+      'You are in Local Preview, so no real email will be sent.';
+
+  @override
+  String get authAccountEmailLabel => 'Account email';
+
+  @override
+  String get authSendLink => 'Send Link';
+
+  @override
+  String authResetSentCloud(String email) {
+    return 'If $email is registered, a reset link is on its way. Check your Spam/Junk folder if it does not arrive.';
+  }
+
+  @override
+  String get authResetSentLocal => 'Local Preview: no real email was sent.';
+
+  @override
+  String get authErrNameEmpty => 'Please enter your name.';
+
+  @override
+  String get authErrNameShort => 'Name must have at least 2 characters.';
+
+  @override
+  String get authErrEmailEmpty => 'Please enter your email.';
+
+  @override
+  String get authErrEmailInvalid => 'Please enter a valid email address.';
+
+  @override
+  String get authErrPasswordEmpty => 'Please enter your password.';
+
+  @override
+  String get authErrPasswordCreate => 'Please create a password.';
+
+  @override
+  String get authErrPasswordShort => 'Use at least 6 characters.';
+
+  @override
+  String get heroNetBalance => 'Net Balance';
+
+  @override
+  String get heroMonthlyBudgetUsed => 'Monthly budget used';
+
+  @override
+  String get heroReadSummary => 'Read summary aloud';
+
+  @override
+  String get heroStopReading => 'Stop reading';
+
+  @override
+  String get heroExceedsIncome => 'Spending exceeds income';
+
+  @override
+  String heroVoiceUnavailable(String script) {
+    return 'Voice unavailable (check media volume or Android TTS settings) — $script';
+  }
+
+  @override
+  String get dashQuickExpense => 'Expense';
+
+  @override
+  String get dashQuickReceipt => 'Receipt';
+
+  @override
+  String get dashQuickBudget => 'Budget';
+
+  @override
+  String get dashQuickExport => 'Export';
+
+  @override
+  String get dashBudgetExceeded => 'Budget limit exceeded';
+
+  @override
+  String get dashBudgetApproaching => 'Approaching budget limit';
+
+  @override
+  String dashFreeAlertReached(int count) {
+    return '$count budget threshold reached — upgrade to Pro for instant 80%/100% alerts.';
+  }
+
+  @override
+  String get dashFreeAlertPromo =>
+      'Enable SpendWise Pro for instant 80%/100% budget alerts & cloud sync.';
+
+  @override
+  String get dashDailyAvg => 'Daily Avg';
+
+  @override
+  String get dashSavingsRate => 'Savings Rate';
+
+  @override
+  String get dashTopCategory => 'Top Category';
+
+  @override
+  String get dashAnalyticsTitle => 'Spending Analytics';
+
+  @override
+  String get dashTabCategories => 'Categories';
+
+  @override
+  String get dashTabSixMonth => '6-Month';
+
+  @override
+  String dashNoDataInMonth(String type, String month) {
+    return 'No $type data in $month';
+  }
+
+  @override
+  String dashAddDataHint(String type) {
+    return 'Add a $type record to view your category breakdown.';
+  }
+
+  @override
+  String get dashAddRecord => 'Add Record';
+
+  @override
+  String dashTotalType(String type) {
+    return 'Total $type';
+  }
+
+  @override
+  String get dashBarHint =>
+      'Tap any bar once transactions are logged to inspect monthly totals.';
+
+  @override
+  String get dashRecentTransactions => 'Recent Transactions';
+
+  @override
+  String dashNoRecordsInMonth(String month) {
+    return 'No records in $month';
+  }
+
+  @override
+  String get dashNoRecordsSubtitle =>
+      'Log your first expense or allowance to see charts and monthly insights come alive.';
+
+  @override
+  String get dashAddFirstTx => 'Add First Transaction';
+
+  @override
+  String get dashTrySampleData => 'Try Sample Student Data';
+
+  @override
+  String get dashSampleLoaded => 'Loaded sample Malaysian student records.';
+
+  @override
+  String dashDeletedTx(String amount) {
+    return 'Deleted $amount';
+  }
+
+  @override
+  String dashUndoFailed(String error) {
+    return 'Could not undo delete: $error';
+  }
+
+  @override
+  String dashDeleteFailed(String error) {
+    return 'Could not delete record: $error';
+  }
+
+  @override
+  String get historyTitle => 'History';
+
+  @override
+  String get historySearchHint => 'Search notes, categories, or amounts...';
+
+  @override
+  String get historyClearSearch => 'Clear search';
+
+  @override
+  String get historyAllMonths => 'All Months';
+
+  @override
+  String get historyWithReceipt => 'With Receipt';
+
+  @override
+  String get historyCategory => 'Category';
+
+  @override
+  String get historyFilterByCategory => 'Filter by Category';
+
+  @override
+  String get historyAllCategories => 'All Categories';
+
+  @override
+  String get historyEmptyTitle => 'No transactions yet';
+
+  @override
+  String get historyEmptySubtitle =>
+      'Start logging your daily campus meals, transport, or allowance to build your history.';
+
+  @override
+  String get historyRecordTx => 'Record Transaction';
+
+  @override
+  String get historyNoMatchTitle => 'No matching entries';
+
+  @override
+  String get historyNoMatchSubtitle =>
+      'Try clearing search text or switching to All Months to see more records.';
+
+  @override
+  String get historyClearFilters => 'Clear Filters';
+
+  @override
+  String get historyReceiptTag => 'Receipt';
+
+  @override
+  String get addTitle => 'Quick Add';
+
+  @override
+  String get addEditTitle => 'Edit Transaction';
+
+  @override
+  String get addIncomeAmount => 'Income Amount';
+
+  @override
+  String get addExpenseAmount => 'Expense Amount';
+
+  @override
+  String get addAmountHintEmpty => 'Enter an amount.';
+
+  @override
+  String get addAmountHintPositive => 'Amount must be greater than 0.';
+
+  @override
+  String get addAmountHintMax => 'Amount is unrealistically large.';
+
+  @override
+  String get addCategoryLabel => 'Category';
+
+  @override
+  String get addLoadingCategories => 'Loading categories...';
+
+  @override
+  String get addDateLabel => 'Date';
+
+  @override
+  String get addNoteLabel => 'Note (optional)';
+
+  @override
+  String get addNoteHint => 'e.g. Nasi lemak, MRT reload, lab printing';
+
+  @override
+  String get addReceiptTitle => 'Receipt Photo (Optional)';
+
+  @override
+  String get addReceiptHint =>
+      'Attach a compressed receipt photo for self-checks or club claims. Stored privately on your device.';
+
+  @override
+  String get addReceiptCamera => 'Camera';
+
+  @override
+  String get addReceiptGallery => 'Gallery';
+
+  @override
+  String get addReceiptAttached => 'Receipt attached';
+
+  @override
+  String addReceiptAttachedWithSize(String size) {
+    return 'Receipt attached ($size)';
+  }
+
+  @override
+  String addReceiptStoredPrivately(String size) {
+    return '$size · Stored privately';
+  }
+
+  @override
+  String get addReceiptTapPreview => 'Tap preview to inspect full receipt';
+
+  @override
+  String get addReceiptPreviewTooltip => 'Preview receipt';
+
+  @override
+  String get addReceiptRemoveTooltip => 'Remove receipt';
+
+  @override
+  String get addSaveExpense => 'Save Expense';
+
+  @override
+  String get addSaveIncome => 'Save Income';
+
+  @override
+  String get addUpdateTx => 'Update Transaction';
+
+  @override
+  String addSavedMsg(String type, String amount) {
+    return '$type $amount saved.';
+  }
+
+  @override
+  String get addSelectCurrency => 'Select Currency';
+
+  @override
+  String get addBaseCurrencyBadge => 'Base';
+
+  @override
+  String addFxRateInfo(String from, String rate, String to) {
+    return '1 $from ≈ $rate $to';
+  }
+
+  @override
+  String addFxConverted(String amount) {
+    return 'Converted: $amount';
+  }
+
+  @override
+  String get addFxEditRate => 'Edit Rate';
+
+  @override
+  String get addFxRefresh => 'Refresh';
+
+  @override
+  String get addFxRatesUpdated => 'Exchange rates updated.';
+
+  @override
+  String get addFxRatesFallback => 'Offline — using built-in reference rates.';
+
+  @override
+  String get addFxCustomRateTitle => 'Custom Exchange Rate';
+
+  @override
+  String addFxCustomRateLabel(String from, String to) {
+    return '1 $from equals ($to)';
+  }
+
+  @override
+  String get addFxCustomRateHint => 'Leave blank to use default rate.';
+
+  @override
+  String get addFxRateInvalid => 'Enter a valid positive rate.';
+
+  @override
+  String get addFxResetRate => 'Use Auto';
+
+  @override
+  String get addFxLiveLabel => 'Live rate';
+
+  @override
+  String get addFxReferenceLabel => 'Reference rate';
+
+  @override
+  String get addFxManualLabel => 'Manual rate';
+
+  @override
+  String get detailNoteEmpty => 'No note added';
+
+  @override
+  String get detailOriginalAmount => 'Original Amount';
+
+  @override
+  String get detailReceiptAttached => 'Receipt Attached';
+
+  @override
+  String get detailCloudThumb => 'Compact cloud thumbnail';
+
+  @override
+  String get budgetsTitle => 'Budgets & Goals';
+
+  @override
+  String get budgetsCategoriesBtn => 'Categories';
+
+  @override
+  String get budgetsOverallTitle => 'Overall Monthly Budget';
+
+  @override
+  String budgetsSpentSoFar(String amount) {
+    return 'Spent so far: $amount';
+  }
+
+  @override
+  String get budgetsSetOverallBtn => 'Set Overall Monthly Budget';
+
+  @override
+  String get budgetsSpent => 'Spent';
+
+  @override
+  String get budgetsRemaining => 'Remaining';
+
+  @override
+  String get budgetsOverBy => 'Over by';
+
+  @override
+  String budgetsLimitLabel(String amount) {
+    return 'Limit: $amount';
+  }
+
+  @override
+  String budgetsLeft(String amount) {
+    return '$amount left';
+  }
+
+  @override
+  String budgetsOverByValue(String amount) {
+    return 'Over by $amount';
+  }
+
+  @override
+  String get budgetsCategorySection => 'Category Budgets';
+
+  @override
+  String get budgetsNoCatTitle => 'No category limits yet';
+
+  @override
+  String get budgetsNoCatSubtitle =>
+      'Set limits on categories like Food or Shopping to track your allowance comfortably.';
+
+  @override
+  String get budgetsAddCatBtn => 'Add Category Budget';
+
+  @override
+  String get budgetsSetDialogTitle => 'Set Monthly Budget';
+
+  @override
+  String get budgetsEditDialogTitle => 'Edit Budget';
+
+  @override
+  String budgetsMonthPrefix(String month) {
+    return 'Month: $month';
+  }
+
+  @override
+  String get budgetsScopeLabel => 'Budget Scope';
+
+  @override
+  String budgetsExistingLimit(String amount) {
+    return 'Existing limit: $amount — saving will update it.';
+  }
+
+  @override
+  String budgetsMonthlyLimitLabel(String code) {
+    return 'Monthly Limit ($code)';
+  }
+
+  @override
+  String get budgetsSaveBtn => 'Save Budget';
+
+  @override
+  String get budgetsSavedMsg => 'Budget saved.';
+
+  @override
+  String get budgetsRemoveTitle => 'Remove budget?';
+
+  @override
+  String budgetsRemoveBody(String label) {
+    return 'Remove the $label limit for this month?';
+  }
+
+  @override
+  String budgetsRemovedMsg(String label) {
+    return '$label removed.';
+  }
+
+  @override
+  String get alertDialogTitle => 'Budget alert';
+
+  @override
+  String alertDialogLine(
+    String status,
+    int percent,
+    String spent,
+    String limit,
+  ) {
+    return '$status · $percent% used\n$spent of $limit';
+  }
+
+  @override
+  String get goalsSection => 'Savings Goals (Pro)';
+
+  @override
+  String get goalsNewAction => '+ New Goal';
+
+  @override
+  String get goalsNoGoalsTitle => 'No savings goals yet';
+
+  @override
+  String get goalsNoGoalsSubtitle =>
+      'Plan ahead for semester fees, textbooks, or a new laptop with progress milestones.';
+
+  @override
+  String get goalsCreateBtn => 'Create Savings Goal';
+
+  @override
+  String get goalsUnlockTitle => 'Unlock Savings Goals';
+
+  @override
+  String get goalsUnlockSubtitle => 'Part of SpendWise Pro Pack (RM 5.90/mo)';
+
+  @override
+  String get goalsUnlockBody =>
+      'Track semester fees, textbooks, or trip milestones alongside instant 80%/100% budget alerts and cloud backup.';
+
+  @override
+  String get goalsExplorePro => 'Explore SpendWise Pro';
+
+  @override
+  String get goalsNewTitle => 'New Savings Goal';
+
+  @override
+  String get goalsEditTitle => 'Edit Savings Goal';
+
+  @override
+  String get goalsTitleLabel => 'Goal title';
+
+  @override
+  String get goalsTitleHint => 'e.g. Semester Fees, New Laptop';
+
+  @override
+  String get goalsTitleEmpty => 'Please enter a goal title.';
+
+  @override
+  String goalsTargetLabel(String code) {
+    return 'Target Amount ($code)';
+  }
+
+  @override
+  String goalsCurrentSavedLabel(String code) {
+    return 'Current Saved ($code)';
+  }
+
+  @override
+  String goalsDeadlineLabel(String date) {
+    return 'Deadline: $date';
+  }
+
+  @override
+  String get goalsSaveBtn => 'Save Goal';
+
+  @override
+  String goalsSavedMsg(String title) {
+    return 'Savings goal \"$title\" saved.';
+  }
+
+  @override
+  String goalsTopUpTitle(String title) {
+    return 'Top Up \"$title\"';
+  }
+
+  @override
+  String goalsAddAmountLabel(String code) {
+    return 'Add Amount ($code)';
+  }
+
+  @override
+  String get goalsAddSavingsBtn => 'Add Savings';
+
+  @override
+  String goalsToppedUpMsg(String amount, String title) {
+    return 'Added $amount to $title.';
+  }
+
+  @override
+  String get goalsDeleteTitle => 'Delete savings goal?';
+
+  @override
+  String goalsDeleteBody(String title) {
+    return 'Delete \"$title\" permanently from your goals?';
+  }
+
+  @override
+  String get goalsReached => 'Reached';
+
+  @override
+  String goalsDueDate(String date) {
+    return 'Due $date';
+  }
+
+  @override
+  String get goalsSavedField => 'Saved';
+
+  @override
+  String get goalsTargetField => 'Target';
+
+  @override
+  String get goalsRemainingField => 'Remaining';
+
+  @override
+  String get goalsTopUpBtn => 'Top Up';
+
+  @override
+  String get catsTitle => 'Manage Categories';
+
+  @override
+  String get catsNewBtn => 'New Category';
+
+  @override
+  String get catsEditBtn => 'Edit Category';
+
+  @override
+  String catsDefaultHeader(int count) {
+    return 'Default Categories ($count, protected)';
+  }
+
+  @override
+  String get catsDefaultDesc =>
+      'Built-in categories including Other stay protected for reliable cross-device sync and safe transaction reassignment.';
+
+  @override
+  String get catsDefaultBadge => 'Default';
+
+  @override
+  String catsCustomHeader(int count) {
+    return 'Custom Categories ($count)';
+  }
+
+  @override
+  String get catsEmptyTitle => 'No custom categories yet';
+
+  @override
+  String get catsEmptySubtitle =>
+      'Create categories like Coffee, Printing, or Club Dues with your own icon and color.';
+
+  @override
+  String get catsCreateBtn => 'Create Category';
+
+  @override
+  String get catsNameLabel => 'Category name';
+
+  @override
+  String get catsNameHint => 'e.g. Coffee, Printing, Club Dues';
+
+  @override
+  String get catsPreviewDefault => 'Category Preview';
+
+  @override
+  String get catsNameEmpty => 'Please enter a category name.';
+
+  @override
+  String get catsNameDuplicate => 'A category with this name already exists.';
+
+  @override
+  String get catsChooseIcon => 'Choose Icon (16)';
+
+  @override
+  String get catsChooseColor => 'Choose Color (12)';
+
+  @override
+  String catsCreatedMsg(String name) {
+    return 'Category \"$name\" created.';
+  }
+
+  @override
+  String catsUpdatedMsg(String name) {
+    return 'Category \"$name\" updated.';
+  }
+
+  @override
+  String catsDeleteTitle(String name) {
+    return 'Delete \"$name\"?';
+  }
+
+  @override
+  String get catsDeleteBody =>
+      'Linked transactions will move to Other and linked budgets will be removed.';
+
+  @override
+  String catsDeleteCountNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transactions are currently using this category.',
+      one: '1 transaction is currently using this category.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String catsDeletedMsg(String name) {
+    return 'Deleted \"$name\". Linked entries moved to Other.';
+  }
+
+  @override
+  String get profileTitle => 'Profile & Sync';
+
+  @override
+  String get profileGuest => 'Guest';
+
+  @override
+  String get profileNotSignedIn => 'Not signed in';
+
+  @override
+  String get profileEditName => 'Edit display name';
+
+  @override
+  String get profileDisplayNameLabel => 'Display name';
+
+  @override
+  String get profileEmailVerified => 'Email verified';
+
+  @override
+  String get profileEmailUnverifiedCloud =>
+      'Email not verified. Check your inbox after you request a link, then tap Refresh.';
+
+  @override
+  String get profileEmailUnverifiedLocal =>
+      'Email not verified. Local Preview cannot send real emails.';
+
+  @override
+  String get profileRefresh => 'Refresh';
+
+  @override
+  String get profileVerifyEmail => 'Verify Email';
+
+  @override
+  String get profileCopyUid => 'Copy UID';
+
+  @override
+  String get profileUidCopied => 'UID copied.';
+
+  @override
+  String get profileProTitle => 'SpendWise Pro';
+
+  @override
+  String get profileProActive => 'Active. Tap to view your benefits.';
+
+  @override
+  String get profileProPromo =>
+      'Cloud backup, budget alerts, exports, and goals from RM 5.90/month.';
+
+  @override
+  String get profileSyncSection => 'Cloud Backup & Sync';
+
+  @override
+  String get profileBackendLabel => 'Backend';
+
+  @override
+  String get profileBackendFirestore => 'Cloud Firestore';
+
+  @override
+  String get profileBackendLocalDemo => 'Local Demo Sync';
+
+  @override
+  String get profileLastSynced => 'Last synced';
+
+  @override
+  String get profileSyncThumbsTitle =>
+      'Sync Compact Receipt Thumbnails (<150 KB)';
+
+  @override
+  String get profileSyncThumbsSubtitle =>
+      'Off by default. Uploads only small previews; full receipt photos never leave this device.';
+
+  @override
+  String get profileSyncHintPro =>
+      'Cloud backup is a Pro feature. Your records stay on this device.';
+
+  @override
+  String get profileSyncHintOffline =>
+      'You are offline. Changes are saved here and can sync later.';
+
+  @override
+  String get profileSyncNow => 'Sync Now';
+
+  @override
+  String get profileSyncing => 'Syncing...';
+
+  @override
+  String get profileExportSection => 'Monthly Report Export';
+
+  @override
+  String profileEntriesToExport(String entries) {
+    return '$entries to export';
+  }
+
+  @override
+  String get profileExportProOnly => 'PDF and CSV export is a Pro feature.';
+
+  @override
+  String get profileExportPdf => 'Export PDF';
+
+  @override
+  String get profileExportCsv => 'Export CSV';
+
+  @override
+  String profileExportMonthTitle(String month) {
+    return 'Export $month';
+  }
+
+  @override
+  String profileExportReady(String entries) {
+    return '$entries ready for monthly summary export.';
+  }
+
+  @override
+  String get profileExportPdfBtn => 'Export Monthly PDF';
+
+  @override
+  String get profileExportCsvBtn => 'Export Monthly CSV';
+
+  @override
+  String get profileExportCsvTip =>
+      'Tip: Export CSV if your notes contain non-English characters.';
+
+  @override
+  String get profileExportLockedBanner =>
+      'One-tap PDF & CSV report export is included in SpendWise Pro (RM 5.90/mo).';
+
+  @override
+  String get profilePrefsSection => 'Preferences & Tools';
+
+  @override
+  String get profileDarkMode => 'Dark Mode';
+
+  @override
+  String get profileLanguage => 'Language';
+
+  @override
+  String get profileLangSystem => 'Follow System';
+
+  @override
+  String get profileLangEn => 'English';
+
+  @override
+  String get profileLangZh => '简体中文';
+
+  @override
+  String get profileBaseCurrency => 'Base Currency';
+
+  @override
+  String get profileCurrencyNote =>
+      'Switching changes display symbols and default entry currency. Existing record amounts are not converted automatically.';
+
+  @override
+  String get profileFxRates => 'Exchange Rates';
+
+  @override
+  String profileFxUpdatedAt(String time) {
+    return 'Updated $time';
+  }
+
+  @override
+  String get profileFxUsingFallback => 'Built-in reference rates';
+
+  @override
+  String get profileManageCategories => 'Manage Categories';
+
+  @override
+  String get profileResetPassword => 'Reset Password';
+
+  @override
+  String get profileResetPasswordTitle => 'Reset password?';
+
+  @override
+  String profileResetPasswordMsg(String email) {
+    return 'Send a password reset link to $email? Check your Spam/Junk folder if it does not arrive.';
+  }
+
+  @override
+  String get profileDemoTools => 'Demo Data Tools';
+
+  @override
+  String get profileLoadDemo => 'Load Demo';
+
+  @override
+  String get profileClearData => 'Clear Data';
+
+  @override
+  String get profileLoadDemoTitle => 'Load demo data?';
+
+  @override
+  String get profileLoadDemoMsg =>
+      'Sample student transactions, budgets, and a savings goal will be added to this account.';
+
+  @override
+  String get profileClearTitle => 'Clear all records?';
+
+  @override
+  String get profileClearMsg =>
+      'This removes every transaction, budget, and goal in this account, including ones you added yourself.';
+
+  @override
+  String get profileClearConfirm => 'Clear Records';
+
+  @override
+  String get profileSignOut => 'Sign Out';
+
+  @override
+  String get profileSignOutTitle => 'Sign out?';
+
+  @override
+  String get profileSignOutMsg =>
+      'You will need to sign in again to see your records.';
+
+  @override
+  String get profileNameUpdated => 'Display name updated.';
+
+  @override
+  String get profileVerifySentCloud => 'Verification email sent.';
+
+  @override
+  String get profileVerifySentLocal =>
+      'Local Preview: email verification simulated.';
+
+  @override
+  String get profileVerifiedSynced => 'Email verified and synced to cloud!';
+
+  @override
+  String profileVerifiedOffline(String error) {
+    return 'Email verified locally, but cloud sync failed ($error). Will retry when online.';
+  }
+
+  @override
+  String get profileStillUnverified =>
+      'Still unverified. Check your inbox or Spam folder, click the link, then tap Refresh.';
+
+  @override
+  String get profileAllCleared => 'All account records cleared.';
+
+  @override
+  String get profilePdfShared => 'Monthly PDF report shared.';
+
+  @override
+  String get profileCsvShared => 'Monthly CSV report shared.';
+
+  @override
+  String get proTitle => 'SpendWise Pro';
+
+  @override
+  String get proPlanLabel => 'Pro plan';
+
+  @override
+  String get proFreeLabel => 'Free plan';
+
+  @override
+  String get proHeroTitle => 'Stay ahead of your budget';
+
+  @override
+  String get proHeroBody =>
+      'Get an alert at 80% and 100%, back up your records and share reports for club claims.';
+
+  @override
+  String get proDemoNotice =>
+      'Academic Demo Mode — In-App Switch (No Real Payment)';
+
+  @override
+  String get proYearly => 'Yearly · Save 30%';
+
+  @override
+  String get proMonthly => 'Monthly';
+
+  @override
+  String get proYearlySub => 'RM 4.16/mo equivalent · Save RM 20.90 a year';
+
+  @override
+  String get proMonthlySub => 'RM 5.90 each month · RM 70.80 over 12 months';
+
+  @override
+  String get proCompareTitle => 'Compare plans';
+
+  @override
+  String get proFeatCore => '5 Core Functions & Offline SQLite';
+
+  @override
+  String get proFeatCamera => 'Camera Receipt Capture & Compression';
+
+  @override
+  String get proFeatCharts => 'Basic Monthly Charts & Summaries';
+
+  @override
+  String get proFeatSync => 'Firebase Cloud Backup & Multi-Device Sync';
+
+  @override
+  String get proFeatThumb =>
+      'Optional Compact Cloud Receipt Thumbnails (<150 KB)';
+
+  @override
+  String get proFeatAlerts => 'Instant 80% / 100% Budget-Limit Alerts';
+
+  @override
+  String get proFeatExport => 'One-Tap Monthly PDF & CSV Report Export';
+
+  @override
+  String get proFeatGoals => 'Custom Savings Goals & Top-Ups';
+
+  @override
+  String get proFooterNote =>
+      'Priced for Malaysian students — less than one campus drink per month, zero ads, no bank login required.';
+
+  @override
+  String get proSwitchToFree => 'Switch Back to Free (Demo)';
+
+  @override
+  String get proActivateDemo => 'Activate Pro (Demo)';
+
+  @override
+  String get receiptViewerDefaultTitle => 'Receipt';
+
+  @override
+  String get receiptViewerClose => 'Close receipt viewer';
+
+  @override
+  String get receiptViewerLocalOriginal => 'Local Original';
+
+  @override
+  String get receiptViewerCloudThumb => 'Compact Cloud Thumbnail';
+
+  @override
+  String get receiptViewerDeviceOnly => 'Device Only';
+
+  @override
+  String get receiptViewerZoomHint => 'Pinch to zoom (1.0x–4.5x) · Drag to pan';
+
+  @override
+  String get receiptViewerUnavailableTitle =>
+      'Receipt image is stored on the original device only.';
+
+  @override
+  String get receiptViewerUnavailableBody =>
+      'Full receipt photos remain private on the device where they were captured. Enable Pro thumbnail sync in Profile to preview compact receipts across devices.';
+}

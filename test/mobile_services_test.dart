@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:permission_handler/permission_handler.dart';
+import 'package:spendwise/services/exchange_rate_service.dart';
 import 'package:spendwise/services/receipt_camera_service.dart';
 import 'package:spendwise/services/receipt_thumbnail_service.dart';
 import 'package:spendwise/services/tts_summary_service.dart';
@@ -405,6 +406,65 @@ void main() {
       expect(find.text('Compact Cloud Thumbnail'), findsNothing);
       expect(find.byType(InteractiveViewer), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Phase 1: ExchangeRateService & Multilingual TTS', () {
+    test('ExchangeRateService handles offline fallback, JPY rounding, custom rate, and live fetch',
+        () async {
+      final fx = ExchangeRateService(
+        remoteFetcher: () async => {
+          'MYR': 1.0,
+          'CNY': 1.60,
+          'JPY': 35.0,
+        },
+      );
+
+      // Offline fallback conversion works before refresh.
+      final fallbackMyr = fx.convert(100, from: 'CNY', to: 'MYR');
+      expect(fallbackMyr, greaterThan(50));
+      expect(fallbackMyr, lessThan(70));
+
+      // Custom rate override takes priority.
+      expect(fx.convert(100, from: 'CNY', to: 'MYR', customRate: 0.65), 65.0);
+
+      // Live refresh updates pivot rates and JPY rounds to 0 decimals.
+      final refreshed = await fx.refreshRates();
+      expect(refreshed, isTrue);
+      expect(fx.hasLiveRates, isTrue);
+      expect(fx.convert(100, from: 'CNY', to: 'MYR'), 62.5);
+      expect(fx.convert(10.55, from: 'MYR', to: 'JPY'), 369.0);
+    });
+
+    test('TtsSummaryService builds natural Chinese and multi-currency scripts',
+        () {
+      final zhScript = TtsSummaryService.buildMonthlySummaryScript(
+        monthLabel: '2026年12月',
+        totalIncome: 3000,
+        totalExpense: 1250.5,
+        netBalance: 1749.5,
+        budgetStatusText: '正常 (42%)',
+        languageCode: 'zh',
+        currencyCode: 'CNY',
+      );
+      expect(zhScript, contains('2026年12月'));
+      expect(zhScript, contains('3000元'));
+      expect(zhScript, contains('1250.50元'));
+      expect(zhScript, contains('1749.50元'));
+      expect(zhScript, contains('正常 (42%)'));
+
+      final enUsdScript = TtsSummaryService.buildMonthlySummaryScript(
+        monthLabel: 'December 2026',
+        totalIncome: 500,
+        totalExpense: 120,
+        netBalance: 380,
+        budgetStatusText: 'On Track',
+        languageCode: 'en',
+        currencyCode: 'USD',
+      );
+      expect(enUsdScript, contains('500 dollars'));
+      expect(enUsdScript, contains('120 dollars'));
+      expect(enUsdScript, contains('380 dollars'));
     });
   });
 }

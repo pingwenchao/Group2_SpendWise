@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n_extensions.dart';
 import '../theme/spendwise_theme.dart';
 
 /// Responsive navigation shell implementing the SSW3401 Ch.3 adaptive pattern:
@@ -23,37 +24,37 @@ class AdaptiveShell extends StatelessWidget {
   static const double railBreakpoint = 600.0;
   static const double extendedRailBreakpoint = 920.0;
 
-  static const List<({String label, IconData icon, IconData selectedIcon})>
-      _destinations = [
-    (
-      label: 'Home',
-      icon: Icons.dashboard_outlined,
-      selectedIcon: Icons.dashboard_rounded,
-    ),
-    (
-      label: 'History',
-      icon: Icons.receipt_long_outlined,
-      selectedIcon: Icons.receipt_long_rounded,
-    ),
-    (
-      label: 'Add',
-      icon: Icons.add_circle_outline_rounded,
-      selectedIcon: Icons.add_circle_rounded,
-    ),
-    (
-      label: 'Budgets',
-      icon: Icons.pie_chart_outline_rounded,
-      selectedIcon: Icons.pie_chart_rounded,
-    ),
-    (
-      label: 'Profile',
-      icon: Icons.person_outline_rounded,
-      selectedIcon: Icons.person_rounded,
-    ),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final destinations = [
+      (
+        label: l10n.navHome,
+        icon: Icons.dashboard_outlined,
+        selectedIcon: Icons.dashboard_rounded,
+      ),
+      (
+        label: l10n.navHistory,
+        icon: Icons.receipt_long_outlined,
+        selectedIcon: Icons.receipt_long_rounded,
+      ),
+      (
+        label: l10n.navAdd,
+        icon: Icons.add_circle_outline_rounded,
+        selectedIcon: Icons.add_circle_rounded,
+      ),
+      (
+        label: l10n.navBudgets,
+        icon: Icons.pie_chart_outline_rounded,
+        selectedIcon: Icons.pie_chart_rounded,
+      ),
+      (
+        label: l10n.navProfile,
+        icon: Icons.person_outline_rounded,
+        selectedIcon: Icons.person_rounded,
+      ),
+    ];
+
     final width = MediaQuery.sizeOf(context).width;
     final isWide = width >= railBreakpoint;
     final isExtended = width >= extendedRailBreakpoint;
@@ -78,10 +79,10 @@ class AdaptiveShell extends StatelessWidget {
               minScaleFactor: 0.9,
               maxScaleFactor: 1.15,
               child: NavigationBar(
-                selectedIndex: safeIndex.clamp(0, _destinations.length - 1),
+                selectedIndex: safeIndex.clamp(0, destinations.length - 1),
                 onDestinationSelected: onDestinationSelected,
                 destinations: [
-                  for (final dest in _destinations)
+                  for (final dest in destinations)
                     NavigationDestination(
                       icon: Icon(dest.icon),
                       selectedIcon: Icon(dest.selectedIcon),
@@ -103,7 +104,7 @@ class AdaptiveShell extends StatelessWidget {
         child: Row(
           children: [
             NavigationRail(
-              selectedIndex: safeIndex.clamp(0, _destinations.length - 1),
+              selectedIndex: safeIndex.clamp(0, destinations.length - 1),
               onDestinationSelected: onDestinationSelected,
               extended: isExtended,
               labelType: isExtended
@@ -122,7 +123,7 @@ class AdaptiveShell extends StatelessWidget {
                           _BrandBadge(scheme: scheme),
                           const SizedBox(width: 10),
                           Text(
-                            'SpendWise',
+                            l10n.appName,
                             style: Theme.of(context)
                                 .textTheme
                                 .titleMedium
@@ -136,7 +137,7 @@ class AdaptiveShell extends StatelessWidget {
                     : _BrandBadge(scheme: scheme),
               ),
               destinations: [
-                for (final dest in _destinations)
+                for (final dest in destinations)
                   NavigationRailDestination(
                     icon: Icon(dest.icon),
                     selectedIcon: Icon(dest.selectedIcon),

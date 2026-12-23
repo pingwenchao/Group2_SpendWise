@@ -10,8 +10,10 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
 
 import '../models/category_item.dart';
+import '../models/currency_config.dart';
 import '../models/transaction_item.dart';
 import '../models/user_profile.dart';
+import '../utils/formatters.dart';
 import 'budget_alert_service.dart';
 
 class ReportExportService {
@@ -32,25 +34,46 @@ class ReportExportService {
   String _cell(String value) =>
       RegExp(r'^\s*[=+@-]').hasMatch(value) ? "'$value" : value;
 
-  /// Pass the current account's transactions. Preserve Unicode in CSV.
+  /// Pass the current account's transactions. Preserves full Unicode in CSV
+  /// and includes original foreign currency columns when logged.
   String buildCsv({
     required String monthKey,
     required List<TransactionItem> transactions,
     required Map<String, CategoryItem> categoryById,
+    String currencyCode = CurrencyCatalog.defaultCode,
   }) {
     final items = _monthly(monthKey, transactions);
     if (items.any((t) => t.uid != items.first.uid)) {
       throw ArgumentError('Export one account at a time.');
     }
+    final code = CurrencyCatalog.normalizeCode(currencyCode);
+    final baseConfig = CurrencyCatalog.byCode(code);
     final date = DateFormat('yyyy-MM-dd', 'en_US');
     final rows = [
-      ['Date', 'Type', 'Category', 'Amount (MYR)', 'Note', 'Receipt Attached'],
+      [
+        'Date',
+        'Type',
+        'Category',
+        'Amount ($code)',
+        'Original Amount',
+        'Original Currency',
+        'Note',
+        'Receipt Attached',
+      ],
       for (final t in items)
         [
           date.format(t.date),
           t.type.label,
           _cell(categoryById[t.categoryId]?.name ?? 'Other'),
-          t.amount.toStringAsFixed(2),
+          t.amount.toStringAsFixed(baseConfig.decimals),
+          t.hasOriginalCurrency
+              ? t.originalAmount!.toStringAsFixed(
+                  CurrencyCatalog.byCode(t.originalCurrency).decimals,
+                )
+              : '',
+          t.hasOriginalCurrency
+              ? CurrencyCatalog.normalizeCode(t.originalCurrency)
+              : '',
           _cell(t.note),
           t.hasReceipt ? 'Yes' : 'No',
         ],
@@ -70,35 +93,36 @@ class ReportExportService {
     return safe.length > max ? '${safe.substring(0, max - 3)}...' : safe;
   }
 
-  String _rm(double amount) => 'RM ${amount.toStringAsFixed(2)}';
+  String _money(double amount, String code) =>
+      SpendWiseFormatters.formatAsciiMoney(amount, currencyCode: code);
 
-  pw.Widget _metric(String label, double amount) => pw.Expanded(
-    child: pw.Container(
-      padding: const pw.EdgeInsets.all(12),
-      color: _tint,
-      child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
-        children: [
-          pw.Text(
-            label,
-            style: const pw.TextStyle(fontSize: 10, color: _green),
-          ),
-          pw.SizedBox(height: 5),
-          pw.FittedBox(
-            fit: pw.BoxFit.scaleDown,
-            child: pw.Text(
-              _rm(amount),
-              style: pw.TextStyle(
-                fontWeight: pw.FontWeight.bold,
-                fontSize: 16,
-                color: _green,
+  pw.Widget _metric(String label, double amount, String code) => pw.Expanded(
+        child: pw.Container(
+          padding: const pw.EdgeInsets.all(12),
+          color: _tint,
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Text(
+                label,
+                style: const pw.TextStyle(fontSize: 10, color: _green),
               ),
-            ),
+              pw.SizedBox(height: 5),
+              pw.FittedBox(
+                fit: pw.BoxFit.scaleDown,
+                child: pw.Text(
+                  _money(amount, code),
+                  style: pw.TextStyle(
+                    fontWeight: pw.FontWeight.bold,
+                    fontSize: 16,
+                    color: _green,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-    ),
-  );
+        ),
+      );
 
   pw.Widget _table(
     List<String> headers,
@@ -138,7 +162,9 @@ class ReportExportService {
     required List<BudgetEvaluation> budgetEvaluations,
     required double totalIncome,
     required double totalExpense,
+    String? currencyCode,
   }) {
+    final code = CurrencyCatalog.normalizeCode(currencyCode ?? user.currencyCode);
     final items = _monthly(
       monthKey,
       transactions,
@@ -188,7 +214,7 @@ class ReportExportService {
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
               pw.Text(
-                'Private  /  MYR     Use CSV for full notes and original characters.',
+                'Private  /  $code     Use CSV for full notes and original characters.',
               ),
               pw.Text('Page ${context.pageNumber} of ${context.pagesCount}'),
             ],
@@ -199,11 +225,11 @@ class ReportExportService {
           pw.SizedBox(height: 14),
           pw.Row(
             children: [
-              _metric('Income', totalIncome),
+              _metric('Income', totalIncome, code),
               pw.SizedBox(width: 8),
-              _metric('Expenses', totalExpense),
+              _metric('Expenses', totalExpense, code),
               pw.SizedBox(width: 8),
-              _metric('Balance', totalIncome - totalExpense),
+              _metric('Balance', totalIncome - totalExpense, code),
             ],
           ),
           pw.SizedBox(height: 22),
@@ -215,8 +241,8 @@ class ReportExportService {
               for (final e in budgets)
                 [
                   _ascii(e.label),
-                  _rm(e.spent),
-                  _rm(e.budget.limitAmount),
+                  _money(e.spent, code),
+                  _money(e.budget.limitAmount, code),
                   '${e.percentage}%',
                   e.status.label,
                 ],
@@ -236,12 +262,17 @@ class ReportExportService {
                   date.format(t.date),
                   t.type.label,
                   _ascii(categoryById[t.categoryId]?.name ?? 'Other'),
-                  _rm(t.amount),
-                  _ascii(t.note),
+                  _money(t.amount, code),
+                  _ascii(
+                    t.hasOriginalCurrency
+                        ? '${t.note} (${_money(t.originalAmount!, t.originalCurrency!)})'
+                            .trim()
+                        : t.note,
+                  ),
                   t.hasReceipt ? 'Yes' : 'No',
                 ],
             ],
-            [1.2, 1.3, 1.8, 2, 3, 1.2],
+            [1.2, 1.3, 1.8, 2.2, 3, 1.1],
             {3},
           ),
         ],
@@ -254,13 +285,16 @@ class ReportExportService {
     required String monthKey,
     required List<TransactionItem> transactions,
     required Map<String, CategoryItem> categoryById,
+    String currencyCode = CurrencyCatalog.defaultCode,
   }) {
     final content = buildCsv(
       monthKey: monthKey,
       transactions: transactions,
       categoryById: categoryById,
+      currencyCode: currencyCode,
     );
-    return _share(monthKey, 'csv', utf8.encode(content));
+    // Prefix UTF-8 BOM so Microsoft Excel opens Chinese notes cleanly.
+    return _share(monthKey, 'csv', utf8.encode('\uFEFF$content'));
   }
 
   Future<ShareResult> exportAndSharePdf({
@@ -271,6 +305,7 @@ class ReportExportService {
     required List<BudgetEvaluation> budgetEvaluations,
     required double totalIncome,
     required double totalExpense,
+    String? currencyCode,
   }) async {
     final bytes = await buildPdfBytes(
       monthKey: monthKey,
@@ -280,6 +315,7 @@ class ReportExportService {
       budgetEvaluations: budgetEvaluations,
       totalIncome: totalIncome,
       totalExpense: totalExpense,
+      currencyCode: currencyCode,
     );
     return _share(monthKey, 'pdf', bytes);
   }

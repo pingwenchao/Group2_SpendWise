@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n_extensions.dart';
 import '../models/user_profile.dart';
 import '../theme/spendwise_theme.dart';
 
@@ -34,16 +35,17 @@ class _ProUpgradeScreenState extends State<ProUpgradeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('SpendWise Pro'),
+        title: Text(l10n.proTitle),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Text(
-              _isPro ? 'Pro plan' : 'Free plan',
+              _isPro ? l10n.proPlanLabel : l10n.proFreeLabel,
               style: theme.textTheme.labelLarge?.copyWith(
                 color: colors.primary,
               ),
@@ -80,9 +82,7 @@ class _ProUpgradeScreenState extends State<ProUpgradeScreen> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    _yearly
-                        ? 'RM 4.16/mo equivalent · Save RM 20.90 a year'
-                        : 'RM 5.90 each month · RM 70.80 over 12 months',
+                    _yearly ? l10n.proYearlySub : l10n.proMonthlySub,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colors.onSurfaceVariant,
@@ -92,7 +92,7 @@ class _ProUpgradeScreenState extends State<ProUpgradeScreen> {
                   const _Comparison(),
                   const SizedBox(height: 16),
                   Text(
-                    'Priced for Malaysian students — less than one campus drink per month, zero ads, no bank login required.',
+                    l10n.proFooterNote,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: colors.onSurfaceVariant,
                     ),
@@ -116,7 +116,7 @@ class _ProUpgradeScreenState extends State<ProUpgradeScreen> {
               child: FilledButton(
                 onPressed: _switchTier,
                 child: Text(
-                  _isPro ? 'Switch Back to Free (Demo)' : 'Activate Pro (Demo)',
+                  _isPro ? l10n.proSwitchToFree : l10n.proActivateDemo,
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -128,6 +128,7 @@ class _ProUpgradeScreenState extends State<ProUpgradeScreen> {
   }
 
   Widget _option(bool yearly) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final selected = yearly == _yearly;
@@ -149,7 +150,7 @@ class _ProUpgradeScreenState extends State<ProUpgradeScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    yearly ? 'Yearly · Save 30%' : 'Monthly',
+                    yearly ? l10n.proYearly : l10n.proMonthly,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.labelMedium?.copyWith(color: ink),
                   ),
@@ -178,6 +179,7 @@ class _ProBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
@@ -188,8 +190,8 @@ class _ProBanner extends StatelessWidget {
         ),
         boxShadow: SpendWiseTheme.softCardShadow,
       ),
-      child: const Padding(
-        padding: EdgeInsets.all(20),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -197,8 +199,8 @@ class _ProBanner extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Stay ahead of your budget',
-                    style: TextStyle(
+                    l10n.proHeroTitle,
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 24,
                       height: 1.12,
@@ -207,23 +209,23 @@ class _ProBanner extends StatelessWidget {
                     ),
                   ),
                 ),
-                SizedBox(width: 12),
-                CircleAvatar(
+                const SizedBox(width: 12),
+                const CircleAvatar(
                   radius: 28,
                   backgroundColor: Color(0x24FFDE88),
                   child: CustomPaint(size: Size.square(36), painter: _Crown()),
                 ),
               ],
             ),
-            SizedBox(height: 10),
+            const SizedBox(height: 10),
             Text(
-              'Get an alert at 80% and 100%, back up your records and share reports for club claims.',
-              style: TextStyle(color: Colors.white, height: 1.4),
+              l10n.proHeroBody,
+              style: const TextStyle(color: Colors.white, height: 1.4),
             ),
-            Divider(color: Colors.white30, height: 26),
+            const Divider(color: Colors.white30, height: 26),
             Text(
-              'Academic Demo Mode — In-App Switch (No Real Payment)',
-              style: TextStyle(
+              l10n.proDemoNotice,
+              style: const TextStyle(
                 color: Color(0xFFFFE3A1),
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
@@ -270,19 +272,19 @@ class _Crown extends CustomPainter {
 class _Comparison extends StatelessWidget {
   const _Comparison();
 
-  static const _features = [
-    ('5 Core Functions & Offline SQLite', true),
-    ('Camera Receipt Capture & Compression', true),
-    ('Basic Monthly Charts & Summaries', true),
-    ('Firebase Cloud Backup & Multi-Device Sync', false),
-    ('Optional Compact Cloud Receipt Thumbnails (<150 KB)', false),
-    ('Instant 80% / 100% Budget-Limit Alerts', false),
-    ('One-Tap Monthly PDF & CSV Report Export', false),
-    ('Custom Savings Goals & Top-Ups', false),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final features = [
+      (l10n.proFeatCore, true),
+      (l10n.proFeatCamera, true),
+      (l10n.proFeatCharts, true),
+      (l10n.proFeatSync, false),
+      (l10n.proFeatThumb, false),
+      (l10n.proFeatAlerts, false),
+      (l10n.proFeatExport, false),
+      (l10n.proFeatGoals, false),
+    ];
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final column = (MediaQuery.textScalerOf(context).scale(14) * 4).clamp(
@@ -322,12 +324,12 @@ class _Comparison extends StatelessWidget {
             ),
             textAlign: TextAlign.center,
             child: row(
-              const Text('Compare plans'),
-              const Text('Free\nRM 0'),
+              Text(l10n.proCompareTitle),
+              Text('${l10n.commonFreeBadge}\nRM 0'),
               Text('Pro', style: TextStyle(color: colors.primary)),
             ),
           ),
-          for (final (label, free) in _features) ...[
+          for (final (label, free) in features) ...[
             Divider(height: 1, color: colors.outlineVariant),
             Semantics(
               excludeSemantics: true,

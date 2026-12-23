@@ -1,3 +1,4 @@
+import 'currency_config.dart';
 import 'model_parsers.dart';
 
 /// Direction of a financial transaction entry.
@@ -19,6 +20,10 @@ enum TransactionType {
 /// Core income/expense record stored locally in SQLite (primary) and
 /// optionally synced to Cloud Firestore for SpendWise Pro users.
 ///
+/// [amount] is always stored in the user's base currency. When the transaction
+/// was logged in a foreign currency, [originalAmount] and [originalCurrency]
+/// preserve the exact original entry value.
+///
 /// [receiptFile] holds the local filename of the full compressed receipt image
 /// saved in the private app directory. [receiptThumbBase64] optionally holds a
 /// Spark-plan-friendly `<150 KB` compressed thumbnail when the Pro user enables
@@ -33,6 +38,8 @@ class TransactionItem {
   final String note;
   final String? receiptFile;
   final String? receiptThumbBase64;
+  final double? originalAmount;
+  final String? originalCurrency;
   final int updatedAt;
   final bool isDeleted;
 
@@ -46,6 +53,8 @@ class TransactionItem {
     this.note = '',
     this.receiptFile,
     this.receiptThumbBase64,
+    this.originalAmount,
+    this.originalCurrency,
     required this.updatedAt,
     this.isDeleted = false,
   });
@@ -53,6 +62,13 @@ class TransactionItem {
   bool get hasReceipt =>
       (receiptFile != null && receiptFile!.trim().isNotEmpty) ||
       (receiptThumbBase64 != null && receiptThumbBase64!.trim().isNotEmpty);
+
+  bool get hasOriginalCurrency =>
+      originalAmount != null &&
+      originalAmount!.isFinite &&
+      originalAmount! > 0 &&
+      originalCurrency != null &&
+      originalCurrency!.trim().isNotEmpty;
 
   /// Normalized month key in `YYYY-MM` format for budgets and charts.
   String get monthKey =>
@@ -68,6 +84,10 @@ class TransactionItem {
     bool clearReceiptFile = false,
     String? receiptThumbBase64,
     bool clearReceiptThumb = false,
+    double? originalAmount,
+    bool clearOriginalAmount = false,
+    String? originalCurrency,
+    bool clearOriginalCurrency = false,
     int? updatedAt,
     bool? isDeleted,
   }) {
@@ -83,6 +103,11 @@ class TransactionItem {
       receiptThumbBase64: clearReceiptThumb
           ? null
           : (receiptThumbBase64 ?? this.receiptThumbBase64),
+      originalAmount:
+          clearOriginalAmount ? null : (originalAmount ?? this.originalAmount),
+      originalCurrency: clearOriginalCurrency
+          ? null
+          : (originalCurrency ?? this.originalCurrency),
       updatedAt: updatedAt ?? this.updatedAt,
       isDeleted: isDeleted ?? this.isDeleted,
     );
@@ -98,6 +123,10 @@ class TransactionItem {
         'note': note,
         'receiptFile': receiptFile,
         'receiptThumbBase64': receiptThumbBase64,
+        'originalAmount': hasOriginalCurrency ? originalAmount : null,
+        'originalCurrency': hasOriginalCurrency
+            ? CurrencyCatalog.normalizeCode(originalCurrency)
+            : null,
         'updatedAt': updatedAt,
         'isDeleted': isDeleted ? 1 : 0,
       };
@@ -112,12 +141,26 @@ class TransactionItem {
         'note': note,
         'receiptFile': receiptFile,
         'receiptThumbBase64': includeThumbnail ? receiptThumbBase64 : null,
+        'originalAmount': hasOriginalCurrency ? originalAmount : null,
+        'originalCurrency': hasOriginalCurrency
+            ? CurrencyCatalog.normalizeCode(originalCurrency)
+            : null,
         'updatedAt': updatedAt,
         'isDeleted': isDeleted,
       };
 
   factory TransactionItem.fromMap(Map<String, dynamic> map) {
     final rawDate = map['date'];
+    final rawOrigAmount = map['originalAmount'];
+    final double? parsedOrigAmount =
+        rawOrigAmount == null ? null : parseDouble(rawOrigAmount);
+    final rawOrigCurrency = parseNullableString(map['originalCurrency']);
+    final validOrig = parsedOrigAmount != null &&
+        parsedOrigAmount.isFinite &&
+        parsedOrigAmount > 0 &&
+        rawOrigCurrency != null &&
+        rawOrigCurrency.trim().isNotEmpty;
+
     return TransactionItem(
       id: parseString(map['id']),
       uid: parseString(map['uid']),
@@ -128,6 +171,9 @@ class TransactionItem {
       note: parseString(map['note']),
       receiptFile: parseNullableString(map['receiptFile']),
       receiptThumbBase64: parseNullableString(map['receiptThumbBase64']),
+      originalAmount: validOrig ? parsedOrigAmount : null,
+      originalCurrency:
+          validOrig ? CurrencyCatalog.normalizeCode(rawOrigCurrency) : null,
       updatedAt: parseEpochMs(map['updatedAt']),
       isDeleted: parseBool(map['isDeleted']),
     );

@@ -1,0 +1,43 @@
+import 'package:flutter/material.dart';
+
+import '../models/category_item.dart';
+import '../models/transaction_item.dart';
+import '../theme/spendwise_theme.dart';
+import 'generated/app_localizations.dart';
+
+extension BuildContextL10n on BuildContext {
+  AppLocalizations get l10n => AppLocalizations.of(this);
+}
+
+extension CategoryItemL10n on CategoryItem {
+  /// Returns localized label for the 7 built-in categories; custom categories
+  /// always keep the user-entered [name].
+  String localizedName(AppLocalizations l10n) {
+    if (isCustom) return name;
+    return switch (name.trim().toLowerCase()) {
+      'food' => l10n.catFood,
+      'transport' => l10n.catTransport,
+      'study' => l10n.catStudy,
+      'bills' => l10n.catBills,
+      'shopping' => l10n.catShopping,
+      'allowance' => l10n.catAllowance,
+      'other' => l10n.catOther,
+      _ => name,
+    };
+  }
+}
+
+extension TransactionTypeL10n on TransactionType {
+  String localizedLabel(AppLocalizations l10n) => switch (this) {
+        TransactionType.expense => l10n.commonExpense,
+        TransactionType.income => l10n.commonIncome,
+      };
+}
+
+extension SpendWiseStatusL10n on SpendWiseStatus {
+  String localizedLabel(AppLocalizations l10n) => switch (this) {
+        SpendWiseStatus.onTrack => l10n.statusOnTrack,
+        SpendWiseStatus.nearLimit => l10n.statusNearLimit,
+        SpendWiseStatus.overBudget => l10n.statusOverBudget,
+      };
+}

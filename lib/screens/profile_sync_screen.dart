@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/generated/app_localizations.dart';
+import '../l10n/l10n_extensions.dart';
+import '../models/currency_config.dart';
 import '../models/user_profile.dart';
 import '../theme/spendwise_theme.dart';
 import '../widgets/section_header.dart';
@@ -21,6 +24,10 @@ class ProfileSyncScreen extends StatelessWidget {
   final String selectedMonthLabel;
   final int monthEntryCount;
   final bool isDarkMode;
+  final String? localeCode;
+  final String currencyCode;
+  final bool hasLiveFxRates;
+  final bool isRefreshingFxRates;
   final bool isExportingPdf;
   final bool isExportingCsv;
   final Future<void> Function(String newName) onUpdateName;
@@ -28,6 +35,9 @@ class ProfileSyncScreen extends StatelessWidget {
   final Future<void> Function() onReloadVerification;
   final Future<void> Function()? onSendPasswordReset;
   final ValueChanged<bool> onToggleDarkMode;
+  final Future<void> Function(String? localeCode)? onChangeLocale;
+  final Future<void> Function(String currencyCode)? onChangeCurrency;
+  final Future<void> Function()? onRefreshFxRates;
   final ValueChanged<bool> onTogglePro;
   final ValueChanged<bool> onToggleSyncThumbnails;
   final VoidCallback onOpenProUpgrade;
@@ -51,6 +61,10 @@ class ProfileSyncScreen extends StatelessWidget {
     required this.selectedMonthLabel,
     required this.monthEntryCount,
     required this.isDarkMode,
+    this.localeCode,
+    this.currencyCode = CurrencyCatalog.defaultCode,
+    this.hasLiveFxRates = false,
+    this.isRefreshingFxRates = false,
     this.isExportingPdf = false,
     this.isExportingCsv = false,
     required this.onUpdateName,
@@ -58,6 +72,9 @@ class ProfileSyncScreen extends StatelessWidget {
     required this.onReloadVerification,
     this.onSendPasswordReset,
     required this.onToggleDarkMode,
+    this.onChangeLocale,
+    this.onChangeCurrency,
+    this.onRefreshFxRates,
     required this.onTogglePro,
     required this.onToggleSyncThumbnails,
     required this.onOpenProUpgrade,
@@ -74,8 +91,9 @@ class ProfileSyncScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile & Sync')),
+      appBar: AppBar(title: Text(l10n.profileTitle)),
       body: SafeArea(
         top: false,
         child: SingleChildScrollView(
@@ -88,21 +106,21 @@ class ProfileSyncScreen extends StatelessWidget {
                 children: [
                   _buildUserCard(context),
                   const SizedBox(height: 16),
-                  _buildProBanner(),
+                  _buildProBanner(context),
                   const SizedBox(height: 12),
-                  const SectionHeader(title: 'Cloud Backup & Sync'),
+                  SectionHeader(title: l10n.profileSyncSection),
                   _buildSyncPanel(context),
                   const SizedBox(height: 12),
-                  const SectionHeader(title: 'Monthly Report Export'),
+                  SectionHeader(title: l10n.profileExportSection),
                   _buildExportPanel(context),
                   const SizedBox(height: 12),
-                  const SectionHeader(title: 'Preferences & Tools'),
+                  SectionHeader(title: l10n.profilePrefsSection),
                   _buildPreferencesPanel(context),
                   const SizedBox(height: 24),
                   _buildSignOutButton(context),
                   const SizedBox(height: 16),
                   Text(
-                    'SpendWise v1.0.0 · Offline-First Personal Finance',
+                    l10n.appFooterVersion,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -120,10 +138,11 @@ class ProfileSyncScreen extends StatelessWidget {
   // 1. User card -------------------------------------------------------------
 
   Widget _buildUserCard(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final profile = user;
-    final name = profile?.name ?? 'Guest';
+    final name = profile?.name ?? l10n.profileGuest;
     final email = profile?.email ?? '';
 
     return _Panel(
@@ -150,7 +169,7 @@ class ProfileSyncScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      email.isEmpty ? 'Not signed in' : email,
+                      email.isEmpty ? l10n.profileNotSignedIn : email,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium?.copyWith(
@@ -164,7 +183,7 @@ class ProfileSyncScreen extends StatelessWidget {
               ),
               if (profile != null)
                 IconButton(
-                  tooltip: 'Edit display name',
+                  tooltip: l10n.profileEditName,
                   onPressed: () => showDialog<void>(
                     context: context,
                     builder: (_) => _EditNameDialog(
@@ -172,10 +191,10 @@ class ProfileSyncScreen extends StatelessWidget {
                       onSave: onUpdateName,
                     ),
                   ),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.edit_rounded,
                     size: 20,
-                    semanticLabel: 'Edit display name',
+                    semanticLabel: l10n.profileEditName,
                   ),
                 ),
             ],
@@ -192,11 +211,12 @@ class ProfileSyncScreen extends StatelessWidget {
   }
 
   Widget _buildVerificationStrip(BuildContext context, UserProfile profile) {
+    final l10n = context.l10n;
     if (profile.emailVerified) {
       return Align(
         alignment: Alignment.centerLeft,
         child: StatusBadge(
-          label: 'Email verified',
+          label: l10n.profileEmailVerified,
           icon: Icons.verified_rounded,
           color: SpendWiseStatus.onTrack.color(context),
         ),
@@ -221,10 +241,8 @@ class ProfileSyncScreen extends StatelessWidget {
               Expanded(
                 child: Text(
                   isFirebaseBacked
-                      ? 'Email not verified. Check your inbox after you '
-                          'request a link, then tap Refresh.'
-                      : 'Email not verified. Local Preview cannot send real '
-                          'emails.',
+                      ? l10n.profileEmailUnverifiedCloud
+                      : l10n.profileEmailUnverifiedLocal,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         height: 1.4,
                         fontWeight: FontWeight.w600,
@@ -241,14 +259,14 @@ class ProfileSyncScreen extends StatelessWidget {
                 action: onReloadVerification,
                 builder: (_, onPressed, _) => TextButton(
                   onPressed: onPressed,
-                  child: const Text('Refresh'),
+                  child: Text(l10n.profileRefresh),
                 ),
               ),
               _AsyncAction(
                 action: onSendEmailVerification,
                 builder: (_, onPressed, _) => TextButton(
                   onPressed: onPressed,
-                  child: const Text('Verify Email'),
+                  child: Text(l10n.profileVerifyEmail),
                 ),
               ),
             ],
@@ -259,6 +277,7 @@ class ProfileSyncScreen extends StatelessWidget {
   }
 
   Widget _buildUidRow(BuildContext context, String uid) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
 
     return Row(
@@ -276,15 +295,15 @@ class ProfileSyncScreen extends StatelessWidget {
           ),
         ),
         IconButton(
-          tooltip: 'Copy UID',
+          tooltip: l10n.profileCopyUid,
           onPressed: () async {
             await Clipboard.setData(ClipboardData(text: uid));
-            if (context.mounted) _showMessage(context, 'UID copied.');
+            if (context.mounted) _showMessage(context, l10n.profileUidCopied);
           },
-          icon: const Icon(
+          icon: Icon(
             Icons.copy_rounded,
             size: 18,
-            semanticLabel: 'Copy UID',
+            semanticLabel: l10n.profileCopyUid,
           ),
         ),
       ],
@@ -293,7 +312,8 @@ class ProfileSyncScreen extends StatelessWidget {
 
   // 2. Pro banner ------------------------------------------------------------
 
-  Widget _buildProBanner() {
+  Widget _buildProBanner(BuildContext context) {
+    final l10n = context.l10n;
     return Container(
       decoration: BoxDecoration(
         gradient: SpendWiseTheme.proBannerGradient,
@@ -332,9 +352,9 @@ class ProfileSyncScreen extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'SpendWise Pro',
-                                style: TextStyle(
+                              Text(
+                                l10n.profileProTitle,
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 16,
                                   fontWeight: FontWeight.w800,
@@ -343,9 +363,8 @@ class ProfileSyncScreen extends StatelessWidget {
                               const SizedBox(height: 3),
                               Text(
                                 _isPro
-                                    ? 'Active. Tap to view your benefits.'
-                                    : 'Cloud backup, budget alerts, exports, '
-                                        'and goals from RM 5.90/month.',
+                                    ? l10n.profileProActive
+                                    : l10n.profileProPromo,
                                 style: const TextStyle(
                                   color: SpendWiseTheme.mintOnGradient,
                                   fontSize: 12,
@@ -369,7 +388,7 @@ class ProfileSyncScreen extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Semantics(
-                      label: 'Pro plan',
+                      label: l10n.proPlanLabel,
                       child: Switch(
                         value: _isPro,
                         onChanged: user == null ? null : onTogglePro,
@@ -377,9 +396,9 @@ class ProfileSyncScreen extends StatelessWidget {
                         activeTrackColor: const Color(0xFFFCD34D),
                       ),
                     ),
-                    const Text(
-                      'Demo',
-                      style: TextStyle(
+                    Text(
+                      l10n.commonDemo,
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -398,11 +417,12 @@ class ProfileSyncScreen extends StatelessWidget {
   // 3. Cloud backup & sync ---------------------------------------------------
 
   Widget _buildSyncPanel(BuildContext context) {
+    final l10n = context.l10n;
     final canSync = _isPro && isOnline && !isSyncing;
     final hint = !_isPro
-        ? 'Cloud backup is a Pro feature. Your records stay on this device.'
+        ? l10n.profileSyncHintPro
         : !isOnline
-            ? 'You are offline. Changes are saved here and can sync later.'
+            ? l10n.profileSyncHintOffline
             : null;
 
     return _Panel(
@@ -413,14 +433,15 @@ class ProfileSyncScreen extends StatelessWidget {
             children: [
               Expanded(
                 child: _InfoText(
-                  label: 'Backend',
-                  value:
-                      isFirebaseBacked ? 'Cloud Firestore' : 'Local Demo Sync',
+                  label: l10n.profileBackendLabel,
+                  value: isFirebaseBacked
+                      ? l10n.profileBackendFirestore
+                      : l10n.profileBackendLocalDemo,
                 ),
               ),
               const SizedBox(width: 8),
               StatusBadge(
-                label: isOnline ? 'Online' : 'Offline',
+                label: isOnline ? l10n.commonOnline : l10n.commonOffline,
                 icon: isOnline
                     ? Icons.cloud_done_rounded
                     : Icons.cloud_off_rounded,
@@ -432,21 +453,20 @@ class ProfileSyncScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          _InfoText(label: 'Last synced', value: formattedLastSynced),
+          _InfoText(label: l10n.profileLastSynced, value: formattedLastSynced),
           const SizedBox(height: 8),
           const Divider(),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: user?.syncReceiptThumbnails ?? false,
             onChanged: _isPro ? onToggleSyncThumbnails : null,
-            title: const Text(
-              'Sync Compact Receipt Thumbnails (<150 KB)',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+            title: Text(
+              l10n.profileSyncThumbsTitle,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
-            subtitle: const Text(
-              'Off by default. Uploads only small previews; full receipt '
-              'photos never leave this device.',
-              style: TextStyle(fontSize: 12, height: 1.4),
+            subtitle: Text(
+              l10n.profileSyncThumbsSubtitle,
+              style: const TextStyle(fontSize: 12, height: 1.4),
             ),
           ),
           const Divider(),
@@ -484,7 +504,9 @@ class ProfileSyncScreen extends StatelessWidget {
                 icon: showSpinner
                     ? const _ButtonSpinner()
                     : const Icon(Icons.sync_rounded, size: 20),
-                label: Text(showSpinner ? 'Syncing...' : 'Sync Now'),
+                label: Text(
+                  showSpinner ? l10n.profileSyncing : l10n.profileSyncNow,
+                ),
               );
             },
           ),
@@ -496,32 +518,35 @@ class ProfileSyncScreen extends StatelessWidget {
   // 4. Report export ---------------------------------------------------------
 
   Widget _buildExportPanel(BuildContext context) {
-    final entries = monthEntryCount == 1 ? '1 entry' : '$monthEntryCount entries';
-    // One export at a time, so two share sheets never open together.
+    final l10n = context.l10n;
+    final entries = l10n.commonEntriesCount(monthEntryCount);
     final canExport = _isPro && !isExportingPdf && !isExportingCsv;
 
     return _Panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _InfoText(label: selectedMonthLabel, value: '$entries to export'),
+          _InfoText(
+            label: selectedMonthLabel,
+            value: l10n.profileEntriesToExport(entries),
+          ),
           const SizedBox(height: 14),
           if (!_isPro) ...[
-            const _MessageRow(
+            _MessageRow(
               icon: Icons.lock_rounded,
-              message: 'PDF and CSV export is a Pro feature.',
+              message: l10n.profileExportProOnly,
             ),
             const SizedBox(height: 12),
           ],
           _ButtonPair(
             first: _buildExportButton(
-              label: 'Export PDF',
+              label: l10n.profileExportPdf,
               icon: Icons.picture_as_pdf_rounded,
               isExporting: isExportingPdf,
               action: canExport ? onExportPdf : null,
             ),
             second: _buildExportButton(
-              label: 'Export CSV',
+              label: l10n.profileExportCsv,
               icon: Icons.table_chart_rounded,
               isExporting: isExportingCsv,
               action: canExport ? onExportCsv : null,
@@ -554,8 +579,17 @@ class ProfileSyncScreen extends StatelessWidget {
   // 5. Preferences & tools ---------------------------------------------------
 
   Widget _buildPreferencesPanel(BuildContext context) {
+    final l10n = context.l10n;
+    final lang = Localizations.localeOf(context).languageCode;
+    final currencyCfg = CurrencyCatalog.byCode(currencyCode);
     final hasDemoTools = onLoadDemoData != null || onClearDemoData != null;
     const titleStyle = TextStyle(fontSize: 15, fontWeight: FontWeight.w700);
+
+    final localeLabel = switch (localeCode) {
+      'zh' => l10n.profileLangZh,
+      'en' => l10n.profileLangEn,
+      _ => l10n.profileLangSystem,
+    };
 
     return _Panel(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -566,13 +600,55 @@ class ProfileSyncScreen extends StatelessWidget {
             value: isDarkMode,
             onChanged: onToggleDarkMode,
             secondary: const Icon(Icons.dark_mode_rounded),
-            title: const Text('Dark Mode', style: titleStyle),
+            title: Text(l10n.profileDarkMode, style: titleStyle),
           ),
+          if (onChangeLocale != null) ...[
+            const Divider(indent: 16, endIndent: 16),
+            ListTile(
+              onTap: () => _openLanguageSheet(context, l10n),
+              leading: const Icon(Icons.translate_rounded),
+              title: Text(l10n.profileLanguage, style: titleStyle),
+              subtitle: Text(localeLabel),
+              trailing: const Icon(Icons.chevron_right_rounded),
+            ),
+          ],
+          if (onChangeCurrency != null) ...[
+            const Divider(indent: 16, endIndent: 16),
+            ListTile(
+              onTap: () => _openCurrencySheet(context, l10n, lang),
+              leading: const Icon(Icons.currency_exchange_rounded),
+              title: Text(l10n.profileBaseCurrency, style: titleStyle),
+              subtitle: Text(
+                '${currencyCfg.code} · ${currencyCfg.localizedName(lang)}',
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+            ),
+          ],
+          if (onRefreshFxRates != null) ...[
+            const Divider(indent: 16, endIndent: 16),
+            _AsyncAction(
+              action: onRefreshFxRates,
+              builder: (_, onPressed, isBusy) => ListTile(
+                enabled: onPressed != null && !isRefreshingFxRates,
+                onTap: onPressed,
+                leading: isBusy || isRefreshingFxRates
+                    ? const _ButtonSpinner()
+                    : const Icon(Icons.sync_alt_rounded),
+                title: Text(l10n.profileFxRates, style: titleStyle),
+                subtitle: Text(
+                  hasLiveFxRates
+                      ? l10n.addFxLiveLabel
+                      : l10n.profileFxUsingFallback,
+                ),
+                trailing: Text(l10n.addFxRefresh),
+              ),
+            ),
+          ],
           const Divider(indent: 16, endIndent: 16),
           ListTile(
             onTap: onManageCategories,
             leading: const Icon(Icons.category_rounded),
-            title: const Text('Manage Categories', style: titleStyle),
+            title: Text(l10n.profileManageCategories, style: titleStyle),
             trailing: const Icon(Icons.chevron_right_rounded),
           ),
           if (onSendPasswordReset != null && user != null) ...[
@@ -581,10 +657,9 @@ class ProfileSyncScreen extends StatelessWidget {
               action: onSendPasswordReset,
               confirm: () => _confirm(
                 context,
-                title: 'Reset password?',
-                message: 'Send a password reset link to ${user!.email}? '
-                    'Check your Spam/Junk folder if it does not arrive.',
-                confirmLabel: 'Send Link',
+                title: l10n.profileResetPasswordTitle,
+                message: l10n.profileResetPasswordMsg(user!.email),
+                confirmLabel: l10n.authSendLink,
               ),
               builder: (_, onPressed, isBusy) => ListTile(
                 enabled: onPressed != null,
@@ -592,7 +667,7 @@ class ProfileSyncScreen extends StatelessWidget {
                 leading: isBusy
                     ? const _ButtonSpinner()
                     : const Icon(Icons.lock_reset_rounded),
-                title: const Text('Reset Password', style: titleStyle),
+                title: Text(l10n.profileResetPassword, style: titleStyle),
                 trailing: const Icon(Icons.chevron_right_rounded),
               ),
             ),
@@ -609,7 +684,136 @@ class ProfileSyncScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _openLanguageSheet(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) async {
+    final chosen = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final scheme = Theme.of(sheetContext).colorScheme;
+        final items = [
+          (code: '', label: l10n.profileLangSystem),
+          (code: 'en', label: l10n.profileLangEn),
+          (code: 'zh', label: l10n.profileLangZh),
+        ];
+        return SafeArea(
+          top: false,
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10, left: 4),
+                child: Text(
+                  l10n.profileLanguage,
+                  style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                ),
+              ),
+              for (final item in items)
+                ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  title: Text(
+                    item.label,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  trailing: (localeCode ?? '') == item.code
+                      ? Icon(Icons.check_rounded, color: scheme.primary)
+                      : null,
+                  onTap: () => Navigator.of(sheetContext).pop(item.code),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (chosen == null || onChangeLocale == null) return;
+    await onChangeLocale!(chosen.isEmpty ? null : chosen);
+  }
+
+  Future<void> _openCurrencySheet(
+    BuildContext context,
+    AppLocalizations l10n,
+    String lang,
+  ) async {
+    final chosen = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final scheme = Theme.of(sheetContext).colorScheme;
+        return SafeArea(
+          top: false,
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4, left: 4),
+                child: Text(
+                  l10n.profileBaseCurrency,
+                  style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+                child: Text(
+                  l10n.profileCurrencyNote,
+                  style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                ),
+              ),
+              for (final cfg in CurrencyCatalog.supported)
+                ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  leading: CircleAvatar(
+                    backgroundColor: cfg.code == currencyCode
+                        ? scheme.primaryContainer
+                        : scheme.surfaceContainerHighest.withValues(alpha: 0.6),
+                    child: Text(
+                      cfg.symbol,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                        color: cfg.code == currencyCode
+                            ? scheme.onPrimaryContainer
+                            : scheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  title: Text(
+                    '${cfg.code} · ${cfg.localizedName(lang)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  trailing: cfg.code == currencyCode
+                      ? Icon(Icons.check_rounded, color: scheme.primary)
+                      : null,
+                  onTap: () => Navigator.of(sheetContext).pop(cfg.code),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (chosen == null || onChangeCurrency == null) return;
+    await onChangeCurrency!(chosen);
+  }
+
   Widget _buildDemoTools(BuildContext context) {
+    final l10n = context.l10n;
     final load = onLoadDemoData;
     final clear = onClearDemoData;
 
@@ -619,10 +823,9 @@ class ProfileSyncScreen extends StatelessWidget {
             action: load,
             confirm: () => _confirm(
               context,
-              title: 'Load demo data?',
-              message: 'Sample student transactions, budgets, and a savings '
-                  'goal will be added to this account.',
-              confirmLabel: 'Load Data',
+              title: l10n.profileLoadDemoTitle,
+              message: l10n.profileLoadDemoMsg,
+              confirmLabel: l10n.profileLoadDemo,
             ),
             builder: (_, onPressed, isBusy) => OutlinedButton.icon(
               onPressed: onPressed,
@@ -630,7 +833,7 @@ class ProfileSyncScreen extends StatelessWidget {
               icon: isBusy
                   ? const _ButtonSpinner()
                   : const Icon(Icons.auto_awesome_rounded, size: 20),
-              label: const Text('Load Demo'),
+              label: Text(l10n.profileLoadDemo),
             ),
           );
 
@@ -638,13 +841,11 @@ class ProfileSyncScreen extends StatelessWidget {
         ? null
         : _AsyncAction(
             action: clear,
-            // Clearing also removes entries the user added, so say that.
             confirm: () => _confirm(
               context,
-              title: 'Clear all records?',
-              message: 'This removes every transaction, budget, and goal in '
-                  'this account, including ones you added yourself.',
-              confirmLabel: 'Clear Records',
+              title: l10n.profileClearTitle,
+              message: l10n.profileClearMsg,
+              confirmLabel: l10n.profileClearConfirm,
               isDestructive: true,
             ),
             builder: (_, onPressed, isBusy) => OutlinedButton.icon(
@@ -653,16 +854,16 @@ class ProfileSyncScreen extends StatelessWidget {
               icon: isBusy
                   ? const _ButtonSpinner()
                   : const Icon(Icons.delete_sweep_rounded, size: 20),
-              label: const Text('Clear Data'),
+              label: Text(l10n.profileClearData),
             ),
           );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Demo Data Tools',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        Text(
+          l10n.profileDemoTools,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 10),
         if (loadButton != null && clearButton != null)
@@ -676,6 +877,7 @@ class ProfileSyncScreen extends StatelessWidget {
   // 6. Sign out --------------------------------------------------------------
 
   Widget _buildSignOutButton(BuildContext context) {
+    final l10n = context.l10n;
     final errorColor = Theme.of(context).colorScheme.error;
 
     return OutlinedButton.icon(
@@ -686,15 +888,15 @@ class ProfileSyncScreen extends StatelessWidget {
       onPressed: () async {
         final confirmed = await _confirm(
           context,
-          title: 'Sign out?',
-          message: 'You will need to sign in again to see your records.',
-          confirmLabel: 'Sign Out',
+          title: l10n.profileSignOutTitle,
+          message: l10n.profileSignOutMsg,
+          confirmLabel: l10n.profileSignOut,
           isDestructive: true,
         );
         if (confirmed) onSignOut();
       },
       icon: const Icon(Icons.logout_rounded, size: 20),
-      label: const Text('Sign Out'),
+      label: Text(l10n.profileSignOut),
     );
   }
 }
@@ -723,7 +925,7 @@ Future<bool> _confirm(
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text(dialogContext.l10n.commonCancel),
           ),
           FilledButton(
             style: isDestructive
@@ -898,8 +1100,9 @@ class _PlanPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final l10n = context.l10n;
     return StatusBadge(
-      label: isPro ? 'PRO' : 'FREE',
+      label: isPro ? l10n.commonProBadge : l10n.commonFreeBadge,
       icon: isPro ? Icons.workspace_premium_rounded : Icons.person_rounded,
       color: isPro
           ? SpendWiseStatus.nearLimit.color(context)
@@ -1055,9 +1258,10 @@ class _EditNameDialogState extends State<_EditNameDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AlertDialog(
       scrollable: true,
-      title: const Text('Edit display name'),
+      title: Text(l10n.profileEditName),
       content: Form(
         key: _formKey,
         child: TextFormField(
@@ -1067,13 +1271,13 @@ class _EditNameDialogState extends State<_EditNameDialog> {
           maxLength: 40,
           textCapitalization: TextCapitalization.words,
           decoration: InputDecoration(
-            labelText: 'Display name',
+            labelText: l10n.profileDisplayNameLabel,
             errorText: _error,
           ),
           validator: (value) {
             final name = value?.trim() ?? '';
-            if (name.isEmpty) return 'Please enter your name.';
-            if (name.length < 2) return 'Name must have at least 2 characters.';
+            if (name.isEmpty) return l10n.authErrNameEmpty;
+            if (name.length < 2) return l10n.authErrNameShort;
             return null;
           },
           onFieldSubmitted: (_) => _save(),
@@ -1082,11 +1286,11 @@ class _EditNameDialogState extends State<_EditNameDialog> {
       actions: [
         TextButton(
           onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           onPressed: _isSaving ? null : _save,
-          child: _isSaving ? const _ButtonSpinner() : const Text('Save'),
+          child: _isSaving ? const _ButtonSpinner() : Text(l10n.commonSave),
         ),
       ],
     );

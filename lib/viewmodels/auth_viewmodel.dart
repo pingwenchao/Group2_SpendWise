@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../data/remote/auth_service.dart';
 import '../data/remote/cloud_sync_backend.dart';
 import '../data/repositories/spendwise_repository.dart';
+import '../models/currency_config.dart';
 import '../models/user_profile.dart';
 
 /// Authentication and account preference state manager.
@@ -176,6 +177,8 @@ class AuthViewModel extends ChangeNotifier {
       planTier: existing?.planTier ?? PlanTier.free,
       emailVerified: mergedVerified,
       syncReceiptThumbnails: existing?.syncReceiptThumbnails ?? false,
+      currencyCode: existing?.currencyCode ?? CurrencyCatalog.defaultCode,
+      localeCode: existing?.localeCode,
       updatedAt: preservedUpdatedAt,
     );
 
@@ -284,6 +287,8 @@ class AuthViewModel extends ChangeNotifier {
         planTier: existing?.planTier ?? PlanTier.free,
         emailVerified: existing?.emailVerified ?? false,
         syncReceiptThumbnails: existing?.syncReceiptThumbnails ?? false,
+        currencyCode: existing?.currencyCode ?? CurrencyCatalog.defaultCode,
+        localeCode: existing?.localeCode,
         updatedAt: existing?.updatedAt ?? 0,
       );
       await _repository.upsertUserProfile(profile);
@@ -480,6 +485,9 @@ class AuthViewModel extends ChangeNotifier {
       final updated = user.copyWith(
         planTier: remote.planTier,
         syncReceiptThumbnails: remote.syncReceiptThumbnails,
+        currencyCode: remote.currencyCode,
+        localeCode: remote.localeCode,
+        clearLocaleCode: remote.localeCode == null,
         emailVerified: effectiveVerified,
         updatedAt: remote.updatedAt,
       );
@@ -503,7 +511,9 @@ class AuthViewModel extends ChangeNotifier {
     final needsCloudWrite = resolved.emailVerified != remote.emailVerified ||
         resolved.name != remote.name ||
         resolved.planTier != remote.planTier ||
-        resolved.syncReceiptThumbnails != remote.syncReceiptThumbnails;
+        resolved.syncReceiptThumbnails != remote.syncReceiptThumbnails ||
+        resolved.currencyCode != remote.currencyCode ||
+        resolved.localeCode != remote.localeCode;
     if (needsCloudWrite) {
       await _mirrorProfileToCloud(resolved);
     }
@@ -537,6 +547,40 @@ class AuthViewModel extends ChangeNotifier {
 
     final updated = user.copyWith(
       syncReceiptThumbnails: enabled,
+      updatedAt: _nextProfileTimestamp(user.updatedAt),
+    );
+    await _repository.upsertUserProfile(updated);
+    final persisted = await _repository.getUserProfile(user.uid) ?? updated;
+    if (_isDisposed) return;
+    _currentUser = persisted;
+    _safeNotify();
+    unawaited(_mirrorProfileToCloud(persisted));
+  }
+
+  Future<void> setCurrencyCode(String code) async {
+    final user = _currentUser;
+    if (user == null) return;
+
+    final updated = user.copyWith(
+      currencyCode: code,
+      updatedAt: _nextProfileTimestamp(user.updatedAt),
+    );
+    await _repository.upsertUserProfile(updated);
+    final persisted = await _repository.getUserProfile(user.uid) ?? updated;
+    if (_isDisposed) return;
+    _currentUser = persisted;
+    _safeNotify();
+    unawaited(_mirrorProfileToCloud(persisted));
+  }
+
+  Future<void> setLocaleCode(String? code) async {
+    final user = _currentUser;
+    if (user == null) return;
+
+    final normalized = UserProfile.normalizeLocaleCode(code);
+    final updated = user.copyWith(
+      localeCode: normalized,
+      clearLocaleCode: normalized == null,
       updatedAt: _nextProfileTimestamp(user.updatedAt),
     );
     await _repository.upsertUserProfile(updated);

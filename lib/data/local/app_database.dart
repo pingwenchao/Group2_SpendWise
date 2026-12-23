@@ -22,7 +22,7 @@ class AppDatabase {
   bool _isTestInstance = false;
 
   static const String databaseName = 'spendwise.db';
-  static const int databaseVersion = 2;
+  static const int databaseVersion = 3;
 
   static const String tableUsers = 'users';
   static const String tableCategories = 'categories';
@@ -72,6 +72,8 @@ class AppDatabase {
         planTier TEXT NOT NULL DEFAULT 'free',
         emailVerified INTEGER NOT NULL DEFAULT 0,
         syncReceiptThumbnails INTEGER NOT NULL DEFAULT 0,
+        currencyCode TEXT NOT NULL DEFAULT 'MYR',
+        localeCode TEXT,
         updatedAt INTEGER NOT NULL
       )
     ''');
@@ -101,6 +103,8 @@ class AppDatabase {
         note TEXT NOT NULL DEFAULT '',
         receiptFile TEXT,
         receiptThumbBase64 TEXT,
+        originalAmount REAL,
+        originalCurrency TEXT,
         updatedAt INTEGER NOT NULL,
         isDeleted INTEGER NOT NULL DEFAULT 0,
         needsSync INTEGER NOT NULL DEFAULT 1
@@ -170,6 +174,28 @@ class AppDatabase {
         }
       }
       await _createDirtySyncIndexes(db);
+    }
+    if (oldVersion < 3) {
+      if (!await _tableHasColumn(db, tableUsers, 'currencyCode')) {
+        await db.execute(
+          "ALTER TABLE $tableUsers ADD COLUMN currencyCode TEXT NOT NULL DEFAULT 'MYR'",
+        );
+      }
+      if (!await _tableHasColumn(db, tableUsers, 'localeCode')) {
+        await db.execute(
+          'ALTER TABLE $tableUsers ADD COLUMN localeCode TEXT',
+        );
+      }
+      if (!await _tableHasColumn(db, tableTransactions, 'originalAmount')) {
+        await db.execute(
+          'ALTER TABLE $tableTransactions ADD COLUMN originalAmount REAL',
+        );
+      }
+      if (!await _tableHasColumn(db, tableTransactions, 'originalCurrency')) {
+        await db.execute(
+          'ALTER TABLE $tableTransactions ADD COLUMN originalCurrency TEXT',
+        );
+      }
     }
   }
 

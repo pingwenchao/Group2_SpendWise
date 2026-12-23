@@ -13,9 +13,12 @@ import 'package:spendwise/models/savings_goal.dart';
 import 'package:spendwise/models/transaction_item.dart';
 import 'package:spendwise/models/user_profile.dart';
 import 'package:spendwise/services/budget_alert_service.dart';
+import 'package:spendwise/services/exchange_rate_service.dart';
 import 'package:spendwise/theme/spendwise_theme.dart';
+import 'package:spendwise/utils/formatters.dart';
 import 'package:spendwise/viewmodels/auth_viewmodel.dart';
 import 'package:spendwise/viewmodels/finance_viewmodel.dart';
+import 'package:spendwise/viewmodels/settings_viewmodel.dart';
 import 'package:spendwise/viewmodels/sync_viewmodel.dart';
 import 'package:spendwise/viewmodels/theme_viewmodel.dart';
 
@@ -30,6 +33,7 @@ SpendWiseApp _buildTestApp({
   FakeSpendWiseRepository? repo,
   FakeCloudSyncBackend? cloud,
   ThemeViewModel? themeVm,
+  SettingsViewModel? settingsVm,
 }) {
   return SpendWiseApp(
     firebaseReady: false,
@@ -38,6 +42,7 @@ SpendWiseApp _buildTestApp({
     syncBackend: cloud ?? FakeCloudSyncBackend(),
     prefsService: PrefsService(),
     themeViewModel: themeVm ?? ThemeViewModel(),
+    settingsViewModel: settingsVm,
   );
 }
 
@@ -695,6 +700,95 @@ void main() {
     }
 
     expect(find.text('Continue in Local Preview'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Phase 1: All 5 tabs render in Chinese (zh) + CNY at 360x780 @ 1.3x scale without overflow',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    addTearDown(() => SpendWiseFormatters.activeCurrencyCode = 'MYR');
+
+    final settingsVm = SettingsViewModel(
+      prefsService: PrefsService(),
+      exchangeRateService: ExchangeRateService(
+        remoteFetcher: () async => {'MYR': 1.0, 'CNY': 1.6},
+      ),
+    );
+    await settingsVm.setLocaleCode('zh');
+    await settingsVm.setCurrencyCode('CNY');
+
+    await tester.pumpWidget(_buildTestApp(settingsVm: settingsVm));
+    await tester.pumpAndSettle();
+
+    final localBtn = find.text('以本地预览模式继续');
+    await tester.ensureVisible(localBtn);
+    await tester.tap(localBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('本月结余'), findsOneWidget);
+    for (final label in ['首页', '账单', '记账', '预算', '我的']) {
+      await tester.tap(find.text(label).last);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'ZH overflow on tab $label');
+    }
+  });
+
+  testWidgets(
+      'Phase 1: Quick Add converts foreign currency (100 CNY -> MYR) and stores original metadata',
+      (tester) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(() => SpendWiseFormatters.activeCurrencyCode = 'MYR');
+
+    final repo = FakeSpendWiseRepository();
+    final fx = ExchangeRateService(
+      remoteFetcher: () async => {'MYR': 1.0, 'CNY': 1.60},
+    );
+    await fx.refreshRates();
+    final settingsVm = SettingsViewModel(
+      prefsService: PrefsService(),
+      exchangeRateService: fx,
+    );
+    await settingsVm.setLocaleCode('en');
+    await settingsVm.setCurrencyCode('MYR');
+
+    await tester.pumpWidget(_buildTestApp(repo: repo, settingsVm: settingsVm));
+    await tester.pumpAndSettle();
+    await _signInLocalPreview(tester);
+
+    // Go to Quick Add tab.
+    await tester.tap(find.text('Add').last);
+    await tester.pumpAndSettle();
+
+    // Switch entry currency to CNY.
+    await tester.tap(find.text('RM').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('CNY · Chinese Yuan'));
+    await tester.pumpAndSettle();
+
+    // Tap +¥100 quick chip and save.
+    await tester.tap(find.text('+¥100'));
+    await tester.pumpAndSettle();
+    expect(find.text('Converted: RM 62.50'), findsOneWidget);
+
+    final saveBtn = find.text('Save Expense');
+    await tester.ensureVisible(saveBtn);
+    await tester.tap(saveBtn);
+    await tester.pumpAndSettle();
+
+    final txs = await repo.getTransactions(AuthViewModel.localDemoUid);
+    expect(txs.length, 1);
+    expect(txs.single.amount, 62.50);
+    expect(txs.single.originalAmount, 100.0);
+    expect(txs.single.originalCurrency, 'CNY');
     expect(tester.takeException(), isNull);
   });
 }

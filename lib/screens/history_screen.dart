@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n_extensions.dart';
 import '../models/category_item.dart';
+import '../models/currency_config.dart';
 import '../models/transaction_item.dart';
 import '../theme/spendwise_theme.dart';
 import '../utils/formatters.dart';
@@ -54,6 +56,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     FinanceViewModel vm,
     TransactionItem tx,
   ) async {
+    final l10n = context.l10n;
     try {
       await vm.deleteTransaction(tx.id);
       HapticFeedback.lightImpact();
@@ -64,17 +67,19 @@ class _HistoryScreenState extends State<HistoryScreen> {
         ..showSnackBar(
           SnackBar(
             content: Text(
-              'Deleted ${SpendWiseFormatters.formatSignedMyr(tx.amount, tx.type)}',
+              l10n.dashDeletedTx(
+                SpendWiseFormatters.formatSignedMyr(tx.amount, tx.type),
+              ),
             ),
             action: SnackBarAction(
-              label: 'Undo',
+              label: l10n.commonUndo,
               onPressed: () {
                 vm.restoreTransaction(tx).catchError((Object e) {
                   if (!context.mounted) return;
                   ScaffoldMessenger.of(context)
                     ..hideCurrentSnackBar()
                     ..showSnackBar(
-                      SnackBar(content: Text('Could not undo delete: $e')),
+                      SnackBar(content: Text(l10n.dashUndoFailed('$e'))),
                     );
                 });
               },
@@ -85,7 +90,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('Could not delete record: $e')));
+        ..showSnackBar(SnackBar(content: Text(l10n.dashDeleteFailed('$e'))));
     }
   }
 
@@ -109,6 +114,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       context: context,
       showDragHandle: true,
       builder: (sheetContext) {
+        final l10n = sheetContext.l10n;
         final scheme = Theme.of(sheetContext).colorScheme;
         return SafeArea(
           top: false,
@@ -119,7 +125,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 10, left: 4),
                 child: Text(
-                  'Filter by Category',
+                  l10n.historyFilterByCategory,
                   style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
@@ -137,9 +143,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     size: 20,
                   ),
                 ),
-                title: const Text(
-                  'All Categories',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+                title: Text(
+                  l10n.historyAllCategories,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 trailing: vm.filterCategoryId == null
                     ? Icon(Icons.check_rounded, color: scheme.primary)
@@ -156,7 +162,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     child: Icon(cat.icon, color: cat.color, size: 20),
                   ),
                   title: Text(
-                    cat.name,
+                    cat.localizedName(l10n),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.w600),
@@ -199,6 +205,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final localeCode = Localizations.localeOf(context).languageCode;
     final vm = context.watch<FinanceViewModel>();
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -220,7 +228,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('History'),
+        title: Text(l10n.historyTitle),
         actions: [
           if (vm.hasActiveHistoryFilters)
             TextButton(
@@ -228,7 +236,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 _searchController.clear();
                 vm.clearHistoryFilters();
               },
-              child: const Text('Reset'),
+              child: Text(l10n.commonReset),
             ),
         ],
       ),
@@ -272,7 +280,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           ),
                           TextButton(
                             onPressed: vm.refreshAll,
-                            child: const Text('Retry'),
+                            child: Text(l10n.commonRetry),
                           ),
                         ],
                       ),
@@ -286,11 +294,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     onChanged: vm.setSearchQuery,
                     textInputAction: TextInputAction.search,
                     decoration: InputDecoration(
-                      hintText: 'Search notes, categories, or amounts...',
+                      hintText: l10n.historySearchHint,
                       prefixIcon: const Icon(Icons.search_rounded),
                       suffixIcon: vm.searchQuery.isNotEmpty
                           ? IconButton(
-                              tooltip: 'Clear search',
+                              tooltip: l10n.historyClearSearch,
                               onPressed: () {
                                 _searchController.clear();
                                 vm.setSearchQuery('');
@@ -339,20 +347,20 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     children: [
                       ChoiceChip(
-                        label: const Text('All'),
+                        label: Text(l10n.commonAll),
                         selected: vm.filterType == null,
                         onSelected: (_) => vm.setFilterType(null),
                       ),
                       const SizedBox(width: 8),
                       ChoiceChip(
-                        label: const Text('Expenses'),
+                        label: Text(l10n.commonExpenses),
                         selected: vm.filterType == TransactionType.expense,
                         onSelected: (_) =>
                             vm.setFilterType(TransactionType.expense),
                       ),
                       const SizedBox(width: 8),
                       ChoiceChip(
-                        label: const Text('Income'),
+                        label: Text(l10n.commonIncome),
                         selected: vm.filterType == TransactionType.income,
                         onSelected: (_) =>
                             vm.setFilterType(TransactionType.income),
@@ -369,8 +377,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           vm.filterSelectedMonthOnly
                               ? SpendWiseFormatters.formatMonthLabel(
                                   vm.selectedMonth,
+                                  localeCode: localeCode,
                                 )
-                              : 'All Months',
+                              : l10n.historyAllMonths,
                         ),
                         selected: vm.filterSelectedMonthOnly,
                         onSelected: (val) =>
@@ -382,7 +391,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           Icons.receipt_long_rounded,
                           size: 16,
                         ),
-                        label: const Text('With Receipt'),
+                        label: Text(l10n.historyWithReceipt),
                         selected: vm.filterWithReceiptOnly,
                         onSelected: (val) => vm.setFilterWithReceiptOnly(val),
                       ),
@@ -395,7 +404,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                 color: selectedCategory.color,
                               )
                             : const Icon(Icons.category_rounded, size: 16),
-                        label: Text(selectedCategory?.name ?? 'Category'),
+                        label: Text(
+                          selectedCategory?.localizedName(l10n) ??
+                              l10n.historyCategory,
+                        ),
                         selected: selectedCategory != null,
                         onPressed: () => _openCategoryFilterSheet(context, vm),
                         onDeleted: selectedCategory != null
@@ -423,7 +435,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       child: Row(
                         children: [
                           IconButton(
-                            tooltip: 'Previous month',
+                            tooltip: l10n.commonPreviousMonth,
                             onPressed: vm.previousMonth,
                             icon: const Icon(Icons.chevron_left_rounded),
                           ),
@@ -431,6 +443,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             child: Text(
                               SpendWiseFormatters.formatMonthLabel(
                                 vm.selectedMonth,
+                                localeCode: localeCode,
                               ),
                               textAlign: TextAlign.center,
                               maxLines: 1,
@@ -441,7 +454,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             ),
                           ),
                           IconButton(
-                            tooltip: 'Next month',
+                            tooltip: l10n.commonNextMonth,
                             onPressed: vm.nextMonth,
                             icon: const Icon(Icons.chevron_right_rounded),
                           ),
@@ -468,8 +481,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            '${filtered.length} '
-                            '${filtered.length == 1 ? 'entry' : 'entries'}',
+                            l10n.commonEntriesCount(filtered.length),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.labelLarge?.copyWith(
@@ -507,22 +519,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             child: vm.transactions.isEmpty
                                 ? EmptyStateCard(
                                     icon: Icons.receipt_long_rounded,
-                                    title: 'No transactions yet',
-                                    subtitle:
-                                        'Start logging your daily campus meals, '
-                                        'transport, or allowance to build your history.',
+                                    title: l10n.historyEmptyTitle,
+                                    subtitle: l10n.historyEmptySubtitle,
                                     actionLabel: widget.onOpenAdd != null
-                                        ? 'Record Transaction'
+                                        ? l10n.historyRecordTx
                                         : null,
                                     onAction: widget.onOpenAdd,
                                   )
                                 : EmptyStateCard(
                                     icon: Icons.filter_alt_off_rounded,
-                                    title: 'No matching entries',
-                                    subtitle:
-                                        'Try clearing search text or switching '
-                                        'to All Months to see more records.',
-                                    actionLabel: 'Clear Filters',
+                                    title: l10n.historyNoMatchTitle,
+                                    subtitle: l10n.historyNoMatchSubtitle,
+                                    actionLabel: l10n.historyClearFilters,
                                     onAction: () {
                                       _searchController.clear();
                                       vm.clearHistoryFilters();
@@ -557,6 +565,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                             SpendWiseFormatters
                                                 .formatDayGroupHeader(
                                               group.day,
+                                              localeCode: localeCode,
                                             ),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
@@ -672,11 +681,12 @@ class _HistoryTransactionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final catColor = category?.color ?? const Color(CategoryColorPalette.slate);
     final catIcon = category?.icon ?? Icons.category_rounded;
-    final catName = category?.name ?? 'Other';
+    final catName = category?.localizedName(l10n) ?? l10n.commonOther;
     final isIncome = tx.type == TransactionType.income;
     final title = tx.note.trim().isNotEmpty ? tx.note.trim() : catName;
 
@@ -694,7 +704,7 @@ class _HistoryTransactionTile extends StatelessWidget {
             Icon(Icons.delete_outline_rounded, color: scheme.onError),
             const SizedBox(width: 6),
             Text(
-              'Delete',
+              l10n.commonDelete,
               style: TextStyle(
                 color: scheme.onError,
                 fontWeight: FontWeight.w700,
@@ -762,7 +772,9 @@ class _HistoryTransactionTile extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        tx.hasReceipt ? '$catName · Receipt' : catName,
+                        tx.hasReceipt
+                            ? '$catName · ${l10n.historyReceiptTag}'
+                            : catName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -773,16 +785,31 @@ class _HistoryTransactionTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 10),
-                Text(
-                  SpendWiseFormatters.formatSignedMyr(tx.amount, tx.type),
-                  style: SpendWiseTheme.tabular(
-                    theme.textTheme.titleSmall!.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: isIncome
-                          ? SpendWiseStatus.onTrack.color(context)
-                          : scheme.onSurface,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      SpendWiseFormatters.formatSignedMyr(tx.amount, tx.type),
+                      style: SpendWiseTheme.tabular(
+                        theme.textTheme.titleSmall!.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: isIncome
+                              ? SpendWiseStatus.onTrack.color(context)
+                              : scheme.onSurface,
+                        ),
+                      ),
                     ),
-                  ),
+                    if (tx.hasOriginalCurrency)
+                      Text(
+                        '${SpendWiseFormatters.formatMoney(tx.originalAmount!, currencyCode: tx.originalCurrency)} '
+                        '${CurrencyCatalog.normalizeCode(tx.originalCurrency)}',
+                        style: SpendWiseTheme.tabular(
+                          theme.textTheme.labelSmall!.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),

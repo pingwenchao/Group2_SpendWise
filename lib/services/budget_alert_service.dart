@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/generated/app_localizations.dart';
+import '../l10n/l10n_extensions.dart';
 import '../models/budget_item.dart';
 import '../models/category_item.dart';
 import '../models/transaction_item.dart';
 import '../theme/spendwise_theme.dart';
+import '../utils/formatters.dart';
 
 class BudgetEvaluation {
   const BudgetEvaluation({
@@ -109,32 +112,49 @@ abstract final class BudgetAlertService {
     if (alerts.isEmpty) return;
     await showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: const Text('Budget alert'),
-        content: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final e in alerts)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(e.status.icon, color: e.status.color(context)),
-                title: Text(e.label),
-                subtitle: Text(
-                  '${e.status.label} · ${e.percentage}% used\n'
-                  'RM ${e.spent.toStringAsFixed(2)} of '
-                  'RM ${e.budget.limitAmount.toStringAsFixed(2)}',
+      builder: (dialogContext) {
+        final l10n = Localizations.of<AppLocalizations>(
+          dialogContext,
+          AppLocalizations,
+        );
+        return AlertDialog(
+          scrollable: true,
+          title: Text(l10n?.alertDialogTitle ?? 'Budget alert'),
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final e in alerts)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(e.status.icon, color: e.status.color(dialogContext)),
+                  title: Text(
+                    e.budget.isOverall && l10n != null
+                        ? l10n.budgetsOverallTitle
+                        : e.label,
+                  ),
+                  subtitle: Text(
+                    l10n != null
+                        ? l10n.alertDialogLine(
+                            e.status.localizedLabel(l10n),
+                            e.percentage,
+                            SpendWiseFormatters.formatMoney(e.spent),
+                            SpendWiseFormatters.formatMoney(e.budget.limitAmount),
+                          )
+                        : '${e.status.label} · ${e.percentage}% used\n'
+                            '${SpendWiseFormatters.formatMoney(e.spent)} of '
+                            '${SpendWiseFormatters.formatMoney(e.budget.limitAmount)}',
+                  ),
                 ),
-              ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Got it'),
+            ],
           ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(l10n?.commonGotIt ?? 'Got it'),
+            ),
+          ],
+        );
+      },
     );
   }
 }

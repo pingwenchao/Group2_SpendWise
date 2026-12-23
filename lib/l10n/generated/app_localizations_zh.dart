@@ -1,0 +1,1225 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Chinese (`zh`).
+class AppLocalizationsZh extends AppLocalizations {
+  AppLocalizationsZh([String locale = 'zh']) : super(locale);
+
+  @override
+  String get appName => 'SpendWise';
+
+  @override
+  String get appTagline => '专为学生打造的智能记账助手';
+
+  @override
+  String get appFooterVersion => 'SpendWise v1.1.0 · 离线优先个人财务';
+
+  @override
+  String get navHome => '首页';
+
+  @override
+  String get navHistory => '账单';
+
+  @override
+  String get navAdd => '记账';
+
+  @override
+  String get navBudgets => '预算';
+
+  @override
+  String get navProfile => '我的';
+
+  @override
+  String get commonCancel => '取消';
+
+  @override
+  String get commonSave => '保存';
+
+  @override
+  String get commonCreate => '创建';
+
+  @override
+  String get commonEdit => '编辑';
+
+  @override
+  String get commonDelete => '删除';
+
+  @override
+  String get commonRemove => '移除';
+
+  @override
+  String get commonClose => '关闭';
+
+  @override
+  String get commonRetry => '重试';
+
+  @override
+  String get commonReset => '重置';
+
+  @override
+  String get commonUndo => '撤销';
+
+  @override
+  String get commonGotIt => '知道了';
+
+  @override
+  String get commonView => '查看';
+
+  @override
+  String get commonSettings => '设置';
+
+  @override
+  String get commonClear => '清空';
+
+  @override
+  String get commonManage => '管理';
+
+  @override
+  String get commonSeeAll => '查看全部';
+
+  @override
+  String get commonAddPlus => '+ 添加';
+
+  @override
+  String get commonNone => '暂无';
+
+  @override
+  String get commonYes => '是';
+
+  @override
+  String get commonNo => '否';
+
+  @override
+  String get commonLoading => '请稍候';
+
+  @override
+  String get commonSaving => '保存中...';
+
+  @override
+  String get commonInProgress => '处理中';
+
+  @override
+  String get commonLightMode => '切换到浅色模式';
+
+  @override
+  String get commonDarkMode => '切换到深色模式';
+
+  @override
+  String get commonPreviousMonth => '上个月';
+
+  @override
+  String get commonNextMonth => '下个月';
+
+  @override
+  String get commonGenericError => '操作失败，请稍后重试。';
+
+  @override
+  String get commonProBadge => 'PRO';
+
+  @override
+  String get commonFreeBadge => '免费版';
+
+  @override
+  String get commonDemo => '演示';
+
+  @override
+  String get commonOnline => '在线';
+
+  @override
+  String get commonOffline => '离线';
+
+  @override
+  String get commonExpense => '支出';
+
+  @override
+  String get commonExpenses => '支出';
+
+  @override
+  String get commonIncome => '收入';
+
+  @override
+  String get commonAll => '全部';
+
+  @override
+  String get commonToday => '今天';
+
+  @override
+  String get commonYesterday => '昨天';
+
+  @override
+  String get commonOther => '其他';
+
+  @override
+  String commonEntriesCount(int count) {
+    return '$count 笔记录';
+  }
+
+  @override
+  String commonTransactionsCount(int count) {
+    return '$count 笔账单';
+  }
+
+  @override
+  String get statusOnTrack => '正常';
+
+  @override
+  String get statusNearLimit => '接近上限';
+
+  @override
+  String get statusOverBudget => '已超预算';
+
+  @override
+  String get catFood => '餐饮';
+
+  @override
+  String get catTransport => '交通';
+
+  @override
+  String get catStudy => '学习';
+
+  @override
+  String get catBills => '账单';
+
+  @override
+  String get catShopping => '购物';
+
+  @override
+  String get catAllowance => '零用钱';
+
+  @override
+  String get catOther => '其他';
+
+  @override
+  String get authCloudReady => '云端账户已就绪';
+
+  @override
+  String get authLocalPreviewBadge => '本地离线预览';
+
+  @override
+  String get authSignIn => '登录';
+
+  @override
+  String get authRegister => '注册';
+
+  @override
+  String get authCreateAccount => '创建账户';
+
+  @override
+  String get authFullName => '姓名';
+
+  @override
+  String get authEmail => '邮箱';
+
+  @override
+  String get authEmailHint => 'name@student.upm.edu.my';
+
+  @override
+  String get authPassword => '密码';
+
+  @override
+  String get authPasswordHelper => '至少 6 位字符';
+
+  @override
+  String get authShowPassword => '显示密码';
+
+  @override
+  String get authHidePassword => '隐藏密码';
+
+  @override
+  String get authForgotPassword => '忘记密码？';
+
+  @override
+  String get authContinueLocalPreview => '以本地预览模式继续';
+
+  @override
+  String get authPrivacyNote => '仅保存你的姓名、邮箱及手动录入的账单，无需绑定银行卡。';
+
+  @override
+  String get authDismissError => '关闭提示';
+
+  @override
+  String get authResetPasswordTitle => '重置密码';
+
+  @override
+  String get authResetPasswordCloudMsg => '输入你的账户邮箱，我们将发送密码重置链接。';
+
+  @override
+  String get authResetPasswordLocalMsg => '当前为本地预览模式，不会发送真实邮件。';
+
+  @override
+  String get authAccountEmailLabel => '账户邮箱';
+
+  @override
+  String get authSendLink => '发送链接';
+
+  @override
+  String authResetSentCloud(String email) {
+    return '如果 $email 已注册，重置链接已发送，请留意垃圾邮件文件夹。';
+  }
+
+  @override
+  String get authResetSentLocal => '本地预览模式：未发送真实邮件。';
+
+  @override
+  String get authErrNameEmpty => '请输入姓名。';
+
+  @override
+  String get authErrNameShort => '姓名至少需要 2 个字符。';
+
+  @override
+  String get authErrEmailEmpty => '请输入邮箱。';
+
+  @override
+  String get authErrEmailInvalid => '请输入有效的邮箱地址。';
+
+  @override
+  String get authErrPasswordEmpty => '请输入密码。';
+
+  @override
+  String get authErrPasswordCreate => '请设置密码。';
+
+  @override
+  String get authErrPasswordShort => '密码至少需要 6 位字符。';
+
+  @override
+  String get heroNetBalance => '本月结余';
+
+  @override
+  String get heroMonthlyBudgetUsed => '本月预算已用';
+
+  @override
+  String get heroReadSummary => '语音播报月度总结';
+
+  @override
+  String get heroStopReading => '停止播报';
+
+  @override
+  String get heroExceedsIncome => '支出已超过收入';
+
+  @override
+  String heroVoiceUnavailable(String script) {
+    return '语音不可用（请检查媒体音量或系统 TTS 设置）— $script';
+  }
+
+  @override
+  String get dashQuickExpense => '记一笔';
+
+  @override
+  String get dashQuickReceipt => '拍小票';
+
+  @override
+  String get dashQuickBudget => '设预算';
+
+  @override
+  String get dashQuickExport => '导出';
+
+  @override
+  String get dashBudgetExceeded => '已超过预算上限';
+
+  @override
+  String get dashBudgetApproaching => '接近预算上限';
+
+  @override
+  String dashFreeAlertReached(int count) {
+    return '有 $count 项预算达到提醒阈值 — 升级 Pro 开启 80%/100% 即时提醒。';
+  }
+
+  @override
+  String get dashFreeAlertPromo => '升级 SpendWise Pro 解锁 80%/100% 预算提醒与云端同步。';
+
+  @override
+  String get dashDailyAvg => '日均支出';
+
+  @override
+  String get dashSavingsRate => '结余率';
+
+  @override
+  String get dashTopCategory => '最大支出';
+
+  @override
+  String get dashAnalyticsTitle => '收支分析';
+
+  @override
+  String get dashTabCategories => '分类';
+
+  @override
+  String get dashTabSixMonth => '近6月';
+
+  @override
+  String dashNoDataInMonth(String type, String month) {
+    return '$month暂无$type数据';
+  }
+
+  @override
+  String dashAddDataHint(String type) {
+    return '添加一笔$type记录即可查看分类占比。';
+  }
+
+  @override
+  String get dashAddRecord => '去记账';
+
+  @override
+  String dashTotalType(String type) {
+    return '$type合计';
+  }
+
+  @override
+  String get dashBarHint => '记账后点击任意柱状图即可查看当月合计。';
+
+  @override
+  String get dashRecentTransactions => '近期账单';
+
+  @override
+  String dashNoRecordsInMonth(String month) {
+    return '$month暂无记录';
+  }
+
+  @override
+  String get dashNoRecordsSubtitle => '记录你的第一笔消费或生活费，图表与月度分析将自动生成。';
+
+  @override
+  String get dashAddFirstTx => '记下第一笔';
+
+  @override
+  String get dashTrySampleData => '载入演示账单数据';
+
+  @override
+  String get dashSampleLoaded => '已载入马来西亚学生演示账单。';
+
+  @override
+  String dashDeletedTx(String amount) {
+    return '已删除 $amount';
+  }
+
+  @override
+  String dashUndoFailed(String error) {
+    return '撤销删除失败：$error';
+  }
+
+  @override
+  String dashDeleteFailed(String error) {
+    return '删除失败：$error';
+  }
+
+  @override
+  String get historyTitle => '账单明细';
+
+  @override
+  String get historySearchHint => '搜索备注、分类或金额...';
+
+  @override
+  String get historyClearSearch => '清空搜索';
+
+  @override
+  String get historyAllMonths => '全部月份';
+
+  @override
+  String get historyWithReceipt => '含小票';
+
+  @override
+  String get historyCategory => '分类';
+
+  @override
+  String get historyFilterByCategory => '按分类筛选';
+
+  @override
+  String get historyAllCategories => '全部分类';
+
+  @override
+  String get historyEmptyTitle => '还没有任何账单';
+
+  @override
+  String get historyEmptySubtitle => '开始记录每日餐饮、交通或生活费，轻松掌握消费脉络。';
+
+  @override
+  String get historyRecordTx => '去记账';
+
+  @override
+  String get historyNoMatchTitle => '没有符合条件的记录';
+
+  @override
+  String get historyNoMatchSubtitle => '可尝试清空搜索词或切换为“全部月份”查看更多记录。';
+
+  @override
+  String get historyClearFilters => '清空筛选';
+
+  @override
+  String get historyReceiptTag => '小票';
+
+  @override
+  String get addTitle => '快速记账';
+
+  @override
+  String get addEditTitle => '编辑账单';
+
+  @override
+  String get addIncomeAmount => '收入金额';
+
+  @override
+  String get addExpenseAmount => '支出金额';
+
+  @override
+  String get addAmountHintEmpty => '请输入金额。';
+
+  @override
+  String get addAmountHintPositive => '金额必须大于 0。';
+
+  @override
+  String get addAmountHintMax => '金额过大，请检查输入。';
+
+  @override
+  String get addCategoryLabel => '分类';
+
+  @override
+  String get addLoadingCategories => '正在加载分类...';
+
+  @override
+  String get addDateLabel => '日期';
+
+  @override
+  String get addNoteLabel => '备注（选填）';
+
+  @override
+  String get addNoteHint => '例如：椰浆饭、地铁充值、打印讲义';
+
+  @override
+  String get addReceiptTitle => '小票照片（选填）';
+
+  @override
+  String get addReceiptHint => '附加压缩后的小票照片方便核对或社团报销，仅私密保存于本机。';
+
+  @override
+  String get addReceiptCamera => '拍照';
+
+  @override
+  String get addReceiptGallery => '相册';
+
+  @override
+  String get addReceiptAttached => '已附加小票';
+
+  @override
+  String addReceiptAttachedWithSize(String size) {
+    return '已附加小票（$size）';
+  }
+
+  @override
+  String addReceiptStoredPrivately(String size) {
+    return '$size · 私密保存于本机';
+  }
+
+  @override
+  String get addReceiptTapPreview => '点击预览查看大图';
+
+  @override
+  String get addReceiptPreviewTooltip => '预览小票';
+
+  @override
+  String get addReceiptRemoveTooltip => '移除小票';
+
+  @override
+  String get addSaveExpense => '保存支出';
+
+  @override
+  String get addSaveIncome => '保存收入';
+
+  @override
+  String get addUpdateTx => '更新账单';
+
+  @override
+  String addSavedMsg(String type, String amount) {
+    return '已保存$type $amount。';
+  }
+
+  @override
+  String get addSelectCurrency => '选择货币';
+
+  @override
+  String get addBaseCurrencyBadge => '主货币';
+
+  @override
+  String addFxRateInfo(String from, String rate, String to) {
+    return '1 $from ≈ $rate $to';
+  }
+
+  @override
+  String addFxConverted(String amount) {
+    return '折合：$amount';
+  }
+
+  @override
+  String get addFxEditRate => '改汇率';
+
+  @override
+  String get addFxRefresh => '刷新';
+
+  @override
+  String get addFxRatesUpdated => '汇率已更新。';
+
+  @override
+  String get addFxRatesFallback => '当前离线 — 使用内置参考汇率。';
+
+  @override
+  String get addFxCustomRateTitle => '自定义汇率';
+
+  @override
+  String addFxCustomRateLabel(String from, String to) {
+    return '1 $from 兑换（$to）';
+  }
+
+  @override
+  String get addFxCustomRateHint => '留空则使用默认汇率。';
+
+  @override
+  String get addFxRateInvalid => '请输入大于 0 的有效汇率。';
+
+  @override
+  String get addFxResetRate => '自动汇率';
+
+  @override
+  String get addFxLiveLabel => '实时汇率';
+
+  @override
+  String get addFxReferenceLabel => '参考汇率';
+
+  @override
+  String get addFxManualLabel => '手动汇率';
+
+  @override
+  String get detailNoteEmpty => '无备注';
+
+  @override
+  String get detailOriginalAmount => '原币金额';
+
+  @override
+  String get detailReceiptAttached => '已附加小票';
+
+  @override
+  String get detailCloudThumb => '云端压缩缩略图';
+
+  @override
+  String get budgetsTitle => '预算与目标';
+
+  @override
+  String get budgetsCategoriesBtn => '分类';
+
+  @override
+  String get budgetsOverallTitle => '月度总预算';
+
+  @override
+  String budgetsSpentSoFar(String amount) {
+    return '当前已花费：$amount';
+  }
+
+  @override
+  String get budgetsSetOverallBtn => '设置月度总预算';
+
+  @override
+  String get budgetsSpent => '已花费';
+
+  @override
+  String get budgetsRemaining => '剩余';
+
+  @override
+  String get budgetsOverBy => '超出';
+
+  @override
+  String budgetsLimitLabel(String amount) {
+    return '上限：$amount';
+  }
+
+  @override
+  String budgetsLeft(String amount) {
+    return '剩余 $amount';
+  }
+
+  @override
+  String budgetsOverByValue(String amount) {
+    return '超出 $amount';
+  }
+
+  @override
+  String get budgetsCategorySection => '分类预算';
+
+  @override
+  String get budgetsNoCatTitle => '暂未设置分类预算';
+
+  @override
+  String get budgetsNoCatSubtitle => '为餐饮、购物等分类设置上限，更轻松规划每月生活费。';
+
+  @override
+  String get budgetsAddCatBtn => '添加分类预算';
+
+  @override
+  String get budgetsSetDialogTitle => '设置月度预算';
+
+  @override
+  String get budgetsEditDialogTitle => '编辑预算';
+
+  @override
+  String budgetsMonthPrefix(String month) {
+    return '月份：$month';
+  }
+
+  @override
+  String get budgetsScopeLabel => '预算范围';
+
+  @override
+  String budgetsExistingLimit(String amount) {
+    return '当前上限：$amount — 保存后将直接覆盖更新。';
+  }
+
+  @override
+  String budgetsMonthlyLimitLabel(String code) {
+    return '月度上限（$code）';
+  }
+
+  @override
+  String get budgetsSaveBtn => '保存预算';
+
+  @override
+  String get budgetsSavedMsg => '预算已保存。';
+
+  @override
+  String get budgetsRemoveTitle => '移除预算？';
+
+  @override
+  String budgetsRemoveBody(String label) {
+    return '确定移除本月“$label”预算上限吗？';
+  }
+
+  @override
+  String budgetsRemovedMsg(String label) {
+    return '已移除 $label。';
+  }
+
+  @override
+  String get alertDialogTitle => '预算提醒';
+
+  @override
+  String alertDialogLine(
+    String status,
+    int percent,
+    String spent,
+    String limit,
+  ) {
+    return '$status · 已用 $percent%\n$spent / $limit';
+  }
+
+  @override
+  String get goalsSection => '储蓄目标（Pro）';
+
+  @override
+  String get goalsNewAction => '+ 新建目标';
+
+  @override
+  String get goalsNoGoalsTitle => '还没有储蓄目标';
+
+  @override
+  String get goalsNoGoalsSubtitle => '为学费、教材或新电脑制定储蓄计划，随时跟踪进度。';
+
+  @override
+  String get goalsCreateBtn => '创建储蓄目标';
+
+  @override
+  String get goalsUnlockTitle => '解锁储蓄目标';
+
+  @override
+  String get goalsUnlockSubtitle => 'SpendWise Pro 专属权益（RM 5.90/月）';
+
+  @override
+  String get goalsUnlockBody => '跟踪学费、教材或旅行目标，同时享受 80%/100% 即时预算提醒与云端备份。';
+
+  @override
+  String get goalsExplorePro => '了解 SpendWise Pro';
+
+  @override
+  String get goalsNewTitle => '新建储蓄目标';
+
+  @override
+  String get goalsEditTitle => '编辑储蓄目标';
+
+  @override
+  String get goalsTitleLabel => '目标名称';
+
+  @override
+  String get goalsTitleHint => '例如：下学期学费、新笔记本';
+
+  @override
+  String get goalsTitleEmpty => '请输入目标名称。';
+
+  @override
+  String goalsTargetLabel(String code) {
+    return '目标金额（$code）';
+  }
+
+  @override
+  String goalsCurrentSavedLabel(String code) {
+    return '当前已存（$code）';
+  }
+
+  @override
+  String goalsDeadlineLabel(String date) {
+    return '截止日期：$date';
+  }
+
+  @override
+  String get goalsSaveBtn => '保存目标';
+
+  @override
+  String goalsSavedMsg(String title) {
+    return '储蓄目标“$title”已保存。';
+  }
+
+  @override
+  String goalsTopUpTitle(String title) {
+    return '存入“$title”';
+  }
+
+  @override
+  String goalsAddAmountLabel(String code) {
+    return '存入金额（$code）';
+  }
+
+  @override
+  String get goalsAddSavingsBtn => '确认存入';
+
+  @override
+  String goalsToppedUpMsg(String amount, String title) {
+    return '已向“$title”存入 $amount。';
+  }
+
+  @override
+  String get goalsDeleteTitle => '删除储蓄目标？';
+
+  @override
+  String goalsDeleteBody(String title) {
+    return '确定永久删除储蓄目标“$title”吗？';
+  }
+
+  @override
+  String get goalsReached => '已达成';
+
+  @override
+  String goalsDueDate(String date) {
+    return '截止 $date';
+  }
+
+  @override
+  String get goalsSavedField => '已存';
+
+  @override
+  String get goalsTargetField => '目标';
+
+  @override
+  String get goalsRemainingField => '还差';
+
+  @override
+  String get goalsTopUpBtn => '存一笔';
+
+  @override
+  String get catsTitle => '分类管理';
+
+  @override
+  String get catsNewBtn => '新建分类';
+
+  @override
+  String get catsEditBtn => '编辑分类';
+
+  @override
+  String catsDefaultHeader(int count) {
+    return '默认分类（$count 个，受保护）';
+  }
+
+  @override
+  String get catsDefaultDesc => '内置分类（含“其他”）受保护，以确保多端同步稳定及删除自定义分类时安全归档。';
+
+  @override
+  String get catsDefaultBadge => '默认';
+
+  @override
+  String catsCustomHeader(int count) {
+    return '自定义分类（$count 个）';
+  }
+
+  @override
+  String get catsEmptyTitle => '还没有自定义分类';
+
+  @override
+  String get catsEmptySubtitle => '可以创建咖啡、打印、社团费等专属分类，并自定义图标与颜色。';
+
+  @override
+  String get catsCreateBtn => '创建分类';
+
+  @override
+  String get catsNameLabel => '分类名称';
+
+  @override
+  String get catsNameHint => '例如：咖啡、打印、社团费';
+
+  @override
+  String get catsPreviewDefault => '分类预览';
+
+  @override
+  String get catsNameEmpty => '请输入分类名称。';
+
+  @override
+  String get catsNameDuplicate => '已存在同名分类。';
+
+  @override
+  String get catsChooseIcon => '选择图标（16）';
+
+  @override
+  String get catsChooseColor => '选择颜色（12）';
+
+  @override
+  String catsCreatedMsg(String name) {
+    return '已创建分类“$name”。';
+  }
+
+  @override
+  String catsUpdatedMsg(String name) {
+    return '已更新分类“$name”。';
+  }
+
+  @override
+  String catsDeleteTitle(String name) {
+    return '删除“$name”？';
+  }
+
+  @override
+  String get catsDeleteBody => '关联账单将自动归入“其他”，相关分类预算将被移除。';
+
+  @override
+  String catsDeleteCountNote(int count) {
+    return '当前有 $count 笔账单正在使用该分类。';
+  }
+
+  @override
+  String catsDeletedMsg(String name) {
+    return '已删除“$name”，关联账单已移至“其他”。';
+  }
+
+  @override
+  String get profileTitle => '我的与同步';
+
+  @override
+  String get profileGuest => '访客';
+
+  @override
+  String get profileNotSignedIn => '未登录';
+
+  @override
+  String get profileEditName => '修改昵称';
+
+  @override
+  String get profileDisplayNameLabel => '昵称';
+
+  @override
+  String get profileEmailVerified => '邮箱已验证';
+
+  @override
+  String get profileEmailUnverifiedCloud => '邮箱尚未验证。请求发送链接后请查收邮件，然后点击刷新。';
+
+  @override
+  String get profileEmailUnverifiedLocal => '邮箱未验证。本地预览模式无法发送真实邮件。';
+
+  @override
+  String get profileRefresh => '刷新';
+
+  @override
+  String get profileVerifyEmail => '验证邮箱';
+
+  @override
+  String get profileCopyUid => '复制 UID';
+
+  @override
+  String get profileUidCopied => 'UID 已复制。';
+
+  @override
+  String get profileProTitle => 'SpendWise Pro';
+
+  @override
+  String get profileProActive => '已激活，点击查看权益详情。';
+
+  @override
+  String get profileProPromo => '云端备份、预算提醒、报表导出与储蓄目标，低至 RM 5.90/月。';
+
+  @override
+  String get profileSyncSection => '云端备份与同步';
+
+  @override
+  String get profileBackendLabel => '云端后端';
+
+  @override
+  String get profileBackendFirestore => 'Cloud Firestore';
+
+  @override
+  String get profileBackendLocalDemo => '本地演示同步';
+
+  @override
+  String get profileLastSynced => '上次同步';
+
+  @override
+  String get profileSyncThumbsTitle => '同步压缩小票缩略图（<150 KB）';
+
+  @override
+  String get profileSyncThumbsSubtitle => '默认关闭。仅上传小尺寸预览图，高清原图永不离开本机。';
+
+  @override
+  String get profileSyncHintPro => '云端备份为 Pro 权益，你的数据安全保存在本机。';
+
+  @override
+  String get profileSyncHintOffline => '当前处于离线状态，更改已保存至本地，联网后可同步。';
+
+  @override
+  String get profileSyncNow => '立即同步';
+
+  @override
+  String get profileSyncing => '同步中...';
+
+  @override
+  String get profileExportSection => '月度报表导出';
+
+  @override
+  String profileEntriesToExport(String entries) {
+    return '共 $entries待导出';
+  }
+
+  @override
+  String get profileExportProOnly => 'PDF 与 CSV 导出为 Pro 权益。';
+
+  @override
+  String get profileExportPdf => '导出 PDF';
+
+  @override
+  String get profileExportCsv => '导出 CSV';
+
+  @override
+  String profileExportMonthTitle(String month) {
+    return '导出 $month';
+  }
+
+  @override
+  String profileExportReady(String entries) {
+    return '共 $entries可导出为月度报表。';
+  }
+
+  @override
+  String get profileExportPdfBtn => '导出月度 PDF';
+
+  @override
+  String get profileExportCsvBtn => '导出月度 CSV';
+
+  @override
+  String get profileExportCsvTip => '提示：如果备注包含中文，建议导出 CSV 查看完整内容。';
+
+  @override
+  String get profileExportLockedBanner =>
+      '一键导出 PDF 与 CSV 月度报表包含在 SpendWise Pro（RM 5.90/月）。';
+
+  @override
+  String get profilePrefsSection => '偏好与工具';
+
+  @override
+  String get profileDarkMode => '深色模式';
+
+  @override
+  String get profileLanguage => '语言';
+
+  @override
+  String get profileLangSystem => '跟随系统';
+
+  @override
+  String get profileLangEn => 'English';
+
+  @override
+  String get profileLangZh => '简体中文';
+
+  @override
+  String get profileBaseCurrency => '主货币';
+
+  @override
+  String get profileCurrencyNote => '切换主货币仅修改显示符号与默认记账币种，不会自动改写历史账单金额。';
+
+  @override
+  String get profileFxRates => '实时汇率';
+
+  @override
+  String profileFxUpdatedAt(String time) {
+    return '更新于 $time';
+  }
+
+  @override
+  String get profileFxUsingFallback => '内置参考汇率';
+
+  @override
+  String get profileManageCategories => '分类管理';
+
+  @override
+  String get profileResetPassword => '重置密码';
+
+  @override
+  String get profileResetPasswordTitle => '重置密码？';
+
+  @override
+  String profileResetPasswordMsg(String email) {
+    return '向 $email 发送密码重置链接？如未收到请检查垃圾邮件。';
+  }
+
+  @override
+  String get profileDemoTools => '演示数据工具';
+
+  @override
+  String get profileLoadDemo => '载入演示';
+
+  @override
+  String get profileClearData => '清空数据';
+
+  @override
+  String get profileLoadDemoTitle => '载入演示数据？';
+
+  @override
+  String get profileLoadDemoMsg => '将向当前账户添加演示用学生账单、预算及储蓄目标。';
+
+  @override
+  String get profileClearTitle => '清空所有记录？';
+
+  @override
+  String get profileClearMsg => '这将删除当前账户内的全部账单、预算和目标，包括你手动添加的记录。';
+
+  @override
+  String get profileClearConfirm => '确认清空';
+
+  @override
+  String get profileSignOut => '退出登录';
+
+  @override
+  String get profileSignOutTitle => '退出登录？';
+
+  @override
+  String get profileSignOutMsg => '退出后需要重新登录才能查看你的账单记录。';
+
+  @override
+  String get profileNameUpdated => '昵称已更新。';
+
+  @override
+  String get profileVerifySentCloud => '验证邮件已发送。';
+
+  @override
+  String get profileVerifySentLocal => '本地预览：已模拟发送验证邮件。';
+
+  @override
+  String get profileVerifiedSynced => '邮箱已验证并同步到云端！';
+
+  @override
+  String profileVerifiedOffline(String error) {
+    return '邮箱已在本地验证，但云端同步失败（$error），联网后将自动重试。';
+  }
+
+  @override
+  String get profileStillUnverified => '尚未检测到验证，请打开收件箱或垃圾邮件中的链接后点击刷新。';
+
+  @override
+  String get profileAllCleared => '已清空该账户的全部记录。';
+
+  @override
+  String get profilePdfShared => '月度 PDF 报表已调起分享。';
+
+  @override
+  String get profileCsvShared => '月度 CSV 报表已调起分享。';
+
+  @override
+  String get proTitle => 'SpendWise Pro';
+
+  @override
+  String get proPlanLabel => 'Pro 方案';
+
+  @override
+  String get proFreeLabel => '免费方案';
+
+  @override
+  String get proHeroTitle => '掌控预算，先人一步';
+
+  @override
+  String get proHeroBody => '80%/100% 即时超支提醒、多端云端备份，并可导出社团报销报表。';
+
+  @override
+  String get proDemoNotice => '课程演示模式 — 应用内一键切换（无真实扣费）';
+
+  @override
+  String get proYearly => '年付 · 省 30%';
+
+  @override
+  String get proMonthly => '月付';
+
+  @override
+  String get proYearlySub => '折合 RM 4.16/月 · 每年立省 RM 20.90';
+
+  @override
+  String get proMonthlySub => '每月 RM 5.90 · 12 个月共 RM 70.80';
+
+  @override
+  String get proCompareTitle => '方案对比';
+
+  @override
+  String get proFeatCore => '五大核心功能与离线 SQLite 存储';
+
+  @override
+  String get proFeatCamera => '相机拍小票与自动压缩';
+
+  @override
+  String get proFeatCharts => '基础月度图表与收支汇总';
+
+  @override
+  String get proFeatSync => 'Firebase 云端备份与多设备同步';
+
+  @override
+  String get proFeatThumb => '可选云端压缩小票缩略图（<150 KB）';
+
+  @override
+  String get proFeatAlerts => '80% / 100% 预算超支即时提醒';
+
+  @override
+  String get proFeatExport => '一键导出月度 PDF 与 CSV 报表';
+
+  @override
+  String get proFeatGoals => '自定义储蓄目标与存入记录';
+
+  @override
+  String get proFooterNote => '专为马来西亚学生定价 —— 每月不到一杯校园饮料，零广告，无需绑定银行账户。';
+
+  @override
+  String get proSwitchToFree => '切回免费版（演示）';
+
+  @override
+  String get proActivateDemo => '开启 Pro 体验（演示）';
+
+  @override
+  String get receiptViewerDefaultTitle => '小票';
+
+  @override
+  String get receiptViewerClose => '关闭小票预览';
+
+  @override
+  String get receiptViewerLocalOriginal => '本机原图';
+
+  @override
+  String get receiptViewerCloudThumb => '云端压缩缩略图';
+
+  @override
+  String get receiptViewerDeviceOnly => '仅本机';
+
+  @override
+  String get receiptViewerZoomHint => '双指缩放（1.0x–4.5x）· 拖动查看';
+
+  @override
+  String get receiptViewerUnavailableTitle => '小票照片仅保存在拍摄该照片的设备上。';
+
+  @override
+  String get receiptViewerUnavailableBody =>
+      '高清小票原图仅私密存储于拍摄设备。如需跨设备预览缩略图，请在“我的”中开启 Pro 缩略图同步。';
+}

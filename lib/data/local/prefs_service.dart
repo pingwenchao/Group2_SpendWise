@@ -3,6 +3,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// SharedPreferences wrapper for app theme preference and per-user sync cursors.
 class PrefsService {
   static const String darkModeKey = 'dark_mode';
+  static const String localeCodeKey = 'locale_code';
+  static const String currencyCodeKey = 'currency_code';
+  static const String fxRatesJsonKey = 'fx_rates_json';
+  static const String fxRatesUpdatedAtKey = 'fx_rates_updated_at';
 
   final SharedPreferences? _prefs;
 
@@ -23,6 +27,53 @@ class PrefsService {
   Future<void> setDarkMode(bool value) async {
     final prefs = await _instance();
     await prefs.setBool(darkModeKey, value);
+  }
+
+  Future<String?> getLocaleCode() async {
+    final prefs = await _instance();
+    final raw = prefs.getString(localeCodeKey)?.trim();
+    return (raw == null || raw.isEmpty) ? null : raw;
+  }
+
+  Future<void> setLocaleCode(String? code) async {
+    final prefs = await _instance();
+    final trimmed = code?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      await prefs.remove(localeCodeKey);
+    } else {
+      await prefs.setString(localeCodeKey, trimmed);
+    }
+  }
+
+  Future<String?> getCurrencyCode() async {
+    final prefs = await _instance();
+    final raw = prefs.getString(currencyCodeKey)?.trim();
+    return (raw == null || raw.isEmpty) ? null : raw;
+  }
+
+  Future<void> setCurrencyCode(String code) async {
+    final prefs = await _instance();
+    await prefs.setString(currencyCodeKey, code.trim().toUpperCase());
+  }
+
+  Future<String?> getCachedFxRatesJson() async {
+    final prefs = await _instance();
+    return prefs.getString(fxRatesJsonKey);
+  }
+
+  Future<void> setCachedFxRatesJson(String json) async {
+    final prefs = await _instance();
+    await prefs.setString(fxRatesJsonKey, json);
+  }
+
+  Future<int> getCachedFxRatesUpdatedAt() async {
+    final prefs = await _instance();
+    return prefs.getInt(fxRatesUpdatedAtKey) ?? 0;
+  }
+
+  Future<void> setCachedFxRatesUpdatedAt(int timestampMs) async {
+    final prefs = await _instance();
+    await prefs.setInt(fxRatesUpdatedAtKey, timestampMs);
   }
 
   Future<int> getLastSyncedAt(String uid) async {

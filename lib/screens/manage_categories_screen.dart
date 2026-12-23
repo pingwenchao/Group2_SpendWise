@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n_extensions.dart';
 import '../models/category_item.dart';
 import '../theme/spendwise_theme.dart';
 import '../viewmodels/finance_viewmodel.dart';
@@ -16,18 +17,19 @@ class ManageCategoriesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final vm = context.watch<FinanceViewModel>();
     final defaults = vm.categories.where((c) => !c.isCustom).toList();
     final custom = vm.categories.where((c) => c.isCustom).toList();
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Manage Categories'),
+        title: Text(l10n.catsTitle),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openCategoryEditor(context, vm),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('New Category'),
+        label: Text(l10n.catsNewBtn),
       ),
       body: SafeArea(
         top: false,
@@ -40,11 +42,10 @@ class ManageCategoriesScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   SectionHeader(
-                    title: 'Default Categories (${defaults.length}, protected)',
+                    title: l10n.catsDefaultHeader(defaults.length),
                   ),
                   Text(
-                    'Built-in categories including Other stay protected for '
-                    'reliable cross-device sync and safe transaction reassignment.',
+                    l10n.catsDefaultDesc,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                           height: 1.4,
@@ -71,18 +72,16 @@ class ManageCategoriesScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 20),
                   SectionHeader(
-                    title: 'Custom Categories (${custom.length})',
-                    actionLabel: '+ Add',
+                    title: l10n.catsCustomHeader(custom.length),
+                    actionLabel: l10n.commonAddPlus,
                     onAction: () => _openCategoryEditor(context, vm),
                   ),
                   if (custom.isEmpty)
                     EmptyStateCard(
                       icon: Icons.style_rounded,
-                      title: 'No custom categories yet',
-                      subtitle:
-                          'Create categories like Coffee, Printing, or Club '
-                          'Dues with your own icon and color.',
-                      actionLabel: 'Create Category',
+                      title: l10n.catsEmptyTitle,
+                      subtitle: l10n.catsEmptySubtitle,
+                      actionLabel: l10n.catsCreateBtn,
                       onAction: () => _openCategoryEditor(context, vm),
                     )
                   else
@@ -147,14 +146,15 @@ class ManageCategoriesScreen extends StatelessWidget {
       );
       HapticFeedback.lightImpact();
       if (!context.mounted) return;
+      final l10n = context.l10n;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
             content: Text(
               existing == null
-                  ? 'Category "${result.name}" created.'
-                  : 'Category "${result.name}" updated.',
+                  ? l10n.catsCreatedMsg(result.name)
+                  : l10n.catsUpdatedMsg(result.name),
             ),
           ),
         );
@@ -175,23 +175,20 @@ class ManageCategoriesScreen extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
+        final l10n = dialogContext.l10n;
         final scheme = Theme.of(dialogContext).colorScheme;
         return AlertDialog(
           scrollable: true,
-          title: Text('Delete "${category.name}"?'),
+          title: Text(l10n.catsDeleteTitle(category.name)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Linked transactions will move to Other and linked budgets '
-                'will be removed.',
-              ),
+              Text(l10n.catsDeleteBody),
               if (count > 0) ...[
                 const SizedBox(height: 10),
                 Text(
-                  '$count ${count == 1 ? 'transaction is' : 'transactions are'} '
-                  'currently using this category.',
+                  l10n.catsDeleteCountNote(count),
                   style: TextStyle(
                     color: scheme.onSurfaceVariant,
                     fontWeight: FontWeight.w600,
@@ -204,7 +201,7 @@ class ManageCategoriesScreen extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+              child: Text(l10n.commonCancel),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
@@ -212,7 +209,7 @@ class ManageCategoriesScreen extends StatelessWidget {
                 foregroundColor: scheme.onError,
               ),
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Delete'),
+              child: Text(l10n.commonDelete),
             ),
           ],
         );
@@ -228,9 +225,7 @@ class ManageCategoriesScreen extends StatelessWidget {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(
-            'Deleted "${category.name}". Linked entries moved to Other.',
-          ),
+          content: Text(context.l10n.catsDeletedMsg(category.name)),
         ),
       );
   }
@@ -253,11 +248,11 @@ class _CategoryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final countText = transactionCount == 1
-        ? '1 transaction'
-        : '$transactionCount transactions';
+    final displayName = category.localizedName(l10n);
+    final countText = l10n.commonTransactionsCount(transactionCount);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -278,7 +273,7 @@ class _CategoryRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  category.name,
+                  displayName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleSmall?.copyWith(
@@ -314,7 +309,7 @@ class _CategoryRow extends StatelessWidget {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    'Default',
+                    l10n.catsDefaultBadge,
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: scheme.onSurfaceVariant,
                       fontWeight: FontWeight.w700,
@@ -378,16 +373,17 @@ class _CategoryEditorDialogState extends State<_CategoryEditorDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final previewColor = Color(_selectedColor);
     final previewName = _nameController.text.trim().isEmpty
-        ? 'Category Preview'
+        ? l10n.catsPreviewDefault
         : _nameController.text.trim();
 
     return AlertDialog(
       scrollable: true,
-      title: Text(widget.existing == null ? 'New Category' : 'Edit Category'),
+      title: Text(widget.existing == null ? l10n.catsNewBtn : l10n.catsEditBtn),
       content: SizedBox(
         width: 340,
         child: Form(
@@ -442,23 +438,23 @@ class _CategoryEditorDialogState extends State<_CategoryEditorDialog> {
                 textCapitalization: TextCapitalization.words,
                 maxLength: 28,
                 onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(
-                  labelText: 'Category name',
-                  hintText: 'e.g. Coffee, Printing, Club Dues',
+                decoration: InputDecoration(
+                  labelText: l10n.catsNameLabel,
+                  hintText: l10n.catsNameHint,
                   counterText: '',
                 ),
                 validator: (raw) {
                   final trimmed = (raw ?? '').trim();
-                  if (trimmed.isEmpty) return 'Please enter a category name.';
+                  if (trimmed.isEmpty) return l10n.catsNameEmpty;
                   if (widget.existingNames.contains(trimmed.toLowerCase())) {
-                    return 'A category with this name already exists.';
+                    return l10n.catsNameDuplicate;
                   }
                   return null;
                 },
               ),
               const SizedBox(height: 16),
               Text(
-                'Choose Icon (16)',
+                l10n.catsChooseIcon,
                 style: theme.textTheme.labelLarge?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -500,7 +496,7 @@ class _CategoryEditorDialogState extends State<_CategoryEditorDialog> {
               ),
               const SizedBox(height: 16),
               Text(
-                'Choose Color (12)',
+                l10n.catsChooseColor,
                 style: theme.textTheme.labelLarge?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -556,7 +552,7 @@ class _CategoryEditorDialogState extends State<_CategoryEditorDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           onPressed: () {
@@ -567,7 +563,7 @@ class _CategoryEditorDialogState extends State<_CategoryEditorDialog> {
               colorValue: _selectedColor,
             ));
           },
-          child: Text(widget.existing == null ? 'Create' : 'Save'),
+          child: Text(widget.existing == null ? l10n.commonCreate : l10n.commonSave),
         ),
       ],
     );

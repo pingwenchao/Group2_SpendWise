@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n_extensions.dart';
 import '../models/savings_goal.dart';
 import '../theme/spendwise_theme.dart';
 import '../utils/formatters.dart';
@@ -20,13 +21,18 @@ class SavingsGoalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final localeCode = Localizations.localeOf(context).languageCode;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final text = theme.textTheme;
     final percent = goal.isCompleted
-        ? 'Reached'
+        ? l10n.goalsReached
         : '${(goal.progress * 100).round().clamp(0, 99)}%';
-    final deadline = SpendWiseFormatters.formatShortDate(goal.deadline);
+    final deadline = SpendWiseFormatters.formatShortDate(
+      goal.deadline,
+      localeCode: localeCode,
+    );
 
     Widget figure(String title, double value) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -82,7 +88,7 @@ class SavingsGoalCard extends StatelessWidget {
               runSpacing: 6,
               children: [
                 Text(
-                  'Due $deadline',
+                  l10n.goalsDueDate(deadline),
                   style: text.bodyMedium?.copyWith(
                     color: colors.onSurfaceVariant,
                   ),
@@ -123,9 +129,9 @@ class SavingsGoalCard extends StatelessWidget {
               spacing: 12,
               runSpacing: 12,
               children: [
-                figure('Saved', goal.currentAmount),
-                figure('Target', goal.targetAmount),
-                figure('Remaining', goal.remaining),
+                figure(l10n.goalsSavedField, goal.currentAmount),
+                figure(l10n.goalsTargetField, goal.targetAmount),
+                figure(l10n.goalsRemainingField, goal.remaining),
               ],
             ),
             const Divider(height: 32),
@@ -139,17 +145,17 @@ class SavingsGoalCard extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                     ),
                     icon: const Icon(Icons.add_rounded),
-                    label: const Text('Top Up', textAlign: TextAlign.center),
+                    label: Text(l10n.goalsTopUpBtn, textAlign: TextAlign.center),
                   ),
                 ),
                 const SizedBox(width: 8),
                 IconButton(
-                  tooltip: 'Edit',
+                  tooltip: l10n.commonEdit,
                   onPressed: onEdit,
                   icon: const Icon(Icons.edit_outlined),
                 ),
                 IconButton(
-                  tooltip: 'Delete',
+                  tooltip: l10n.commonDelete,
                   color: colors.error,
                   onPressed: onDelete,
                   icon: const Icon(Icons.delete_outline_rounded),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n_extensions.dart';
 import '../theme/spendwise_theme.dart';
 import 'status_badge.dart';
 
@@ -62,7 +63,7 @@ class HeroBalanceCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildTopRow(),
+                  _buildTopRow(context),
                   const SizedBox(height: 10),
                   _buildBalance(context),
                   if (progress != null && progress.isFinite) ...[
@@ -80,7 +81,7 @@ class HeroBalanceCard extends StatelessWidget {
                       children: [
                         Expanded(
                           child: _GlassTile(
-                            label: 'Income',
+                            label: context.l10n.commonIncome,
                             amount: incomeText,
                             icon: Icons.arrow_downward_rounded,
                             iconColor: SpendWiseStatus.onTrack.onDarkColor,
@@ -89,7 +90,7 @@ class HeroBalanceCard extends StatelessWidget {
                         const SizedBox(width: 10),
                         Expanded(
                           child: _GlassTile(
-                            label: 'Expenses',
+                            label: context.l10n.commonExpenses,
                             amount: expenseText,
                             icon: Icons.arrow_upward_rounded,
                             iconColor: const Color(0xFFFDA4AF),
@@ -107,7 +108,8 @@ class HeroBalanceCard extends StatelessWidget {
     );
   }
 
-  Widget _buildTopRow() {
+  Widget _buildTopRow(BuildContext context) {
+    final l10n = context.l10n;
     return Row(
       children: [
         Expanded(
@@ -115,11 +117,11 @@ class HeroBalanceCard extends StatelessWidget {
             children: [
               IconButton(
                 onPressed: onPreviousMonth,
-                tooltip: 'Previous month',
+                tooltip: l10n.commonPreviousMonth,
                 color: Colors.white,
-                icon: const Icon(
+                icon: Icon(
                   Icons.chevron_left_rounded,
-                  semanticLabel: 'Previous month',
+                  semanticLabel: l10n.commonPreviousMonth,
                 ),
               ),
               Flexible(
@@ -140,11 +142,11 @@ class HeroBalanceCard extends StatelessWidget {
               ),
               IconButton(
                 onPressed: onNextMonth,
-                tooltip: 'Next month',
+                tooltip: l10n.commonNextMonth,
                 color: Colors.white,
-                icon: const Icon(
+                icon: Icon(
                   Icons.chevron_right_rounded,
-                  semanticLabel: 'Next month',
+                  semanticLabel: l10n.commonNextMonth,
                 ),
               ),
             ],
@@ -157,6 +159,7 @@ class HeroBalanceCard extends StatelessWidget {
   }
 
   Widget _buildBalance(BuildContext context) {
+    final l10n = context.l10n;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6),
       child: Column(
@@ -164,14 +167,14 @@ class HeroBalanceCard extends StatelessWidget {
         children: [
           Semantics(
             container: true,
-            label: 'Net balance $netBalanceText',
+            label: '${l10n.heroNetBalance} $netBalanceText',
             child: ExcludeSemantics(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Net Balance',
-                    style: TextStyle(
+                  Text(
+                    l10n.heroNetBalance,
+                    style: const TextStyle(
                       color: SpendWiseTheme.mintOnGradient,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -245,7 +248,8 @@ class _SpeakButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = isSpeaking ? 'Stop reading' : 'Read summary aloud';
+    final l10n = context.l10n;
+    final label = isSpeaking ? l10n.heroStopReading : l10n.heroReadSummary;
 
     return IconButton(
       onPressed: onPressed,
@@ -273,6 +277,7 @@ class _BudgetProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final percent = '${(progress * 100).round()}%';
     const labelStyle = TextStyle(
       color: SpendWiseTheme.mintOnGradient,
@@ -284,15 +289,15 @@ class _BudgetProgressBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6),
       child: Semantics(
         container: true,
-        label: 'Monthly budget used $percent',
+        label: '${l10n.heroMonthlyBudgetUsed} $percent',
         child: ExcludeSemantics(
           child: Column(
             children: [
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Monthly budget used',
+                      l10n.heroMonthlyBudgetUsed,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: labelStyle,

@@ -4,11 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n_extensions.dart';
 import '../models/category_item.dart';
+import '../models/currency_config.dart';
 import '../models/transaction_item.dart';
 import '../theme/spendwise_theme.dart';
 import '../utils/formatters.dart';
 import '../viewmodels/finance_viewmodel.dart';
+import '../viewmodels/settings_viewmodel.dart';
 import 'manage_categories_screen.dart';
 
 /// Lightweight receipt payload returned by optional camera/gallery callbacks,
@@ -33,11 +36,12 @@ class ReceiptAttachmentData {
       (thumbBase64 != null && thumbBase64!.trim().isNotEmpty);
 }
 
-/// Fast 3-second MYR transaction entry & edit screen featuring:
+/// Fast multi-currency transaction entry & edit screen featuring:
 /// - Pill `Expense / Income` toggle
-/// - Large centered tabular MYR amount input + `+5/+10/+20/+50` quick chips
+/// - Large centered tabular amount input + interactive currency picker + FX conversion
+/// - Dynamic quick amount chips matching the selected entry currency
 /// - 4-column colored circular category grid + Manage link
-/// - Date picker, optional note, and receipt camera/gallery callback slot
+/// - Date picker, Today/Yesterday chips, optional note, and receipt slot
 class AddTransactionScreen extends StatefulWidget {
   final TransactionItem? initialTransaction;
   final bool autoTriggerCamera;
@@ -66,8 +70,6 @@ class AddTransactionScreen extends StatefulWidget {
 }
 
 class _AddTransactionScreenState extends State<AddTransactionScreen> {
-  static const List<int> _quickAmounts = [5, 10, 20, 50];
-
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _amountController;
   late final TextEditingController _noteController;
@@ -84,6 +86,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   bool _isSaving = false;
   bool _isPickingReceipt = false;
 
+  String? _entryCurrencyCode;
+  double? _customFxRate;
+
   bool get _isEditing => widget.initialTransaction != null;
 
   @override
@@ -96,9 +101,22 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     _receiptFile = tx?.receiptFile;
     _originalReceiptFile = tx?.receiptFile;
     _receiptThumbBase64 = tx?.receiptThumbBase64;
-    _amountController = TextEditingController(
-      text: tx != null ? tx.amount.toStringAsFixed(2) : '',
-    );
+
+    if (tx != null && tx.hasOriginalCurrency) {
+      _entryCurrencyCode = CurrencyCatalog.normalizeCode(tx.originalCurrency);
+      final origCfg = CurrencyCatalog.byCode(_entryCurrencyCode);
+      _amountController = TextEditingController(
+        text: tx.originalAmount!.toStringAsFixed(origCfg.decimals),
+      );
+      if (tx.originalAmount! > 0) {
+        _customFxRate = tx.amount / tx.originalAmount!;
+      }
+    } else {
+      _amountController = TextEditingController(
+        text: tx != null ? tx.amount.toStringAsFixed(2) : '',
+      );
+    }
+
     _noteController = TextEditingController(text: tx?.note ?? '');
 
     if (widget.autoTriggerCamera && widget.onCaptureReceipt != null) {
@@ -122,6 +140,17 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     super.dispose();
   }
 
+  String _activeBaseCurrency(BuildContext context) {
+    try {
+      return context.read<SettingsViewModel>().currencyCode;
+    } catch (_) {
+      return SpendWiseFormatters.activeCurrencyCode;
+    }
+  }
+
+  String _effectiveEntryCurrency(String baseCode) =>
+      CurrencyCatalog.normalizeCode(_entryCurrencyCode ?? baseCode);
+
   String? _resolveDefaultCategoryId(List<CategoryItem> categories) {
     if (categories.isEmpty) return null;
     if (_selectedCategoryId != null &&
@@ -136,13 +165,15 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     return categories.first.id;
   }
 
-  void _addQuickAmount(int delta) {
+  void _addQuickAmount(int delta, CurrencyConfig entryCfg) {
     HapticFeedback.selectionClick();
     final current = double.tryParse(_amountController.text.trim()) ?? 0.0;
     final next = (current + delta).clamp(0.0, FinanceViewModel.maxTransactionAmount);
-    _amountController.text = next == next.truncateToDouble()
-        ? next.toInt().toString()
-        : next.toStringAsFixed(2);
+    _amountController.text = entryCfg.decimals == 0
+        ? next.round().toString()
+        : (next == next.truncateToDouble()
+            ? next.toInt().toString()
+            : next.toStringAsFixed(entryCfg.decimals));
     _amountController.selection = TextSelection.collapsed(
       offset: _amountController.text.length,
     );
@@ -168,6 +199,204 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         );
       });
     }
+  }
+
+  Future<void> _openCurrencyPicker(
+    BuildContext context,
+    SettingsViewModel? settingsVm,
+    String baseCode,
+  ) async {
+    final l10n = context.l10n;
+    final lang = Localizations.localeOf(context).languageCode;
+    final currentEntry = _effectiveEntryCurrency(baseCode);
+
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        final scheme = theme.colorScheme;
+        return SafeArea(
+          top: false,
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10, left: 4),
+                child: Text(
+                  l10n.addSelectCurrency,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              for (final cfg in CurrencyCatalog.supported)
+                ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  leading: CircleAvatar(
+                    backgroundColor: cfg.code == currentEntry
+                        ? scheme.primaryContainer
+                        : scheme.surfaceContainerHighest.withValues(alpha: 0.6),
+                    child: Text(
+                      cfg.symbol,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                        color: cfg.code == currentEntry
+                            ? scheme.onPrimaryContainer
+                            : scheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  title: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          '${cfg.code} · ${cfg.localizedName(lang)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      if (cfg.code == baseCode) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: scheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            l10n.addBaseCurrencyBadge,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              color: scheme.onPrimaryContainer,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  subtitle: cfg.code == baseCode || settingsVm == null
+                      ? null
+                      : Text(
+                          l10n.addFxRateInfo(
+                            cfg.code,
+                            _formatRate(
+                              settingsVm.exchangeRateService
+                                  .rateBetween(cfg.code, baseCode),
+                            ),
+                            baseCode,
+                          ),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                  trailing: cfg.code == currentEntry
+                      ? Icon(Icons.check_rounded, color: scheme.primary)
+                      : null,
+                  onTap: () => Navigator.of(sheetContext).pop(cfg.code),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (picked == null || !mounted) return;
+    if (picked != currentEntry) {
+      HapticFeedback.selectionClick();
+      setState(() {
+        _entryCurrencyCode = picked;
+        _customFxRate = null;
+      });
+    }
+  }
+
+  Future<void> _openCustomRateDialog(
+    BuildContext context, {
+    required String fromCode,
+    required String toCode,
+    required double currentRate,
+  }) async {
+    final l10n = context.l10n;
+    final controller = TextEditingController(
+      text: _formatRate(_customFxRate ?? currentRate),
+    );
+    final formKey = GlobalKey<FormState>();
+
+    final action = await showDialog<({bool reset, double? rate})>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        scrollable: true,
+        title: Text(l10n.addFxCustomRateTitle),
+        content: Form(
+          key: formKey,
+          child: TextFormField(
+            controller: controller,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,6}')),
+            ],
+            decoration: InputDecoration(
+              labelText: l10n.addFxCustomRateLabel(fromCode, toCode),
+              helperText: l10n.addFxCustomRateHint,
+            ),
+            validator: (raw) {
+              final text = (raw ?? '').trim();
+              if (text.isEmpty) return null;
+              final parsed = double.tryParse(text);
+              if (parsed == null || !parsed.isFinite || parsed <= 0) {
+                return l10n.addFxRateInvalid;
+              }
+              return null;
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () =>
+                Navigator.of(dialogContext).pop((reset: true, rate: null)),
+            child: Text(l10n.addFxResetRate),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState?.validate() != true) return;
+              final text = controller.text.trim();
+              Navigator.of(dialogContext).pop((
+                reset: text.isEmpty,
+                rate: text.isEmpty ? null : double.parse(text),
+              ));
+            },
+            child: Text(l10n.commonSave),
+          ),
+        ],
+      ),
+    );
+
+    controller.dispose();
+    if (action == null || !mounted) return;
+    setState(() {
+      _customFxRate = action.reset ? null : action.rate;
+    });
+  }
+
+  String _formatRate(double rate) {
+    if (rate >= 10) return rate.toStringAsFixed(2);
+    if (rate >= 1) return rate.toStringAsFixed(3);
+    return rate.toStringAsFixed(4);
   }
 
   Future<void> _handleReceiptPick({required bool fromCamera}) async {
@@ -220,20 +449,47 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     }
   }
 
-  Future<void> _handleSave(FinanceViewModel vm) async {
+  Future<void> _handleSave(
+    FinanceViewModel vm,
+    SettingsViewModel? settingsVm,
+  ) async {
     if (_isSaving) return;
     FocusScope.of(context).unfocus();
     if (_formKey.currentState?.validate() != true) return;
 
-    final amount = double.tryParse(_amountController.text.trim());
-    if (amount == null || !amount.isFinite || amount <= 0) {
-      _showSnack('Please enter a valid positive MYR amount.');
+    final l10n = context.l10n;
+    final rawAmount = double.tryParse(_amountController.text.trim());
+    if (rawAmount == null || !rawAmount.isFinite || rawAmount <= 0) {
+      _showSnack(l10n.addAmountHintPositive);
       return;
+    }
+
+    final baseCode = settingsVm?.currencyCode ?? _activeBaseCurrency(context);
+    final entryCode = _effectiveEntryCurrency(baseCode);
+    final isForeign = entryCode != baseCode;
+
+    final double baseAmount;
+    if (isForeign) {
+      if (settingsVm != null) {
+        baseAmount = settingsVm.exchangeRateService.convert(
+          rawAmount,
+          from: entryCode,
+          to: baseCode,
+          customRate: _customFxRate,
+        );
+      } else {
+        final rate = _customFxRate ??
+            (CurrencyCatalog.byCode(baseCode).fallbackRateFromMyr /
+                CurrencyCatalog.byCode(entryCode).fallbackRateFromMyr);
+        baseAmount = ((rawAmount * rate) * 100).round() / 100.0;
+      }
+    } else {
+      baseAmount = rawAmount;
     }
 
     final categoryId = _resolveDefaultCategoryId(vm.categories);
     if (categoryId == null) {
-      _showSnack('Please select a category.');
+      _showSnack(l10n.addLoadingCategories);
       return;
     }
 
@@ -242,12 +498,14 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       final saved = await vm.saveTransaction(
         id: widget.initialTransaction?.id,
         type: _type,
-        amount: amount,
+        amount: baseAmount,
         categoryId: categoryId,
         date: _selectedDate,
         note: _noteController.text.trim(),
         receiptFile: _receiptFile,
         receiptThumbBase64: _receiptThumbBase64,
+        originalAmount: isForeign ? rawAmount : null,
+        originalCurrency: isForeign ? entryCode : null,
       );
 
       _didSave = true;
@@ -286,17 +544,21 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         _receiptFile = null;
         _receiptThumbBase64 = null;
         _receiptSizeBytes = null;
+        _entryCurrencyCode = null;
+        _customFxRate = null;
         _selectedDate = DateTime.now();
       });
 
       _showSnack(
-        '${_type == TransactionType.income ? 'Income' : 'Expense'} '
-        '${SpendWiseFormatters.formatMyr(saved.amount)} saved.',
+        l10n.addSavedMsg(
+          _type.localizedLabel(l10n),
+          SpendWiseFormatters.formatMoney(saved.amount, currencyCode: baseCode),
+        ),
       );
       widget.onSaved?.call();
     } catch (e) {
       if (mounted) {
-        _showSnack('Could not save transaction: $e');
+        _showSnack('${l10n.commonGenericError} ($e)');
       }
     } finally {
       if (mounted) {
@@ -323,7 +585,38 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final localeCode = Localizations.localeOf(context).languageCode;
     final vm = context.watch<FinanceViewModel>();
+    SettingsViewModel? settingsVm;
+    try {
+      settingsVm = context.watch<SettingsViewModel>();
+    } catch (_) {
+      settingsVm = null;
+    }
+
+    final baseCode = settingsVm?.currencyCode ?? _activeBaseCurrency(context);
+    final entryCode = _effectiveEntryCurrency(baseCode);
+    final entryCfg = CurrencyCatalog.byCode(entryCode);
+    final isForeign = entryCode != baseCode;
+
+    final autoRate = settingsVm != null
+        ? settingsVm.exchangeRateService.rateBetween(entryCode, baseCode)
+        : (CurrencyCatalog.byCode(baseCode).fallbackRateFromMyr /
+            entryCfg.fallbackRateFromMyr);
+    final effectiveRate = _customFxRate ?? autoRate;
+    final typedAmount = double.tryParse(_amountController.text.trim()) ?? 0.0;
+    final convertedPreview = isForeign && typedAmount > 0
+        ? (settingsVm != null
+            ? settingsVm.exchangeRateService.convert(
+                typedAmount,
+                from: entryCode,
+                to: baseCode,
+                customRate: _customFxRate,
+              )
+            : typedAmount * effectiveRate)
+        : 0.0;
+
     final categories = vm.categories;
     final activeCategoryId = _resolveDefaultCategoryId(categories);
     final theme = Theme.of(context);
@@ -335,7 +628,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEditing ? 'Edit Transaction' : 'Quick Add'),
+        title: Text(_isEditing ? l10n.addEditTitle : l10n.addTitle),
       ),
       body: SafeArea(
         top: false,
@@ -365,14 +658,16 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // 2. Centered large MYR amount hero card + quick chips
+                    // 2. Centered large multi-currency amount hero card + quick chips
                     Container(
                       padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
                       decoration: SpendWiseTheme.elevatedCard(context),
                       child: Column(
                         children: [
                           Text(
-                            isIncome ? 'Income Amount' : 'Expense Amount',
+                            isIncome
+                                ? l10n.addIncomeAmount
+                                : l10n.addExpenseAmount,
                             style: theme.textTheme.labelMedium?.copyWith(
                               color: scheme.onSurfaceVariant,
                               fontWeight: FontWeight.w700,
@@ -381,14 +676,50 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                           const SizedBox(height: 8),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
-                              Text(
-                                'RM',
-                                style: theme.textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  color: accentColor,
+                              Semantics(
+                                button: true,
+                                label: l10n.addSelectCurrency,
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(14),
+                                  onTap: () => _openCurrencyPicker(
+                                    context,
+                                    settingsVm,
+                                    baseCode,
+                                  ),
+                                  child: Container(
+                                    constraints: const BoxConstraints(
+                                      minHeight: SpendWiseTheme.minTouchTarget,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color:
+                                          accentColor.withValues(alpha: 0.10),
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          entryCfg.symbol,
+                                          style: theme.textTheme.titleLarge
+                                              ?.copyWith(
+                                            fontWeight: FontWeight.w800,
+                                            color: accentColor,
+                                          ),
+                                        ),
+                                        Icon(
+                                          Icons.arrow_drop_down_rounded,
+                                          color: accentColor,
+                                          size: 20,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -400,13 +731,15 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                                   child: TextFormField(
                                     controller: _amountController,
                                     keyboardType:
-                                        const TextInputType.numberWithOptions(
-                                      decimal: true,
+                                        TextInputType.numberWithOptions(
+                                      decimal: entryCfg.decimals > 0,
                                     ),
                                     textAlign: TextAlign.center,
                                     inputFormatters: [
                                       FilteringTextInputFormatter.allow(
-                                        RegExp(r'^\d*\.?\d{0,2}'),
+                                        entryCfg.decimals == 0
+                                            ? RegExp(r'^\d*')
+                                            : RegExp(r'^\d*\.?\d{0,2}'),
                                       ),
                                     ],
                                     onChanged: (_) => setState(() {}),
@@ -419,7 +752,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                                       ),
                                     ),
                                     decoration: InputDecoration(
-                                      hintText: '0.00',
+                                      hintText:
+                                          entryCfg.decimals == 0 ? '0' : '0.00',
                                       hintStyle: SpendWiseTheme.tabular(
                                         TextStyle(
                                           fontSize: 36,
@@ -439,14 +773,15 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                                     validator: (raw) {
                                       final text = (raw ?? '').trim();
                                       if (text.isEmpty) {
-                                        return 'Enter an amount in RM.';
+                                        return l10n.addAmountHintEmpty;
                                       }
                                       final parsed = double.tryParse(text);
                                       if (parsed == null || parsed <= 0) {
-                                        return 'Amount must be greater than RM 0.';
+                                        return l10n.addAmountHintPositive;
                                       }
-                                      if (parsed > 999999.99) {
-                                        return 'Amount is unrealistically large.';
+                                      if (parsed >
+                                          FinanceViewModel.maxTransactionAmount) {
+                                        return l10n.addAmountHintMax;
                                       }
                                       return null;
                                     },
@@ -455,16 +790,57 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                               ),
                             ],
                           ),
+                          if (isForeign) ...[
+                            const SizedBox(height: 12),
+                            _FxConversionBanner(
+                              fromCode: entryCode,
+                              toCode: baseCode,
+                              rateText: _formatRate(effectiveRate),
+                              convertedText: typedAmount > 0
+                                  ? SpendWiseFormatters.formatMoney(
+                                      convertedPreview,
+                                      currencyCode: baseCode,
+                                    )
+                                  : null,
+                              rateSourceLabel: _customFxRate != null
+                                  ? l10n.addFxManualLabel
+                                  : (settingsVm?.hasLiveRates == true
+                                      ? l10n.addFxLiveLabel
+                                      : l10n.addFxReferenceLabel),
+                              isRefreshing:
+                                  settingsVm?.isRefreshingRates ?? false,
+                              onEditRate: () => _openCustomRateDialog(
+                                context,
+                                fromCode: entryCode,
+                                toCode: baseCode,
+                                currentRate: autoRate,
+                              ),
+                              onRefresh: settingsVm == null
+                                  ? null
+                                  : () async {
+                                      final ok = await settingsVm!
+                                          .refreshExchangeRates();
+                                      if (!mounted) return;
+                                      setState(() => _customFxRate = null);
+                                      _showSnack(
+                                        ok
+                                            ? l10n.addFxRatesUpdated
+                                            : l10n.addFxRatesFallback,
+                                      );
+                                    },
+                            ),
+                          ],
                           const SizedBox(height: 14),
                           Wrap(
                             alignment: WrapAlignment.center,
                             spacing: 8,
                             runSpacing: 8,
                             children: [
-                              for (final chipVal in _quickAmounts)
+                              for (final chipVal in entryCfg.quickChips)
                                 ActionChip(
-                                  label: Text('+RM $chipVal'),
-                                  onPressed: () => _addQuickAmount(chipVal),
+                                  label: Text('+${entryCfg.prefix}$chipVal'),
+                                  onPressed: () =>
+                                      _addQuickAmount(chipVal, entryCfg),
                                 ),
                               if (_amountController.text.trim().isNotEmpty)
                                 ActionChip(
@@ -472,7 +848,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                                     Icons.backspace_outlined,
                                     size: 16,
                                   ),
-                                  label: const Text('Clear'),
+                                  label: Text(l10n.commonClear),
                                   onPressed: () {
                                     HapticFeedback.selectionClick();
                                     _amountController.clear();
@@ -491,7 +867,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            'Category',
+                            l10n.addCategoryLabel,
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w800,
                             ),
@@ -506,7 +882,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                             );
                           },
                           icon: const Icon(Icons.tune_rounded, size: 18),
-                          label: const Text('Manage'),
+                          label: Text(l10n.commonManage),
                         ),
                       ],
                     ),
@@ -515,10 +891,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                       padding: const EdgeInsets.all(12),
                       decoration: SpendWiseTheme.elevatedCard(context),
                       child: categories.isEmpty
-                          ? const Padding(
-                              padding: EdgeInsets.all(16),
+                          ? Padding(
+                              padding: const EdgeInsets.all(16),
                               child: Center(
-                                child: Text('Loading categories...'),
+                                child: Text(l10n.addLoadingCategories),
                               ),
                             )
                           : GridView.builder(
@@ -594,7 +970,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                                             CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            'Date',
+                                            l10n.addDateLabel,
                                             style: theme.textTheme.labelMedium
                                                 ?.copyWith(
                                               color: scheme.onSurfaceVariant,
@@ -603,6 +979,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                                           Text(
                                             SpendWiseFormatters.formatShortDate(
                                               _selectedDate,
+                                              localeCode: localeCode,
                                             ),
                                             style: theme.textTheme.titleSmall
                                                 ?.copyWith(
@@ -627,7 +1004,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                             runSpacing: 6,
                             children: [
                               ChoiceChip(
-                                label: const Text('Today'),
+                                label: Text(l10n.commonToday),
                                 selected: DateUtils.isSameDay(
                                   _selectedDate,
                                   DateTime.now(),
@@ -646,7 +1023,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                                 },
                               ),
                               ChoiceChip(
-                                label: const Text('Yesterday'),
+                                label: Text(l10n.commonYesterday),
                                 selected: DateUtils.isSameDay(
                                   _selectedDate,
                                   DateTime.now().subtract(
@@ -678,11 +1055,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                             controller: _noteController,
                             maxLength: 120,
                             textCapitalization: TextCapitalization.sentences,
-                            decoration: const InputDecoration(
-                              labelText: 'Note (optional)',
-                              hintText:
-                                  'e.g. Nasi lemak, MRT reload, lab printing',
-                              prefixIcon: Icon(Icons.edit_note_rounded),
+                            decoration: InputDecoration(
+                              labelText: l10n.addNoteLabel,
+                              hintText: l10n.addNoteHint,
+                              prefixIcon: const Icon(Icons.edit_note_rounded),
                               counterText: '',
                             ),
                           ),
@@ -707,7 +1083,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                           );
                         } else {
                           _showSnack(
-                            'Receipt attached: ${_receiptFile ?? 'Thumbnail ready'}',
+                            '${l10n.addReceiptAttached}: ${_receiptFile ?? l10n.detailCloudThumb}',
                           );
                         }
                       },
@@ -731,7 +1107,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
                     // 6. Save Action Button
                     FilledButton.icon(
-                      onPressed: _isSaving ? null : () => _handleSave(vm),
+                      onPressed: _isSaving
+                          ? null
+                          : () => _handleSave(vm, settingsVm),
                       icon: _isSaving
                           ? const SizedBox(
                               width: 18,
@@ -747,12 +1125,12 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                             ),
                       label: Text(
                         _isSaving
-                            ? 'Saving...'
+                            ? l10n.commonSaving
                             : _isEditing
-                                ? 'Update Transaction'
+                                ? l10n.addUpdateTx
                                 : isIncome
-                                    ? 'Save Income'
-                                    : 'Save Expense',
+                                    ? l10n.addSaveIncome
+                                    : l10n.addSaveExpense,
                       ),
                     ),
                   ],
@@ -761,6 +1139,110 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _FxConversionBanner extends StatelessWidget {
+  final String fromCode;
+  final String toCode;
+  final String rateText;
+  final String? convertedText;
+  final String rateSourceLabel;
+  final bool isRefreshing;
+  final VoidCallback onEditRate;
+  final VoidCallback? onRefresh;
+
+  const _FxConversionBanner({
+    required this.fromCode,
+    required this.toCode,
+    required this.rateText,
+    required this.convertedText,
+    required this.rateSourceLabel,
+    required this.isRefreshing,
+    required this.onEditRate,
+    required this.onRefresh,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Icon(
+                Icons.currency_exchange_rounded,
+                size: 16,
+                color: scheme.primary,
+              ),
+              Text(
+                '${l10n.addFxRateInfo(fromCode, rateText, toCode)} · $rateSourceLabel',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: scheme.onSurface,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          if (convertedText != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              l10n.addFxConverted(convertedText!),
+              style: SpendWiseTheme.tabular(
+                theme.textTheme.titleSmall!.copyWith(
+                  color: scheme.primary,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 6,
+            children: [
+              TextButton.icon(
+                onPressed: onEditRate,
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                icon: const Icon(Icons.edit_rounded, size: 15),
+                label: Text(l10n.addFxEditRate),
+              ),
+              if (onRefresh != null)
+                TextButton.icon(
+                  onPressed: isRefreshing ? null : onRefresh,
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  icon: isRefreshing
+                      ? const SizedBox.square(
+                          dimension: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.refresh_rounded, size: 15),
+                  label: Text(l10n.addFxRefresh),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -777,6 +1259,7 @@ class _TypePillSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -808,7 +1291,7 @@ class _TypePillSwitch extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    type.label,
+                    type.localizedLabel(l10n),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -862,12 +1345,14 @@ class _CategoryGridTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
+    final displayName = category.localizedName(l10n);
 
     return Semantics(
       button: true,
       selected: isSelected,
-      label: '${category.name} category',
+      label: displayName,
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
@@ -904,7 +1389,7 @@ class _CategoryGridTile extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                category.name,
+                displayName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
@@ -949,6 +1434,7 @@ class _ReceiptSlotCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
@@ -968,7 +1454,7 @@ class _ReceiptSlotCard extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Receipt Photo (Optional)',
+                  l10n.addReceiptTitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleSmall?.copyWith(
@@ -1013,7 +1499,7 @@ class _ReceiptSlotCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        receiptFile ?? 'Receipt attached',
+                        receiptFile ?? l10n.addReceiptAttached,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyMedium?.copyWith(
@@ -1023,8 +1509,12 @@ class _ReceiptSlotCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         fileSizeBytes != null
-                            ? '${SpendWiseFormatters.formatFileSize(fileSizeBytes!)} · Stored privately'
-                            : 'Tap preview to inspect full receipt',
+                            ? l10n.addReceiptStoredPrivately(
+                                SpendWiseFormatters.formatFileSize(
+                                  fileSizeBytes!,
+                                ),
+                              )
+                            : l10n.addReceiptTapPreview,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -1035,12 +1525,12 @@ class _ReceiptSlotCard extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Preview receipt',
+                  tooltip: l10n.addReceiptPreviewTooltip,
                   onPressed: onPreview,
                   icon: const Icon(Icons.zoom_in_rounded),
                 ),
                 IconButton(
-                  tooltip: 'Remove receipt',
+                  tooltip: l10n.addReceiptRemoveTooltip,
                   color: scheme.error,
                   onPressed: onRemove,
                   icon: const Icon(Icons.close_rounded),
@@ -1049,8 +1539,7 @@ class _ReceiptSlotCard extends StatelessWidget {
             ),
           ] else ...[
             Text(
-              'Attach a compressed receipt photo for self-checks or club claims. '
-              'Stored privately on your device.',
+              l10n.addReceiptHint,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,
                 height: 1.4,
@@ -1072,8 +1561,8 @@ class _ReceiptSlotCard extends StatelessWidget {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.photo_camera_rounded, size: 18),
-                    label: const Text(
-                      'Camera',
+                    label: Text(
+                      l10n.addReceiptCamera,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -1087,8 +1576,8 @@ class _ReceiptSlotCard extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                     ),
                     icon: const Icon(Icons.photo_library_rounded, size: 18),
-                    label: const Text(
-                      'Gallery',
+                    label: Text(
+                      l10n.addReceiptGallery,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),

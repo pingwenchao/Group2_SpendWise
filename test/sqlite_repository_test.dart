@@ -122,6 +122,126 @@ void main() {
     await db.close();
   });
 
+  test('Schema v1 -> v3 migration & multi-currency columns round-trip cleanly',
+      () async {
+    final db = await databaseFactoryFfi.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 1,
+        onCreate: (db, version) async {
+          await db.execute('''
+            CREATE TABLE ${AppDatabase.tableUsers} (
+              uid TEXT PRIMARY KEY,
+              name TEXT NOT NULL,
+              email TEXT NOT NULL,
+              planTier TEXT NOT NULL DEFAULT 'free',
+              emailVerified INTEGER NOT NULL DEFAULT 0,
+              syncReceiptThumbnails INTEGER NOT NULL DEFAULT 0,
+              updatedAt INTEGER NOT NULL
+            )
+          ''');
+          await db.execute('''
+            CREATE TABLE ${AppDatabase.tableCategories} (
+              id TEXT PRIMARY KEY,
+              uid TEXT NOT NULL,
+              name TEXT NOT NULL,
+              iconCode INTEGER NOT NULL,
+              colorValue INTEGER NOT NULL,
+              isCustom INTEGER NOT NULL DEFAULT 0,
+              updatedAt INTEGER NOT NULL,
+              isDeleted INTEGER NOT NULL DEFAULT 0
+            )
+          ''');
+          await db.execute('''
+            CREATE TABLE ${AppDatabase.tableTransactions} (
+              id TEXT PRIMARY KEY,
+              uid TEXT NOT NULL,
+              type TEXT NOT NULL,
+              amount REAL NOT NULL,
+              categoryId TEXT NOT NULL,
+              date INTEGER NOT NULL,
+              note TEXT NOT NULL DEFAULT '',
+              receiptFile TEXT,
+              receiptThumbBase64 TEXT,
+              updatedAt INTEGER NOT NULL,
+              isDeleted INTEGER NOT NULL DEFAULT 0
+            )
+          ''');
+          await db.execute('''
+            CREATE TABLE ${AppDatabase.tableBudgets} (
+              id TEXT PRIMARY KEY,
+              uid TEXT NOT NULL,
+              categoryId TEXT,
+              month TEXT NOT NULL,
+              limitAmount REAL NOT NULL,
+              updatedAt INTEGER NOT NULL,
+              isDeleted INTEGER NOT NULL DEFAULT 0
+            )
+          ''');
+          await db.execute('''
+            CREATE TABLE ${AppDatabase.tableSavingsGoals} (
+              id TEXT PRIMARY KEY,
+              uid TEXT NOT NULL,
+              title TEXT NOT NULL,
+              targetAmount REAL NOT NULL,
+              currentAmount REAL NOT NULL DEFAULT 0,
+              deadline INTEGER NOT NULL,
+              updatedAt INTEGER NOT NULL,
+              isDeleted INTEGER NOT NULL DEFAULT 0
+            )
+          ''');
+          await db.insert(AppDatabase.tableUsers, {
+            'uid': 'uid_v1_fx',
+            'name': 'Legacy User',
+            'email': 'legacy@student.upm.edu.my',
+            'planTier': 'free',
+            'emailVerified': 0,
+            'syncReceiptThumbnails': 0,
+            'updatedAt': 50,
+          });
+        },
+      ),
+    );
+
+    await AppDatabase.onUpgradeSchema(db, 1, 3);
+    // Calling upgrade again must remain idempotent.
+    await AppDatabase.onUpgradeSchema(db, 2, 3);
+
+    final repo = SqliteSpendWiseRepository(db: AppDatabase.forTest(db));
+    final migratedUser = await repo.getUserProfile('uid_v1_fx');
+    expect(migratedUser, isNotNull);
+    expect(migratedUser!.currencyCode, 'MYR');
+    expect(migratedUser.localeCode, isNull);
+
+    await repo.upsertUserProfile(
+      migratedUser.copyWith(currencyCode: 'CNY', localeCode: 'zh'),
+    );
+    final updatedUser = await repo.getUserProfile('uid_v1_fx');
+    expect(updatedUser!.currencyCode, 'CNY');
+    expect(updatedUser.localeCode, 'zh');
+
+    await repo.upsertTransaction(
+      TransactionItem(
+        id: 'tx_fx_1',
+        uid: 'uid_v1_fx',
+        type: TransactionType.expense,
+        amount: 61.35,
+        categoryId: 'cat_food',
+        date: DateTime(2026, 12, 23),
+        note: 'Taobao textbook',
+        originalAmount: 100.0,
+        originalCurrency: 'CNY',
+        updatedAt: 0,
+      ),
+    );
+    final savedTx = (await repo.getTransactions('uid_v1_fx')).single;
+    expect(savedTx.hasOriginalCurrency, isTrue);
+    expect(savedTx.amount, 61.35);
+    expect(savedTx.originalAmount, 100.0);
+    expect(savedTx.originalCurrency, 'CNY');
+    await db.close();
+  });
+
   test(
       'Real SQLite handles NULL overall budget, atomic custom category delete, and UID isolation',
       () async {

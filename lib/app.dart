@@ -11,6 +11,8 @@ import 'data/remote/auth_service.dart';
 import 'data/remote/cloud_sync_backend.dart';
 import 'data/repositories/fake_spendwise_repository.dart';
 import 'data/repositories/spendwise_repository.dart';
+import 'l10n/generated/app_localizations.dart';
+import 'l10n/l10n_extensions.dart';
 import 'models/transaction_item.dart';
 import 'models/user_profile.dart';
 import 'screens/add_transaction_screen.dart';
@@ -22,6 +24,7 @@ import 'screens/manage_categories_screen.dart';
 import 'screens/pro_upgrade_screen.dart';
 import 'screens/profile_sync_screen.dart';
 import 'services/budget_alert_service.dart';
+import 'services/exchange_rate_service.dart';
 import 'services/receipt_camera_service.dart';
 import 'services/receipt_thumbnail_service.dart';
 import 'services/report_export_service.dart';
@@ -30,6 +33,7 @@ import 'theme/spendwise_theme.dart';
 import 'utils/formatters.dart';
 import 'viewmodels/auth_viewmodel.dart';
 import 'viewmodels/finance_viewmodel.dart';
+import 'viewmodels/settings_viewmodel.dart';
 import 'viewmodels/sync_viewmodel.dart';
 import 'viewmodels/theme_viewmodel.dart';
 import 'widgets/adaptive_shell.dart';
@@ -51,6 +55,7 @@ class SpendWiseApp extends StatefulWidget {
   final CloudSyncBackend? syncBackend;
   final PrefsService? prefsService;
   final ThemeViewModel? themeViewModel;
+  final SettingsViewModel? settingsViewModel;
   final ReceiptCameraService? cameraService;
   final ReceiptThumbnailService? thumbnailService;
   final TtsSummaryService? ttsService;
@@ -64,6 +69,7 @@ class SpendWiseApp extends StatefulWidget {
     this.syncBackend,
     this.prefsService,
     this.themeViewModel,
+    this.settingsViewModel,
     this.cameraService,
     this.thumbnailService,
     this.ttsService,
@@ -80,6 +86,7 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
   late final CloudSyncBackend _syncBackend;
   late final PrefsService _prefsService;
   late final ThemeViewModel _themeViewModel;
+  late final SettingsViewModel _settingsViewModel;
   late final AuthViewModel _authViewModel;
   late final FinanceViewModel _financeViewModel;
   late final SyncViewModel _syncViewModel;
@@ -89,6 +96,7 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
   late final ReportExportService _exportService;
 
   late final bool _ownsThemeVm;
+  late final bool _ownsSettingsVm;
   late final bool _ownsTtsService;
 
   @override
@@ -107,6 +115,16 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
     _themeViewModel = widget.themeViewModel ?? ThemeViewModel();
     if (_ownsThemeVm) {
       unawaited(_themeViewModel.load());
+    }
+
+    _ownsSettingsVm = widget.settingsViewModel == null;
+    _settingsViewModel = widget.settingsViewModel ??
+        SettingsViewModel(
+          prefsService: _prefsService,
+          exchangeRateService: ExchangeRateService(prefsService: _prefsService),
+        );
+    if (_ownsSettingsVm) {
+      unawaited(_settingsViewModel.load());
     }
 
     _ownsTtsService = widget.ttsService == null;
@@ -133,6 +151,9 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
     if (_ownsThemeVm) {
       _themeViewModel.dispose();
     }
+    if (_ownsSettingsVm) {
+      _settingsViewModel.dispose();
+    }
     if (_ownsTtsService) {
       _ttsService.dispose();
     }
@@ -144,6 +165,9 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider<ThemeViewModel>.value(value: _themeViewModel),
+        ChangeNotifierProvider<SettingsViewModel>.value(
+          value: _settingsViewModel,
+        ),
         ChangeNotifierProvider<AuthViewModel>.value(value: _authViewModel),
         ChangeNotifierProvider<FinanceViewModel>.value(
           value: _financeViewModel,
@@ -151,14 +175,17 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
         ChangeNotifierProvider<SyncViewModel>.value(value: _syncViewModel),
         ChangeNotifierProvider<TtsSummaryService>.value(value: _ttsService),
       ],
-      child: Consumer<ThemeViewModel>(
-        builder: (context, themeVm, _) {
+      child: Consumer2<ThemeViewModel, SettingsViewModel>(
+        builder: (context, themeVm, settingsVm, _) {
           return MaterialApp(
             title: 'SpendWise',
             debugShowCheckedModeBanner: false,
             theme: SpendWiseTheme.light(),
             darkTheme: SpendWiseTheme.dark(),
             themeMode: themeVm.themeMode,
+            locale: settingsVm.locale,
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
             builder: (context, child) {
               final isDark = Theme.of(context).brightness == Brightness.dark;
               final iconBrightness =
@@ -270,13 +297,17 @@ class _SpendWiseRootGateState extends State<_SpendWiseRootGate>
 
     final financeVm = context.read<FinanceViewModel>();
     final syncVm = context.read<SyncViewModel>();
+    final settingsVm = context.read<SettingsViewModel>();
     final tts = context.read<TtsSummaryService>();
     unawaited(tts.stop());
     unawaited(financeVm.bindUser(nextUid));
     unawaited(syncVm.bindUser(user));
+    if (user != null) {
+      unawaited(settingsVm.syncFromUserProfile(user));
+    }
     if (user != null && _autoSyncedUid != nextUid) {
       _autoSyncedUid = nextUid;
-      unawaited(_restoreAndAutoSync(user, authVm, syncVm, financeVm));
+      unawaited(_restoreAndAutoSync(user, authVm, syncVm, financeVm, settingsVm));
     }
   }
 
@@ -285,6 +316,7 @@ class _SpendWiseRootGateState extends State<_SpendWiseRootGate>
     AuthViewModel authVm,
     SyncViewModel syncVm,
     FinanceViewModel financeVm,
+    SettingsViewModel settingsVm,
   ) async {
     if (syncVm.isFirebaseBacked || syncVm.isOnline) {
       final remote = await syncVm.fetchRemoteUserProfile(user.uid);
@@ -295,6 +327,8 @@ class _SpendWiseRootGateState extends State<_SpendWiseRootGate>
 
     final effectiveUser = authVm.currentUser ?? user;
     if (effectiveUser.uid != user.uid) return;
+    await settingsVm.syncFromUserProfile(effectiveUser);
+    if (!mounted) return;
     if (effectiveUser.isPro) {
       await syncVm.autoSyncOnLogin(effectiveUser);
       if (!mounted) return;
@@ -535,46 +569,62 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
   }
 
   Future<void> _toggleSpeakSummary() async {
+    final l10n = context.l10n;
+    final localeCode = Localizations.localeOf(context).languageCode;
+    final settingsVm = context.read<SettingsViewModel>();
     final tts = context.read<TtsSummaryService>();
     if (tts.isSpeaking) {
       await tts.stop();
       return;
     }
     final financeVm = context.read<FinanceViewModel>();
+    final overall = financeVm.overallBudget;
+    final budgetStatusText = overall != null
+        ? '${financeVm.statusForBudget(overall).localizedLabel(l10n)} (${financeVm.percentForBudget(overall)}%)'
+        : (financeVm.totalIncome > 0 && financeVm.totalExpense > financeVm.totalIncome
+            ? l10n.heroExceedsIncome
+            : l10n.statusOnTrack);
     final script = TtsSummaryService.buildMonthlySummaryScript(
-      monthLabel: SpendWiseFormatters.formatMonthLabel(financeVm.selectedMonth),
+      monthLabel: SpendWiseFormatters.formatMonthLabel(
+        financeVm.selectedMonth,
+        localeCode: localeCode,
+      ),
       totalIncome: financeVm.totalIncome,
       totalExpense: financeVm.totalExpense,
       netBalance: financeVm.netBalance,
-      budgetStatusText: financeVm.overallBudgetStatusLabel,
+      budgetStatusText: budgetStatusText,
+      languageCode: localeCode,
+      currencyCode: settingsVm.currencyCode,
     );
-    final started = await tts.speakSummary(script);
+    final started = await tts.speakSummary(script, languageCode: localeCode);
     if (!started && mounted) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
             duration: const Duration(seconds: 6),
-            content: Text(
-              'Voice unavailable (check media volume or Android TTS settings) — $script',
-            ),
+            content: Text(l10n.heroVoiceUnavailable(script)),
           ),
         );
     }
   }
 
   Future<void> _openQuickExportSheet() async {
+    final l10n = context.l10n;
+    final localeCode = Localizations.localeOf(context).languageCode;
     final financeVm = context.read<FinanceViewModel>();
     final user = context.read<AuthViewModel>().currentUser ?? widget.user;
-    final monthLabel =
-        SpendWiseFormatters.formatMonthLabel(financeVm.selectedMonth);
-    final count = financeVm.monthTransactions.length;
-    final entryText = count == 1 ? '1 entry' : '$count entries';
+    final monthLabel = SpendWiseFormatters.formatMonthLabel(
+      financeVm.selectedMonth,
+      localeCode: localeCode,
+    );
+    final entryText = l10n.commonEntriesCount(financeVm.monthTransactions.length);
 
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       builder: (sheetContext) {
+        final sL10n = sheetContext.l10n;
         final theme = Theme.of(sheetContext);
         final scheme = theme.colorScheme;
         return SafeArea(
@@ -586,14 +636,14 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Export $monthLabel',
+                  sL10n.profileExportMonthTitle(monthLabel),
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '$entryText ready for monthly summary export.',
+                  sL10n.profileExportReady(entryText),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -608,7 +658,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
                             unawaited(_exportPdf());
                           },
                     icon: const Icon(Icons.picture_as_pdf_rounded, size: 20),
-                    label: const Text('Export Monthly PDF'),
+                    label: Text(sL10n.profileExportPdfBtn),
                   ),
                   const SizedBox(height: 10),
                   OutlinedButton.icon(
@@ -619,11 +669,11 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
                             unawaited(_exportCsv());
                           },
                     icon: const Icon(Icons.table_chart_rounded, size: 20),
-                    label: const Text('Export Monthly CSV'),
+                    label: Text(sL10n.profileExportCsvBtn),
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Tip: Export CSV if your notes contain non-English characters.',
+                    sL10n.profileExportCsvTip,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
@@ -638,18 +688,18 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
                         SpendWiseTheme.controlRadius,
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.lock_rounded,
                           color: SpendWiseTheme.warmGold,
                           size: 20,
                         ),
-                        SizedBox(width: 10),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'One-tap PDF & CSV report export is included in SpendWise Pro (RM 5.90/mo).',
-                            style: TextStyle(fontSize: 13, height: 1.35),
+                            sL10n.profileExportLockedBanner,
+                            style: const TextStyle(fontSize: 13, height: 1.35),
                           ),
                         ),
                       ],
@@ -662,7 +712,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
                       unawaited(_openProUpgrade());
                     },
                     icon: const Icon(Icons.workspace_premium_rounded, size: 20),
-                    label: const Text('Explore SpendWise Pro'),
+                    label: Text(sL10n.goalsExplorePro),
                   ),
                 ],
               ],
@@ -674,7 +724,9 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
   }
 
   Future<void> _exportPdf() async {
+    final l10n = context.l10n;
     final financeVm = context.read<FinanceViewModel>();
+    final settingsVm = context.read<SettingsViewModel>();
     final user = context.read<AuthViewModel>().currentUser;
     if (user == null || _isExportingPdf) return;
     setState(() => _isExportingPdf = true);
@@ -688,9 +740,10 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         budgetEvaluations: evals,
         totalIncome: financeVm.totalIncome,
         totalExpense: financeVm.totalExpense,
+        currencyCode: settingsVm.currencyCode,
       );
       if (result.status != ShareResultStatus.dismissed) {
-        _showSnack('Monthly PDF report shared.');
+        _showSnack(l10n.profilePdfShared);
       }
     } catch (e) {
       _showSnack('PDF export failed: $e');
@@ -702,7 +755,9 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
   }
 
   Future<void> _exportCsv() async {
+    final l10n = context.l10n;
     final financeVm = context.read<FinanceViewModel>();
+    final settingsVm = context.read<SettingsViewModel>();
     if (_isExportingCsv) return;
     setState(() => _isExportingCsv = true);
     try {
@@ -710,9 +765,10 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         monthKey: financeVm.selectedMonth,
         transactions: financeVm.monthTransactions,
         categoryById: financeVm.categoryById,
+        currencyCode: settingsVm.currencyCode,
       );
       if (result.status != ShareResultStatus.dismissed) {
-        _showSnack('Monthly CSV report shared.');
+        _showSnack(l10n.profileCsvShared);
       }
     } catch (e) {
       _showSnack('CSV export failed: $e');
@@ -741,7 +797,10 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final localeCode = Localizations.localeOf(context).languageCode;
     final themeVm = context.watch<ThemeViewModel>();
+    final settingsVm = context.watch<SettingsViewModel>();
     final authVm = context.watch<AuthViewModel>();
     final financeVm = context.watch<FinanceViewModel>();
     final syncVm = context.watch<SyncViewModel>();
@@ -757,7 +816,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         onToggleTheme: themeVm.toggleTheme,
         onLoadSampleData: () async {
           await financeVm.seedDemoStudentData();
-          _showSnack('Loaded sample Malaysian student records.');
+          _showSnack(l10n.dashSampleLoaded);
         },
         onSpeakSummary: _toggleSpeakSummary,
         onOpenAdd: () => setState(() => _selectedIndex = 2),
@@ -829,18 +888,24 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         formattedLastSynced: syncVm.formattedLastSynced,
         syncStatusMessage: syncVm.statusMessage,
         syncErrorMessage: syncVm.errorMessage,
-        selectedMonthLabel:
-            SpendWiseFormatters.formatMonthLabel(financeVm.selectedMonth),
+        selectedMonthLabel: SpendWiseFormatters.formatMonthLabel(
+          financeVm.selectedMonth,
+          localeCode: localeCode,
+        ),
         monthEntryCount: financeVm.monthTransactions.length,
         isDarkMode: themeVm.isDarkMode,
+        localeCode: settingsVm.localeCode,
+        currencyCode: settingsVm.currencyCode,
+        hasLiveFxRates: settingsVm.hasLiveRates,
+        isRefreshingFxRates: settingsVm.isRefreshingRates,
         isExportingPdf: _isExportingPdf,
         isExportingCsv: _isExportingCsv,
         onUpdateName: (newName) async {
           final ok = await authVm.updateDisplayName(newName);
           _showSnack(
             ok
-                ? 'Display name updated.'
-                : (authVm.errorMessage ?? 'Could not update display name.'),
+                ? l10n.profileNameUpdated
+                : (authVm.errorMessage ?? l10n.commonGenericError),
           );
         },
         onSendEmailVerification: () async {
@@ -848,34 +913,34 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
           _showSnack(
             ok
                 ? (authVm.isFirebaseBacked
-                    ? 'Verification email sent.'
-                    : 'Local Preview: email verification simulated.')
-                : (authVm.errorMessage ?? 'Could not send verification email.'),
+                    ? l10n.profileVerifySentCloud
+                    : l10n.profileVerifySentLocal)
+                : (authVm.errorMessage ?? l10n.commonGenericError),
           );
         },
         onReloadVerification: () async {
           final ok = await authVm.reloadUser();
           if (!ok) {
             _showSnack(
-              authVm.errorMessage ?? 'Could not refresh account status.',
+              authVm.errorMessage ?? l10n.commonGenericError,
             );
             return;
           }
           final verified = authVm.currentUser?.emailVerified ?? false;
           if (verified) {
             if (!authVm.isFirebaseBacked) {
-              _showSnack('Email is verified.');
+              _showSnack(l10n.profileEmailVerified);
             } else if (authVm.lastCloudMirrorSucceeded) {
-              _showSnack('Email verified and synced to cloud!');
+              _showSnack(l10n.profileVerifiedSynced);
             } else {
               _showSnack(
-                'Email verified locally, but cloud sync failed (${authVm.lastCloudMirrorError ?? 'offline'}). Will retry when online.',
+                l10n.profileVerifiedOffline(
+                  authVm.lastCloudMirrorError ?? l10n.commonOffline,
+                ),
               );
             }
           } else {
-            _showSnack(
-              'Still unverified. Check your inbox or Spam folder, click the link, then tap Refresh.',
-            );
+            _showSnack(l10n.profileStillUnverified);
           }
         },
         onSendPasswordReset: () async {
@@ -883,12 +948,24 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
           _showSnack(
             ok
                 ? (authVm.isFirebaseBacked
-                    ? 'Password reset link sent to ${user.email}. Check Spam/Junk if needed.'
-                    : 'Local Preview: no real reset email was sent.')
-                : (authVm.errorMessage ?? 'Could not send reset link.'),
+                    ? l10n.authResetSentCloud(user.email)
+                    : l10n.authResetSentLocal)
+                : (authVm.errorMessage ?? l10n.commonGenericError),
           );
         },
         onToggleDarkMode: themeVm.setDarkMode,
+        onChangeLocale: (nextLocale) async {
+          await settingsVm.setLocaleCode(nextLocale);
+          await authVm.setLocaleCode(nextLocale);
+        },
+        onChangeCurrency: (nextCurrency) async {
+          await settingsVm.setCurrencyCode(nextCurrency);
+          await authVm.setCurrencyCode(nextCurrency);
+        },
+        onRefreshFxRates: () async {
+          final ok = await settingsVm.refreshExchangeRates();
+          _showSnack(ok ? l10n.addFxRatesUpdated : l10n.addFxRatesFallback);
+        },
         onTogglePro: (enabled) async {
           await authVm.setPlanTier(enabled ? PlanTier.pro : PlanTier.free);
           final updated = authVm.currentUser;
@@ -918,7 +995,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         onExportCsv: _exportCsv,
         onLoadDemoData: () async {
           await financeVm.seedDemoStudentData();
-          _showSnack('Loaded sample Malaysian student records.');
+          _showSnack(l10n.dashSampleLoaded);
         },
         onClearDemoData: () async {
           final receiptFiles = financeVm.transactions
@@ -929,7 +1006,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
           for (final fileName in receiptFiles) {
             await widget.cameraService.deleteReceiptFile(fileName);
           }
-          _showSnack('All account records cleared.');
+          _showSnack(l10n.profileAllCleared);
         },
         onSignOut: () {
           unawaited(authVm.signOut());

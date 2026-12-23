@@ -1,0 +1,542 @@
+{
+  "@@locale": "en",
+  "appName": "SpendWise",
+  "appTagline": "Smart money habits for students",
+  "appFooterVersion": "SpendWise v1.1.0 · Offline-First Personal Finance",
+
+  "navHome": "Home",
+  "navHistory": "History",
+  "navAdd": "Add",
+  "navBudgets": "Budgets",
+  "navProfile": "Profile",
+
+  "commonCancel": "Cancel",
+  "commonSave": "Save",
+  "commonCreate": "Create",
+  "commonEdit": "Edit",
+  "commonDelete": "Delete",
+  "commonRemove": "Remove",
+  "commonClose": "Close",
+  "commonRetry": "Retry",
+  "commonReset": "Reset",
+  "commonUndo": "Undo",
+  "commonGotIt": "Got it",
+  "commonView": "View",
+  "commonSettings": "Settings",
+  "commonClear": "Clear",
+  "commonManage": "Manage",
+  "commonSeeAll": "See All",
+  "commonAddPlus": "+ Add",
+  "commonNone": "None",
+  "commonYes": "Yes",
+  "commonNo": "No",
+  "commonLoading": "Please wait",
+  "commonSaving": "Saving...",
+  "commonInProgress": "In progress",
+  "commonLightMode": "Switch to light mode",
+  "commonDarkMode": "Switch to dark mode",
+  "commonPreviousMonth": "Previous month",
+  "commonNextMonth": "Next month",
+  "commonGenericError": "Something went wrong. Please try again.",
+  "commonProBadge": "PRO",
+  "commonFreeBadge": "FREE",
+  "commonDemo": "Demo",
+  "commonOnline": "Online",
+  "commonOffline": "Offline",
+  "commonExpense": "Expense",
+  "commonExpenses": "Expenses",
+  "commonIncome": "Income",
+  "commonAll": "All",
+  "commonToday": "Today",
+  "commonYesterday": "Yesterday",
+  "commonOther": "Other",
+  "commonEntriesCount": "{count, plural, =1{1 entry} other{{count} entries}}",
+  "@commonEntriesCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "commonTransactionsCount": "{count, plural, =1{1 transaction} other{{count} transactions}}",
+  "@commonTransactionsCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
+  "statusOnTrack": "On Track",
+  "statusNearLimit": "Near Limit",
+  "statusOverBudget": "Over Budget",
+
+  "catFood": "Food",
+  "catTransport": "Transport",
+  "catStudy": "Study",
+  "catBills": "Bills",
+  "catShopping": "Shopping",
+  "catAllowance": "Allowance",
+  "catOther": "Other",
+
+  "authCloudReady": "Cloud account ready",
+  "authLocalPreviewBadge": "Local Offline Preview",
+  "authSignIn": "Sign In",
+  "authRegister": "Register",
+  "authCreateAccount": "Create Account",
+  "authFullName": "Full name",
+  "authEmail": "Email",
+  "authEmailHint": "name@student.upm.edu.my",
+  "authPassword": "Password",
+  "authPasswordHelper": "At least 6 characters",
+  "authShowPassword": "Show password",
+  "authHidePassword": "Hide password",
+  "authForgotPassword": "Forgot Password?",
+  "authContinueLocalPreview": "Continue in Local Preview",
+  "authPrivacyNote": "Only your name, email, and records you enter are stored. No bank login required.",
+  "authDismissError": "Dismiss error",
+  "authResetPasswordTitle": "Reset password",
+  "authResetPasswordCloudMsg": "Enter your account email and we will send you a reset link.",
+  "authResetPasswordLocalMsg": "You are in Local Preview, so no real email will be sent.",
+  "authAccountEmailLabel": "Account email",
+  "authSendLink": "Send Link",
+  "authResetSentCloud": "If {email} is registered, a reset link is on its way. Check your Spam/Junk folder if it does not arrive.",
+  "@authResetSentCloud": {
+    "placeholders": { "email": { "type": "String" } }
+  },
+  "authResetSentLocal": "Local Preview: no real email was sent.",
+  "authErrNameEmpty": "Please enter your name.",
+  "authErrNameShort": "Name must have at least 2 characters.",
+  "authErrEmailEmpty": "Please enter your email.",
+  "authErrEmailInvalid": "Please enter a valid email address.",
+  "authErrPasswordEmpty": "Please enter your password.",
+  "authErrPasswordCreate": "Please create a password.",
+  "authErrPasswordShort": "Use at least 6 characters.",
+
+  "heroNetBalance": "Net Balance",
+  "heroMonthlyBudgetUsed": "Monthly budget used",
+  "heroReadSummary": "Read summary aloud",
+  "heroStopReading": "Stop reading",
+  "heroExceedsIncome": "Spending exceeds income",
+  "heroVoiceUnavailable": "Voice unavailable (check media volume or Android TTS settings) — {script}",
+  "@heroVoiceUnavailable": {
+    "placeholders": { "script": { "type": "String" } }
+  },
+
+  "dashQuickExpense": "Expense",
+  "dashQuickReceipt": "Receipt",
+  "dashQuickBudget": "Budget",
+  "dashQuickExport": "Export",
+  "dashBudgetExceeded": "Budget limit exceeded",
+  "dashBudgetApproaching": "Approaching budget limit",
+  "dashFreeAlertReached": "{count} budget threshold reached — upgrade to Pro for instant 80%/100% alerts.",
+  "@dashFreeAlertReached": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "dashFreeAlertPromo": "Enable SpendWise Pro for instant 80%/100% budget alerts & cloud sync.",
+  "dashDailyAvg": "Daily Avg",
+  "dashSavingsRate": "Savings Rate",
+  "dashTopCategory": "Top Category",
+  "dashAnalyticsTitle": "Spending Analytics",
+  "dashTabCategories": "Categories",
+  "dashTabSixMonth": "6-Month",
+  "dashNoDataInMonth": "No {type} data in {month}",
+  "@dashNoDataInMonth": {
+    "placeholders": {
+      "type": { "type": "String" },
+      "month": { "type": "String" }
+    }
+  },
+  "dashAddDataHint": "Add a {type} record to view your category breakdown.",
+  "@dashAddDataHint": {
+    "placeholders": { "type": { "type": "String" } }
+  },
+  "dashAddRecord": "Add Record",
+  "dashTotalType": "Total {type}",
+  "@dashTotalType": {
+    "placeholders": { "type": { "type": "String" } }
+  },
+  "dashBarHint": "Tap any bar once transactions are logged to inspect monthly totals.",
+  "dashRecentTransactions": "Recent Transactions",
+  "dashNoRecordsInMonth": "No records in {month}",
+  "@dashNoRecordsInMonth": {
+    "placeholders": { "month": { "type": "String" } }
+  },
+  "dashNoRecordsSubtitle": "Log your first expense or allowance to see charts and monthly insights come alive.",
+  "dashAddFirstTx": "Add First Transaction",
+  "dashTrySampleData": "Try Sample Student Data",
+  "dashSampleLoaded": "Loaded sample Malaysian student records.",
+  "dashDeletedTx": "Deleted {amount}",
+  "@dashDeletedTx": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "dashUndoFailed": "Could not undo delete: {error}",
+  "@dashUndoFailed": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+  "dashDeleteFailed": "Could not delete record: {error}",
+  "@dashDeleteFailed": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+
+  "historyTitle": "History",
+  "historySearchHint": "Search notes, categories, or amounts...",
+  "historyClearSearch": "Clear search",
+  "historyAllMonths": "All Months",
+  "historyWithReceipt": "With Receipt",
+  "historyCategory": "Category",
+  "historyFilterByCategory": "Filter by Category",
+  "historyAllCategories": "All Categories",
+  "historyEmptyTitle": "No transactions yet",
+  "historyEmptySubtitle": "Start logging your daily campus meals, transport, or allowance to build your history.",
+  "historyRecordTx": "Record Transaction",
+  "historyNoMatchTitle": "No matching entries",
+  "historyNoMatchSubtitle": "Try clearing search text or switching to All Months to see more records.",
+  "historyClearFilters": "Clear Filters",
+  "historyReceiptTag": "Receipt",
+
+  "addTitle": "Quick Add",
+  "addEditTitle": "Edit Transaction",
+  "addIncomeAmount": "Income Amount",
+  "addExpenseAmount": "Expense Amount",
+  "addAmountHintEmpty": "Enter an amount.",
+  "addAmountHintPositive": "Amount must be greater than 0.",
+  "addAmountHintMax": "Amount is unrealistically large.",
+  "addCategoryLabel": "Category",
+  "addLoadingCategories": "Loading categories...",
+  "addDateLabel": "Date",
+  "addNoteLabel": "Note (optional)",
+  "addNoteHint": "e.g. Nasi lemak, MRT reload, lab printing",
+  "addReceiptTitle": "Receipt Photo (Optional)",
+  "addReceiptHint": "Attach a compressed receipt photo for self-checks or club claims. Stored privately on your device.",
+  "addReceiptCamera": "Camera",
+  "addReceiptGallery": "Gallery",
+  "addReceiptAttached": "Receipt attached",
+  "addReceiptAttachedWithSize": "Receipt attached ({size})",
+  "@addReceiptAttachedWithSize": {
+    "placeholders": { "size": { "type": "String" } }
+  },
+  "addReceiptStoredPrivately": "{size} · Stored privately",
+  "@addReceiptStoredPrivately": {
+    "placeholders": { "size": { "type": "String" } }
+  },
+  "addReceiptTapPreview": "Tap preview to inspect full receipt",
+  "addReceiptPreviewTooltip": "Preview receipt",
+  "addReceiptRemoveTooltip": "Remove receipt",
+  "addSaveExpense": "Save Expense",
+  "addSaveIncome": "Save Income",
+  "addUpdateTx": "Update Transaction",
+  "addSavedMsg": "{type} {amount} saved.",
+  "@addSavedMsg": {
+    "placeholders": {
+      "type": { "type": "String" },
+      "amount": { "type": "String" }
+    }
+  },
+  "addSelectCurrency": "Select Currency",
+  "addBaseCurrencyBadge": "Base",
+  "addFxRateInfo": "1 {from} ≈ {rate} {to}",
+  "@addFxRateInfo": {
+    "placeholders": {
+      "from": { "type": "String" },
+      "rate": { "type": "String" },
+      "to": { "type": "String" }
+    }
+  },
+  "addFxConverted": "Converted: {amount}",
+  "@addFxConverted": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "addFxEditRate": "Edit Rate",
+  "addFxRefresh": "Refresh",
+  "addFxRatesUpdated": "Exchange rates updated.",
+  "addFxRatesFallback": "Offline — using built-in reference rates.",
+  "addFxCustomRateTitle": "Custom Exchange Rate",
+  "addFxCustomRateLabel": "1 {from} equals ({to})",
+  "@addFxCustomRateLabel": {
+    "placeholders": {
+      "from": { "type": "String" },
+      "to": { "type": "String" }
+    }
+  },
+  "addFxCustomRateHint": "Leave blank to use default rate.",
+  "addFxRateInvalid": "Enter a valid positive rate.",
+  "addFxResetRate": "Use Auto",
+  "addFxLiveLabel": "Live rate",
+  "addFxReferenceLabel": "Reference rate",
+  "addFxManualLabel": "Manual rate",
+
+  "detailNoteEmpty": "No note added",
+  "detailOriginalAmount": "Original Amount",
+  "detailReceiptAttached": "Receipt Attached",
+  "detailCloudThumb": "Compact cloud thumbnail",
+
+  "budgetsTitle": "Budgets & Goals",
+  "budgetsCategoriesBtn": "Categories",
+  "budgetsOverallTitle": "Overall Monthly Budget",
+  "budgetsSpentSoFar": "Spent so far: {amount}",
+  "@budgetsSpentSoFar": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "budgetsSetOverallBtn": "Set Overall Monthly Budget",
+  "budgetsSpent": "Spent",
+  "budgetsRemaining": "Remaining",
+  "budgetsOverBy": "Over by",
+  "budgetsLimitLabel": "Limit: {amount}",
+  "@budgetsLimitLabel": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "budgetsLeft": "{amount} left",
+  "@budgetsLeft": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "budgetsOverByValue": "Over by {amount}",
+  "@budgetsOverByValue": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "budgetsCategorySection": "Category Budgets",
+  "budgetsNoCatTitle": "No category limits yet",
+  "budgetsNoCatSubtitle": "Set limits on categories like Food or Shopping to track your allowance comfortably.",
+  "budgetsAddCatBtn": "Add Category Budget",
+  "budgetsSetDialogTitle": "Set Monthly Budget",
+  "budgetsEditDialogTitle": "Edit Budget",
+  "budgetsMonthPrefix": "Month: {month}",
+  "@budgetsMonthPrefix": {
+    "placeholders": { "month": { "type": "String" } }
+  },
+  "budgetsScopeLabel": "Budget Scope",
+  "budgetsExistingLimit": "Existing limit: {amount} — saving will update it.",
+  "@budgetsExistingLimit": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "budgetsMonthlyLimitLabel": "Monthly Limit ({code})",
+  "@budgetsMonthlyLimitLabel": {
+    "placeholders": { "code": { "type": "String" } }
+  },
+  "budgetsSaveBtn": "Save Budget",
+  "budgetsSavedMsg": "Budget saved.",
+  "budgetsRemoveTitle": "Remove budget?",
+  "budgetsRemoveBody": "Remove the {label} limit for this month?",
+  "@budgetsRemoveBody": {
+    "placeholders": { "label": { "type": "String" } }
+  },
+  "budgetsRemovedMsg": "{label} removed.",
+  "@budgetsRemovedMsg": {
+    "placeholders": { "label": { "type": "String" } }
+  },
+
+  "alertDialogTitle": "Budget alert",
+  "alertDialogLine": "{status} · {percent}% used\n{spent} of {limit}",
+  "@alertDialogLine": {
+    "placeholders": {
+      "status": { "type": "String" },
+      "percent": { "type": "int" },
+      "spent": { "type": "String" },
+      "limit": { "type": "String" }
+    }
+  },
+
+  "goalsSection": "Savings Goals (Pro)",
+  "goalsNewAction": "+ New Goal",
+  "goalsNoGoalsTitle": "No savings goals yet",
+  "goalsNoGoalsSubtitle": "Plan ahead for semester fees, textbooks, or a new laptop with progress milestones.",
+  "goalsCreateBtn": "Create Savings Goal",
+  "goalsUnlockTitle": "Unlock Savings Goals",
+  "goalsUnlockSubtitle": "Part of SpendWise Pro Pack (RM 5.90/mo)",
+  "goalsUnlockBody": "Track semester fees, textbooks, or trip milestones alongside instant 80%/100% budget alerts and cloud backup.",
+  "goalsExplorePro": "Explore SpendWise Pro",
+  "goalsNewTitle": "New Savings Goal",
+  "goalsEditTitle": "Edit Savings Goal",
+  "goalsTitleLabel": "Goal title",
+  "goalsTitleHint": "e.g. Semester Fees, New Laptop",
+  "goalsTitleEmpty": "Please enter a goal title.",
+  "goalsTargetLabel": "Target Amount ({code})",
+  "@goalsTargetLabel": {
+    "placeholders": { "code": { "type": "String" } }
+  },
+  "goalsCurrentSavedLabel": "Current Saved ({code})",
+  "@goalsCurrentSavedLabel": {
+    "placeholders": { "code": { "type": "String" } }
+  },
+  "goalsDeadlineLabel": "Deadline: {date}",
+  "@goalsDeadlineLabel": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "goalsSaveBtn": "Save Goal",
+  "goalsSavedMsg": "Savings goal \"{title}\" saved.",
+  "@goalsSavedMsg": {
+    "placeholders": { "title": { "type": "String" } }
+  },
+  "goalsTopUpTitle": "Top Up \"{title}\"",
+  "@goalsTopUpTitle": {
+    "placeholders": { "title": { "type": "String" } }
+  },
+  "goalsAddAmountLabel": "Add Amount ({code})",
+  "@goalsAddAmountLabel": {
+    "placeholders": { "code": { "type": "String" } }
+  },
+  "goalsAddSavingsBtn": "Add Savings",
+  "goalsToppedUpMsg": "Added {amount} to {title}.",
+  "@goalsToppedUpMsg": {
+    "placeholders": {
+      "amount": { "type": "String" },
+      "title": { "type": "String" }
+    }
+  },
+  "goalsDeleteTitle": "Delete savings goal?",
+  "goalsDeleteBody": "Delete \"{title}\" permanently from your goals?",
+  "@goalsDeleteBody": {
+    "placeholders": { "title": { "type": "String" } }
+  },
+  "goalsReached": "Reached",
+  "goalsDueDate": "Due {date}",
+  "@goalsDueDate": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "goalsSavedField": "Saved",
+  "goalsTargetField": "Target",
+  "goalsRemainingField": "Remaining",
+  "goalsTopUpBtn": "Top Up",
+
+  "catsTitle": "Manage Categories",
+  "catsNewBtn": "New Category",
+  "catsEditBtn": "Edit Category",
+  "catsDefaultHeader": "Default Categories ({count}, protected)",
+  "@catsDefaultHeader": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "catsDefaultDesc": "Built-in categories including Other stay protected for reliable cross-device sync and safe transaction reassignment.",
+  "catsDefaultBadge": "Default",
+  "catsCustomHeader": "Custom Categories ({count})",
+  "@catsCustomHeader": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "catsEmptyTitle": "No custom categories yet",
+  "catsEmptySubtitle": "Create categories like Coffee, Printing, or Club Dues with your own icon and color.",
+  "catsCreateBtn": "Create Category",
+  "catsNameLabel": "Category name",
+  "catsNameHint": "e.g. Coffee, Printing, Club Dues",
+  "catsPreviewDefault": "Category Preview",
+  "catsNameEmpty": "Please enter a category name.",
+  "catsNameDuplicate": "A category with this name already exists.",
+  "catsChooseIcon": "Choose Icon (16)",
+  "catsChooseColor": "Choose Color (12)",
+  "catsCreatedMsg": "Category \"{name}\" created.",
+  "@catsCreatedMsg": { "placeholders": { "name": { "type": "String" } } },
+  "catsUpdatedMsg": "Category \"{name}\" updated.",
+  "@catsUpdatedMsg": { "placeholders": { "name": { "type": "String" } } },
+  "catsDeleteTitle": "Delete \"{name}\"?",
+  "@catsDeleteTitle": { "placeholders": { "name": { "type": "String" } } },
+  "catsDeleteBody": "Linked transactions will move to Other and linked budgets will be removed.",
+  "catsDeleteCountNote": "{count, plural, =1{1 transaction is currently using this category.} other{{count} transactions are currently using this category.}}",
+  "@catsDeleteCountNote": { "placeholders": { "count": { "type": "int" } } },
+  "catsDeletedMsg": "Deleted \"{name}\". Linked entries moved to Other.",
+  "@catsDeletedMsg": { "placeholders": { "name": { "type": "String" } } },
+
+  "profileTitle": "Profile & Sync",
+  "profileGuest": "Guest",
+  "profileNotSignedIn": "Not signed in",
+  "profileEditName": "Edit display name",
+  "profileDisplayNameLabel": "Display name",
+  "profileEmailVerified": "Email verified",
+  "profileEmailUnverifiedCloud": "Email not verified. Check your inbox after you request a link, then tap Refresh.",
+  "profileEmailUnverifiedLocal": "Email not verified. Local Preview cannot send real emails.",
+  "profileRefresh": "Refresh",
+  "profileVerifyEmail": "Verify Email",
+  "profileCopyUid": "Copy UID",
+  "profileUidCopied": "UID copied.",
+  "profileProTitle": "SpendWise Pro",
+  "profileProActive": "Active. Tap to view your benefits.",
+  "profileProPromo": "Cloud backup, budget alerts, exports, and goals from RM 5.90/month.",
+  "profileSyncSection": "Cloud Backup & Sync",
+  "profileBackendLabel": "Backend",
+  "profileBackendFirestore": "Cloud Firestore",
+  "profileBackendLocalDemo": "Local Demo Sync",
+  "profileLastSynced": "Last synced",
+  "profileSyncThumbsTitle": "Sync Compact Receipt Thumbnails (<150 KB)",
+  "profileSyncThumbsSubtitle": "Off by default. Uploads only small previews; full receipt photos never leave this device.",
+  "profileSyncHintPro": "Cloud backup is a Pro feature. Your records stay on this device.",
+  "profileSyncHintOffline": "You are offline. Changes are saved here and can sync later.",
+  "profileSyncNow": "Sync Now",
+  "profileSyncing": "Syncing...",
+  "profileExportSection": "Monthly Report Export",
+  "profileEntriesToExport": "{entries} to export",
+  "@profileEntriesToExport": { "placeholders": { "entries": { "type": "String" } } },
+  "profileExportProOnly": "PDF and CSV export is a Pro feature.",
+  "profileExportPdf": "Export PDF",
+  "profileExportCsv": "Export CSV",
+  "profileExportMonthTitle": "Export {month}",
+  "@profileExportMonthTitle": { "placeholders": { "month": { "type": "String" } } },
+  "profileExportReady": "{entries} ready for monthly summary export.",
+  "@profileExportReady": { "placeholders": { "entries": { "type": "String" } } },
+  "profileExportPdfBtn": "Export Monthly PDF",
+  "profileExportCsvBtn": "Export Monthly CSV",
+  "profileExportCsvTip": "Tip: Export CSV if your notes contain non-English characters.",
+  "profileExportLockedBanner": "One-tap PDF & CSV report export is included in SpendWise Pro (RM 5.90/mo).",
+  "profilePrefsSection": "Preferences & Tools",
+  "profileDarkMode": "Dark Mode",
+  "profileLanguage": "Language",
+  "profileLangSystem": "Follow System",
+  "profileLangEn": "English",
+  "profileLangZh": "简体中文",
+  "profileBaseCurrency": "Base Currency",
+  "profileCurrencyNote": "Switching changes display symbols and default entry currency. Existing record amounts are not converted automatically.",
+  "profileFxRates": "Exchange Rates",
+  "profileFxUpdatedAt": "Updated {time}",
+  "@profileFxUpdatedAt": { "placeholders": { "time": { "type": "String" } } },
+  "profileFxUsingFallback": "Built-in reference rates",
+  "profileManageCategories": "Manage Categories",
+  "profileResetPassword": "Reset Password",
+  "profileResetPasswordTitle": "Reset password?",
+  "profileResetPasswordMsg": "Send a password reset link to {email}? Check your Spam/Junk folder if it does not arrive.",
+  "@profileResetPasswordMsg": { "placeholders": { "email": { "type": "String" } } },
+  "profileDemoTools": "Demo Data Tools",
+  "profileLoadDemo": "Load Demo",
+  "profileClearData": "Clear Data",
+  "profileLoadDemoTitle": "Load demo data?",
+  "profileLoadDemoMsg": "Sample student transactions, budgets, and a savings goal will be added to this account.",
+  "profileClearTitle": "Clear all records?",
+  "profileClearMsg": "This removes every transaction, budget, and goal in this account, including ones you added yourself.",
+  "profileClearConfirm": "Clear Records",
+  "profileSignOut": "Sign Out",
+  "profileSignOutTitle": "Sign out?",
+  "profileSignOutMsg": "You will need to sign in again to see your records.",
+  "profileNameUpdated": "Display name updated.",
+  "profileVerifySentCloud": "Verification email sent.",
+  "profileVerifySentLocal": "Local Preview: email verification simulated.",
+  "profileVerifiedSynced": "Email verified and synced to cloud!",
+  "profileVerifiedOffline": "Email verified locally, but cloud sync failed ({error}). Will retry when online.",
+  "@profileVerifiedOffline": { "placeholders": { "error": { "type": "String" } } },
+  "profileStillUnverified": "Still unverified. Check your inbox or Spam folder, click the link, then tap Refresh.",
+  "profileAllCleared": "All account records cleared.",
+  "profilePdfShared": "Monthly PDF report shared.",
+  "profileCsvShared": "Monthly CSV report shared.",
+
+  "proTitle": "SpendWise Pro",
+  "proPlanLabel": "Pro plan",
+  "proFreeLabel": "Free plan",
+  "proHeroTitle": "Stay ahead of your budget",
+  "proHeroBody": "Get an alert at 80% and 100%, back up your records and share reports for club claims.",
+  "proDemoNotice": "Academic Demo Mode — In-App Switch (No Real Payment)",
+  "proYearly": "Yearly · Save 30%",
+  "proMonthly": "Monthly",
+  "proYearlySub": "RM 4.16/mo equivalent · Save RM 20.90 a year",
+  "proMonthlySub": "RM 5.90 each month · RM 70.80 over 12 months",
+  "proCompareTitle": "Compare plans",
+  "proFeatCore": "5 Core Functions & Offline SQLite",
+  "proFeatCamera": "Camera Receipt Capture & Compression",
+  "proFeatCharts": "Basic Monthly Charts & Summaries",
+  "proFeatSync": "Firebase Cloud Backup & Multi-Device Sync",
+  "proFeatThumb": "Optional Compact Cloud Receipt Thumbnails (<150 KB)",
+  "proFeatAlerts": "Instant 80% / 100% Budget-Limit Alerts",
+  "proFeatExport": "One-Tap Monthly PDF & CSV Report Export",
+  "proFeatGoals": "Custom Savings Goals & Top-Ups",
+  "proFooterNote": "Priced for Malaysian students — less than one campus drink per month, zero ads, no bank login required.",
+  "proSwitchToFree": "Switch Back to Free (Demo)",
+  "proActivateDemo": "Activate Pro (Demo)",
+
+  "receiptViewerDefaultTitle": "Receipt",
+  "receiptViewerClose": "Close receipt viewer",
+  "receiptViewerLocalOriginal": "Local Original",
+  "receiptViewerCloudThumb": "Compact Cloud Thumbnail",
+  "receiptViewerDeviceOnly": "Device Only",
+  "receiptViewerZoomHint": "Pinch to zoom (1.0x–4.5x) · Drag to pan",
+  "receiptViewerUnavailableTitle": "Receipt image is stored on the original device only.",
+  "receiptViewerUnavailableBody": "Full receipt photos remain private on the device where they were captured. Enable Pro thumbnail sync in Profile to preview compact receipts across devices."
+}

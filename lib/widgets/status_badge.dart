@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n_extensions.dart';
 import '../theme/spendwise_theme.dart';
 
 /// Pill that always shows icon + text + color together, so a status is still
@@ -27,7 +28,7 @@ class StatusBadge extends StatelessWidget {
     bool onDark = false,
   }) {
     return StatusBadge(
-      label: overrideLabel ?? status.label,
+      label: overrideLabel ?? status.localizedLabel(context.l10n),
       icon: status.icon,
       color: onDark ? status.onDarkColor : status.color(context),
       onDark: onDark,

@@ -489,6 +489,8 @@ class FinanceViewModel extends ChangeNotifier {
     required String note,
     String? receiptFile,
     String? receiptThumbBase64,
+    double? originalAmount,
+    String? originalCurrency,
   }) async {
     final uid = _requireUid();
     if (!amount.isFinite || amount <= 0) {
@@ -496,13 +498,19 @@ class FinanceViewModel extends ChangeNotifier {
     }
     if (amount > maxTransactionAmount) {
       throw ArgumentError(
-        'Transaction amount cannot exceed RM ${maxTransactionAmount.toStringAsFixed(2)}.',
+        'Transaction amount cannot exceed ${SpendWiseFormatters.formatMoney(maxTransactionAmount)}.',
       );
     }
 
     final resolvedCategoryId = _categoryById.containsKey(categoryId)
         ? categoryId
         : CategoryItem.otherCategoryIdFor(uid);
+
+    final hasOrig = originalAmount != null &&
+        originalAmount.isFinite &&
+        originalAmount > 0 &&
+        originalCurrency != null &&
+        originalCurrency.trim().isNotEmpty;
 
     final item = TransactionItem(
       id: (id != null && id.trim().isNotEmpty) ? id.trim() : _uuid.v4(),
@@ -520,6 +528,8 @@ class FinanceViewModel extends ChangeNotifier {
           (receiptThumbBase64 != null && receiptThumbBase64.trim().isNotEmpty)
               ? receiptThumbBase64.trim()
               : null,
+      originalAmount: hasOrig ? (originalAmount * 100).round() / 100.0 : null,
+      originalCurrency: hasOrig ? originalCurrency.trim().toUpperCase() : null,
       updatedAt: _nowProvider().millisecondsSinceEpoch,
       isDeleted: false,
     );
@@ -612,7 +622,7 @@ class FinanceViewModel extends ChangeNotifier {
     }
     if (limitAmount > maxBudgetAmount) {
       throw ArgumentError(
-        'Budget limit cannot exceed RM ${maxBudgetAmount.toStringAsFixed(2)}.',
+        'Budget limit cannot exceed ${SpendWiseFormatters.formatMoney(maxBudgetAmount)}.',
       );
     }
 
@@ -662,7 +672,7 @@ class FinanceViewModel extends ChangeNotifier {
     }
     if (targetAmount > maxSavingsGoalAmount) {
       throw ArgumentError(
-        'Target amount cannot exceed RM ${maxSavingsGoalAmount.toStringAsFixed(2)}.',
+        'Target amount cannot exceed ${SpendWiseFormatters.formatMoney(maxSavingsGoalAmount)}.',
       );
     }
     if (currentAmount != null && (!currentAmount.isFinite || currentAmount < 0)) {
@@ -670,7 +680,7 @@ class FinanceViewModel extends ChangeNotifier {
     }
     if (currentAmount != null && currentAmount > maxSavingsGoalAmount) {
       throw ArgumentError(
-        'Current saved amount cannot exceed RM ${maxSavingsGoalAmount.toStringAsFixed(2)}.',
+        'Current saved amount cannot exceed ${SpendWiseFormatters.formatMoney(maxSavingsGoalAmount)}.',
       );
     }
 
@@ -723,7 +733,7 @@ class FinanceViewModel extends ChangeNotifier {
         (((existing.currentAmount + addAmount) * 100).round()) / 100.0;
     if (nextCurrent > maxSavingsGoalAmount) {
       throw ArgumentError(
-        'Total saved amount cannot exceed RM ${maxSavingsGoalAmount.toStringAsFixed(2)}.',
+        'Total saved amount cannot exceed ${SpendWiseFormatters.formatMoney(maxSavingsGoalAmount)}.',
       );
     }
 

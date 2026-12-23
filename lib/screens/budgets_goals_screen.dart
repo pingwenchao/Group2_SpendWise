@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n_extensions.dart';
 import '../models/budget_item.dart';
 import '../models/category_item.dart';
 import '../models/savings_goal.dart';
@@ -27,13 +28,15 @@ class BudgetsGoalsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final localeCode = Localizations.localeOf(context).languageCode;
     final vm = context.watch<FinanceViewModel>();
     final overall = vm.overallBudget;
     final categoryBudgets = vm.categoryBudgets;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Budgets & Goals'),
+        title: Text(l10n.budgetsTitle),
         actions: [
           TextButton.icon(
             onPressed: () {
@@ -44,7 +47,7 @@ class BudgetsGoalsScreen extends StatelessWidget {
               );
             },
             icon: const Icon(Icons.category_rounded, size: 18),
-            label: const Text('Categories'),
+            label: Text(l10n.budgetsCategoriesBtn),
           ),
           const SizedBox(width: 4),
         ],
@@ -61,8 +64,10 @@ class BudgetsGoalsScreen extends StatelessWidget {
                 children: [
                   // 1. Month Switcher
                   _MonthSwitcherCard(
-                    monthLabel:
-                        SpendWiseFormatters.formatMonthLabel(vm.selectedMonth),
+                    monthLabel: SpendWiseFormatters.formatMonthLabel(
+                      vm.selectedMonth,
+                      localeCode: localeCode,
+                    ),
                     onPrevious: vm.previousMonth,
                     onNext: vm.nextMonth,
                   ),
@@ -89,7 +94,7 @@ class BudgetsGoalsScreen extends StatelessWidget {
                               context,
                               vm,
                               overall,
-                              'Overall Monthly Budget',
+                              l10n.budgetsOverallTitle,
                             )
                         : null,
                   ),
@@ -97,18 +102,16 @@ class BudgetsGoalsScreen extends StatelessWidget {
 
                   // 3. Per-Category Budgets Section
                   SectionHeader(
-                    title: 'Category Budgets',
-                    actionLabel: '+ Add',
+                    title: l10n.budgetsCategorySection,
+                    actionLabel: l10n.commonAddPlus,
                     onAction: () => _openBudgetDialog(context, vm),
                   ),
                   if (categoryBudgets.isEmpty)
                     EmptyStateCard(
                       icon: Icons.account_balance_wallet_outlined,
-                      title: 'No category limits yet',
-                      subtitle:
-                          'Set limits on categories like Food or Shopping to '
-                          'track your allowance comfortably.',
-                      actionLabel: 'Add Category Budget',
+                      title: l10n.budgetsNoCatTitle,
+                      subtitle: l10n.budgetsNoCatSubtitle,
+                      actionLabel: l10n.budgetsAddCatBtn,
                       onAction: () => _openBudgetDialog(context, vm),
                     )
                   else
@@ -130,7 +133,9 @@ class BudgetsGoalsScreen extends StatelessWidget {
                               context,
                               vm,
                               b,
-                              vm.categoryById[b.categoryId]?.name ?? 'Category',
+                              vm.categoryById[b.categoryId]
+                                      ?.localizedName(l10n) ??
+                                  l10n.historyCategory,
                             ),
                           ),
                           const SizedBox(height: 10),
@@ -141,8 +146,8 @@ class BudgetsGoalsScreen extends StatelessWidget {
 
                   // 4. Savings Goals (Pro) Section
                   SectionHeader(
-                    title: 'Savings Goals (Pro)',
-                    actionLabel: isPro ? '+ New Goal' : null,
+                    title: l10n.goalsSection,
+                    actionLabel: isPro ? l10n.goalsNewAction : null,
                     onAction: isPro ? () => _openGoalDialog(context, vm) : null,
                   ),
                   if (!isPro)
@@ -150,11 +155,9 @@ class BudgetsGoalsScreen extends StatelessWidget {
                   else if (vm.savingsGoals.isEmpty)
                     EmptyStateCard(
                       icon: Icons.savings_rounded,
-                      title: 'No savings goals yet',
-                      subtitle:
-                          'Plan ahead for semester fees, textbooks, or a new '
-                          'laptop with progress milestones.',
-                      actionLabel: 'Create Savings Goal',
+                      title: l10n.goalsNoGoalsTitle,
+                      subtitle: l10n.goalsNoGoalsSubtitle,
+                      actionLabel: l10n.goalsCreateBtn,
                       onAction: () => _openGoalDialog(context, vm),
                     )
                   else
@@ -204,11 +207,19 @@ class BudgetsGoalsScreen extends StatelessWidget {
     final result = await showDialog<({String? categoryId, double limit})>(
       context: context,
       builder: (dialogContext) {
+        final l10n = dialogContext.l10n;
+        final localeCode = Localizations.localeOf(dialogContext).languageCode;
+        final currencyCode = SpendWiseFormatters.activeCurrencyCode;
+        final currencyPrefix = SpendWiseFormatters.currencyPrefix();
         return StatefulBuilder(
           builder: (context, setModalState) {
             return AlertDialog(
               scrollable: true,
-              title: Text(existing == null ? 'Set Monthly Budget' : 'Edit Budget'),
+              title: Text(
+                existing == null
+                    ? l10n.budgetsSetDialogTitle
+                    : l10n.budgetsEditDialogTitle,
+              ),
               content: SizedBox(
                 width: 340,
                 child: Form(
@@ -218,7 +229,12 @@ class BudgetsGoalsScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        'Month: ${SpendWiseFormatters.formatMonthLabel(vm.selectedMonth)}',
+                        l10n.budgetsMonthPrefix(
+                          SpendWiseFormatters.formatMonthLabel(
+                            vm.selectedMonth,
+                            localeCode: localeCode,
+                          ),
+                        ),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: Theme.of(context)
                                   .colorScheme
@@ -230,14 +246,14 @@ class BudgetsGoalsScreen extends StatelessWidget {
                       DropdownButtonFormField<String?>(
                         initialValue: selectedCategoryId,
                         isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Budget Scope',
+                        decoration: InputDecoration(
+                          labelText: l10n.budgetsScopeLabel,
                         ),
                         items: [
-                          const DropdownMenuItem<String?>(
+                          DropdownMenuItem<String?>(
                             value: null,
                             child: Text(
-                              'Overall Monthly Budget',
+                              l10n.budgetsOverallTitle,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -250,7 +266,7 @@ class BudgetsGoalsScreen extends StatelessWidget {
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      cat.name,
+                                      cat.localizedName(l10n),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
@@ -293,7 +309,11 @@ class BudgetsGoalsScreen extends StatelessWidget {
                                   const SizedBox(width: 6),
                                   Expanded(
                                     child: Text(
-                                      'Existing limit: ${SpendWiseFormatters.formatMyr(dup.limitAmount)} — saving will update it.',
+                                      l10n.budgetsExistingLimit(
+                                        SpendWiseFormatters.formatMyr(
+                                          dup.limitAmount,
+                                        ),
+                                      ),
                                       style: Theme.of(context)
                                           .textTheme
                                           .bodySmall
@@ -322,18 +342,18 @@ class BudgetsGoalsScreen extends StatelessWidget {
                             RegExp(r'^\d*\.?\d{0,2}'),
                           ),
                         ],
-                        decoration: const InputDecoration(
-                          labelText: 'Monthly Limit (RM)',
-                          prefixText: 'RM ',
-                          hintText: 'e.g. 500.00',
+                        decoration: InputDecoration(
+                          labelText: l10n.budgetsMonthlyLimitLabel(currencyCode),
+                          prefixText: currencyPrefix,
+                          hintText: '500.00',
                         ),
                         validator: (raw) {
                           final val = double.tryParse((raw ?? '').trim());
                           if (val == null || val <= 0) {
-                            return 'Enter a limit greater than RM 0.';
+                            return l10n.addAmountHintPositive;
                           }
                           if (val > FinanceViewModel.maxBudgetAmount) {
-                            return 'Limit cannot exceed RM ${FinanceViewModel.maxBudgetAmount.toStringAsFixed(2)}.';
+                            return l10n.addAmountHintMax;
                           }
                           return null;
                         },
@@ -345,7 +365,7 @@ class BudgetsGoalsScreen extends StatelessWidget {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: const Text('Cancel'),
+                  child: Text(l10n.commonCancel),
                 ),
                 FilledButton(
                   onPressed: () {
@@ -355,7 +375,7 @@ class BudgetsGoalsScreen extends StatelessWidget {
                       limit: double.parse(amountController.text.trim()),
                     ));
                   },
-                  child: const Text('Save Budget'),
+                  child: Text(l10n.budgetsSaveBtn),
                 ),
               ],
             );
@@ -377,7 +397,7 @@ class BudgetsGoalsScreen extends StatelessWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('Budget saved.')));
+        ..showSnackBar(SnackBar(content: Text(context.l10n.budgetsSavedMsg)));
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
@@ -395,14 +415,15 @@ class BudgetsGoalsScreen extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
+        final l10n = dialogContext.l10n;
         final scheme = Theme.of(dialogContext).colorScheme;
         return AlertDialog(
-          title: const Text('Remove budget?'),
-          content: Text('Remove the $label limit for this month?'),
+          title: Text(l10n.budgetsRemoveTitle),
+          content: Text(l10n.budgetsRemoveBody(label)),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+              child: Text(l10n.commonCancel),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
@@ -410,7 +431,7 @@ class BudgetsGoalsScreen extends StatelessWidget {
                 foregroundColor: scheme.onError,
               ),
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Remove'),
+              child: Text(l10n.commonRemove),
             ),
           ],
         );
@@ -422,7 +443,9 @@ class BudgetsGoalsScreen extends StatelessWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('$label removed.')));
+        ..showSnackBar(
+          SnackBar(content: Text(context.l10n.budgetsRemovedMsg(label))),
+        );
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
@@ -451,12 +474,16 @@ class BudgetsGoalsScreen extends StatelessWidget {
         ({String title, double target, double? current, DateTime deadline})>(
       context: context,
       builder: (dialogContext) {
+        final l10n = dialogContext.l10n;
+        final localeCode = Localizations.localeOf(dialogContext).languageCode;
+        final currencyCode = SpendWiseFormatters.activeCurrencyCode;
+        final currencyPrefix = SpendWiseFormatters.currencyPrefix();
         return StatefulBuilder(
           builder: (context, setModalState) {
             return AlertDialog(
               scrollable: true,
               title: Text(
-                existing == null ? 'New Savings Goal' : 'Edit Savings Goal',
+                existing == null ? l10n.goalsNewTitle : l10n.goalsEditTitle,
               ),
               content: SizedBox(
                 width: 340,
@@ -470,14 +497,14 @@ class BudgetsGoalsScreen extends StatelessWidget {
                         controller: titleController,
                         textCapitalization: TextCapitalization.words,
                         maxLength: 48,
-                        decoration: const InputDecoration(
-                          labelText: 'Goal title',
-                          hintText: 'e.g. Semester Fees, New Laptop',
+                        decoration: InputDecoration(
+                          labelText: l10n.goalsTitleLabel,
+                          hintText: l10n.goalsTitleHint,
                           counterText: '',
                         ),
                         validator: (raw) {
                           if ((raw ?? '').trim().isEmpty) {
-                            return 'Please enter a goal title.';
+                            return l10n.goalsTitleEmpty;
                           }
                           return null;
                         },
@@ -493,17 +520,17 @@ class BudgetsGoalsScreen extends StatelessWidget {
                             RegExp(r'^\d*\.?\d{0,2}'),
                           ),
                         ],
-                        decoration: const InputDecoration(
-                          labelText: 'Target Amount (RM)',
-                          prefixText: 'RM ',
+                        decoration: InputDecoration(
+                          labelText: l10n.goalsTargetLabel(currencyCode),
+                          prefixText: currencyPrefix,
                         ),
                         validator: (raw) {
                           final val = double.tryParse((raw ?? '').trim());
                           if (val == null || val <= 0) {
-                            return 'Enter a target greater than RM 0.';
+                            return l10n.addAmountHintPositive;
                           }
                           if (val > FinanceViewModel.maxSavingsGoalAmount) {
-                            return 'Target cannot exceed RM ${FinanceViewModel.maxSavingsGoalAmount.toStringAsFixed(2)}.';
+                            return l10n.addAmountHintMax;
                           }
                           return null;
                         },
@@ -520,17 +547,18 @@ class BudgetsGoalsScreen extends StatelessWidget {
                               RegExp(r'^\d*\.?\d{0,2}'),
                             ),
                           ],
-                          decoration: const InputDecoration(
-                            labelText: 'Current Saved (RM)',
-                            prefixText: 'RM ',
+                          decoration: InputDecoration(
+                            labelText:
+                                l10n.goalsCurrentSavedLabel(currencyCode),
+                            prefixText: currencyPrefix,
                           ),
                           validator: (raw) {
                             final val = double.tryParse((raw ?? '').trim());
                             if (val == null || val < 0) {
-                              return 'Enter RM 0.00 or greater.';
+                              return l10n.addAmountHintEmpty;
                             }
                             if (val > FinanceViewModel.maxSavingsGoalAmount) {
-                              return 'Amount cannot exceed RM ${FinanceViewModel.maxSavingsGoalAmount.toStringAsFixed(2)}.';
+                              return l10n.addAmountHintMax;
                             }
                             return null;
                           },
@@ -554,7 +582,12 @@ class BudgetsGoalsScreen extends StatelessWidget {
                         },
                         icon: const Icon(Icons.event_rounded, size: 18),
                         label: Text(
-                          'Deadline: ${SpendWiseFormatters.formatShortDate(deadline)}',
+                          l10n.goalsDeadlineLabel(
+                            SpendWiseFormatters.formatShortDate(
+                              deadline,
+                              localeCode: localeCode,
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -564,7 +597,7 @@ class BudgetsGoalsScreen extends StatelessWidget {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: const Text('Cancel'),
+                  child: Text(l10n.commonCancel),
                 ),
                 FilledButton(
                   onPressed: () {
@@ -578,7 +611,7 @@ class BudgetsGoalsScreen extends StatelessWidget {
                       deadline: deadline,
                     ));
                   },
-                  child: const Text('Save Goal'),
+                  child: Text(l10n.goalsSaveBtn),
                 ),
               ],
             );
@@ -605,7 +638,7 @@ class BudgetsGoalsScreen extends StatelessWidget {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(content: Text('Savings goal "${result.title}" saved.')),
+          SnackBar(content: Text(context.l10n.goalsSavedMsg(result.title))),
         );
     } catch (e) {
       if (!context.mounted) return;
@@ -626,9 +659,12 @@ class BudgetsGoalsScreen extends StatelessWidget {
     final amount = await showDialog<double>(
       context: context,
       builder: (dialogContext) {
+        final l10n = dialogContext.l10n;
+        final currencyCode = SpendWiseFormatters.activeCurrencyCode;
+        final currencyPrefix = SpendWiseFormatters.currencyPrefix();
         return AlertDialog(
           scrollable: true,
-          title: Text('Top Up "${goal.title}"'),
+          title: Text(l10n.goalsTopUpTitle(goal.title)),
           content: SizedBox(
             width: 320,
             child: Form(
@@ -638,7 +674,7 @@ class BudgetsGoalsScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Remaining: ${SpendWiseFormatters.formatMyr(goal.remaining)}',
+                    '${l10n.goalsRemainingField}: ${SpendWiseFormatters.formatMyr(goal.remaining)}',
                     style: Theme.of(dialogContext).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 12),
@@ -652,18 +688,18 @@ class BudgetsGoalsScreen extends StatelessWidget {
                         RegExp(r'^\d*\.?\d{0,2}'),
                       ),
                     ],
-                    decoration: const InputDecoration(
-                      labelText: 'Add Amount (RM)',
-                      prefixText: 'RM ',
+                    decoration: InputDecoration(
+                      labelText: l10n.goalsAddAmountLabel(currencyCode),
+                      prefixText: currencyPrefix,
                     ),
                     validator: (raw) {
                       final val = double.tryParse((raw ?? '').trim());
                       if (val == null || val <= 0) {
-                        return 'Enter a positive amount.';
+                        return l10n.addAmountHintPositive;
                       }
                       if (goal.currentAmount + val >
                           FinanceViewModel.maxSavingsGoalAmount) {
-                        return 'Exceeds maximum goal amount.';
+                        return l10n.addAmountHintMax;
                       }
                       return null;
                     },
@@ -675,7 +711,7 @@ class BudgetsGoalsScreen extends StatelessWidget {
                     children: [
                       for (final preset in const [20, 50, 100])
                         ActionChip(
-                          label: Text('+RM $preset'),
+                          label: Text('+$currencyPrefix$preset'),
                           onPressed: () {
                             final current =
                                 double.tryParse(controller.text.trim()) ?? 0.0;
@@ -692,7 +728,7 @@ class BudgetsGoalsScreen extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancel'),
+              child: Text(l10n.commonCancel),
             ),
             FilledButton(
               onPressed: () {
@@ -700,7 +736,7 @@ class BudgetsGoalsScreen extends StatelessWidget {
                 Navigator.of(dialogContext)
                     .pop(double.parse(controller.text.trim()));
               },
-              child: const Text('Add Savings'),
+              child: Text(l10n.goalsAddSavingsBtn),
             ),
           ],
         );
@@ -719,7 +755,10 @@ class BudgetsGoalsScreen extends StatelessWidget {
         ..showSnackBar(
           SnackBar(
             content: Text(
-              'Added ${SpendWiseFormatters.formatMyr(amount)} to ${goal.title}.',
+              context.l10n.goalsToppedUpMsg(
+                SpendWiseFormatters.formatMyr(amount),
+                goal.title,
+              ),
             ),
           ),
         );
@@ -739,14 +778,15 @@ class BudgetsGoalsScreen extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
+        final l10n = dialogContext.l10n;
         final scheme = Theme.of(dialogContext).colorScheme;
         return AlertDialog(
-          title: const Text('Delete savings goal?'),
-          content: Text('Delete "${goal.title}" permanently from your goals?'),
+          title: Text(l10n.goalsDeleteTitle),
+          content: Text(l10n.goalsDeleteBody(goal.title)),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+              child: Text(l10n.commonCancel),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
@@ -754,7 +794,7 @@ class BudgetsGoalsScreen extends StatelessWidget {
                 foregroundColor: scheme.onError,
               ),
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Delete'),
+              child: Text(l10n.commonDelete),
             ),
           ],
         );
@@ -844,6 +884,7 @@ class _OverallBudgetCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
@@ -874,7 +915,7 @@ class _OverallBudgetCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Overall Monthly Budget',
+                        l10n.budgetsOverallTitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleMedium?.copyWith(
@@ -882,7 +923,9 @@ class _OverallBudgetCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        'Spent so far: ${SpendWiseFormatters.formatMyr(spent)}',
+                        l10n.budgetsSpentSoFar(
+                          SpendWiseFormatters.formatMyr(spent),
+                        ),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
@@ -896,7 +939,7 @@ class _OverallBudgetCard extends StatelessWidget {
             FilledButton.icon(
               onPressed: onSetOrEdit,
               icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('Set Overall Monthly Budget'),
+              label: Text(l10n.budgetsSetOverallBtn),
             ),
           ],
         ),
@@ -918,7 +961,7 @@ class _OverallBudgetCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Overall Monthly Budget',
+                  l10n.budgetsOverallTitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleMedium?.copyWith(
@@ -930,7 +973,7 @@ class _OverallBudgetCard extends StatelessWidget {
               StatusBadge.fromBudgetStatus(
                 context,
                 status,
-                overrideLabel: '${status.label} ($percent%)',
+                overrideLabel: '${status.localizedLabel(l10n)} ($percent%)',
               ),
             ],
           ),
@@ -945,7 +988,7 @@ class _OverallBudgetCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Spent',
+                    l10n.budgetsSpent,
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
@@ -965,7 +1008,7 @@ class _OverallBudgetCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    remaining >= 0 ? 'Remaining' : 'Over by',
+                    remaining >= 0 ? l10n.budgetsRemaining : l10n.budgetsOverBy,
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
@@ -995,7 +1038,7 @@ class _OverallBudgetCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Limit: ${SpendWiseFormatters.formatMyr(limit)}',
+                  l10n.budgetsLimitLabel(SpendWiseFormatters.formatMyr(limit)),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -1047,11 +1090,12 @@ class _CategoryBudgetCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final catColor = category?.color ?? const Color(CategoryColorPalette.slate);
     final catIcon = category?.icon ?? Icons.category_rounded;
-    final catName = category?.name ?? 'Other';
+    final catName = category?.localizedName(l10n) ?? l10n.commonOther;
     final statusColor = status.color(context);
     final remaining = budget.limitAmount - spent;
 
@@ -1104,7 +1148,7 @@ class _CategoryBudgetCard extends StatelessWidget {
               StatusBadge.fromBudgetStatus(
                 context,
                 status,
-                overrideLabel: '${status.label} ($percent%)',
+                overrideLabel: '${status.localizedLabel(l10n)} ($percent%)',
               ),
             ],
           ),
@@ -1122,8 +1166,12 @@ class _CategoryBudgetCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   remaining >= 0
-                      ? '${SpendWiseFormatters.formatMyr(remaining)} left'
-                      : 'Over by ${SpendWiseFormatters.formatMyr(remaining.abs())}',
+                      ? l10n.budgetsLeft(
+                          SpendWiseFormatters.formatMyr(remaining),
+                        )
+                      : l10n.budgetsOverByValue(
+                          SpendWiseFormatters.formatMyr(remaining.abs()),
+                        ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: SpendWiseTheme.tabular(
@@ -1162,6 +1210,7 @@ class _ProGoalsPromoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -1187,26 +1236,26 @@ class _ProGoalsPromoCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Unlock Savings Goals',
+                      l10n.goalsUnlockTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 2),
                     Text(
-                      'Part of SpendWise Pro Pack (RM 5.90/mo)',
+                      l10n.goalsUnlockSubtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: SpendWiseTheme.mintOnGradient,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -1218,10 +1267,9 @@ class _ProGoalsPromoCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          const Text(
-            'Track semester fees, textbooks, or trip milestones alongside '
-            'instant 80%/100% budget alerts and cloud backup.',
-            style: TextStyle(
+          Text(
+            l10n.goalsUnlockBody,
+            style: const TextStyle(
               color: Colors.white,
               fontSize: 13,
               height: 1.4,
@@ -1235,7 +1283,7 @@ class _ProGoalsPromoCard extends StatelessWidget {
             ),
             onPressed: onExplorePro,
             icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-            label: const Text('Explore SpendWise Pro'),
+            label: Text(l10n.goalsExplorePro),
           ),
         ],
       ),

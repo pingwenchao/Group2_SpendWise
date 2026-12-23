@@ -8,10 +8,12 @@ import 'data/remote/cloud_sync_backend.dart';
 import 'data/remote/firebase_auth_service.dart';
 import 'data/remote/firestore_cloud_sync_backend.dart';
 import 'data/repositories/sqlite_spendwise_repository.dart';
+import 'services/exchange_rate_service.dart';
 import 'services/receipt_camera_service.dart';
 import 'services/receipt_thumbnail_service.dart';
 import 'services/report_export_service.dart';
 import 'services/tts_summary_service.dart';
+import 'viewmodels/settings_viewmodel.dart';
 import 'viewmodels/theme_viewmodel.dart';
 
 Future<void> main() async {
@@ -30,6 +32,12 @@ Future<void> main() async {
   final themeViewModel = ThemeViewModel();
   await themeViewModel.load();
 
+  final settingsViewModel = SettingsViewModel(
+    prefsService: prefsService,
+    exchangeRateService: ExchangeRateService(prefsService: prefsService),
+  );
+  await settingsViewModel.load();
+
   final repository = SqliteSpendWiseRepository();
   final AuthService authService =
       firebaseReady ? FirebaseAuthService() : LocalPreviewAuthService();
@@ -44,6 +52,7 @@ Future<void> main() async {
       syncBackend: syncBackend,
       prefsService: prefsService,
       themeViewModel: themeViewModel,
+      settingsViewModel: settingsViewModel,
       cameraService: ReceiptCameraService(),
       thumbnailService: const ReceiptThumbnailService(),
       ttsService: TtsSummaryService(),

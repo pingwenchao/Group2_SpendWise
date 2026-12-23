@@ -3,7 +3,10 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/generated/app_localizations.dart';
+import '../l10n/l10n_extensions.dart';
 import '../models/category_item.dart';
+import '../models/currency_config.dart';
 import '../models/transaction_item.dart';
 import '../theme/spendwise_theme.dart';
 import '../utils/formatters.dart';
@@ -61,12 +64,14 @@ class TransactionDetailSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final localeCode = Localizations.localeOf(context).languageCode;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isIncome = transaction.type == TransactionType.income;
     final catColor = category?.color ?? const Color(CategoryColorPalette.slate);
     final catIcon = category?.icon ?? Icons.category_rounded;
-    final catName = category?.name ?? 'Other';
+    final catName = category?.localizedName(l10n) ?? l10n.commonOther;
     final amountColor = isIncome
         ? SpendWiseStatus.onTrack.color(context)
         : SpendWiseStatus.overBudget.color(context);
@@ -126,7 +131,7 @@ class TransactionDetailSheet extends StatelessWidget {
                   icon: isIncome
                       ? Icons.arrow_downward_rounded
                       : Icons.arrow_upward_rounded,
-                  label: transaction.type.label,
+                  label: transaction.type.localizedLabel(l10n),
                   color: amountColor,
                 ),
               ],
@@ -142,19 +147,35 @@ class TransactionDetailSheet extends StatelessWidget {
                 children: [
                   _DetailRow(
                     icon: Icons.calendar_today_rounded,
-                    label: 'Date',
-                    value: SpendWiseFormatters.formatShortDate(transaction.date),
+                    label: l10n.addDateLabel,
+                    value: SpendWiseFormatters.formatShortDate(
+                      transaction.date,
+                      localeCode: localeCode,
+                    ),
                   ),
+                  if (transaction.hasOriginalCurrency) ...[
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Divider(),
+                    ),
+                    _DetailRow(
+                      icon: Icons.currency_exchange_rounded,
+                      label: l10n.detailOriginalAmount,
+                      value:
+                          '${SpendWiseFormatters.formatMoney(transaction.originalAmount!, currencyCode: transaction.originalCurrency)} '
+                          '${CurrencyCatalog.normalizeCode(transaction.originalCurrency)}',
+                    ),
+                  ],
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 12),
                     child: Divider(),
                   ),
                   _DetailRow(
                     icon: Icons.notes_rounded,
-                    label: 'Note',
+                    label: l10n.addNoteLabel,
                     value: transaction.note.trim().isNotEmpty
                         ? transaction.note.trim()
-                        : 'No note added',
+                        : l10n.detailNoteEmpty,
                     isMuted: transaction.note.trim().isEmpty,
                   ),
                   if (transaction.hasReceipt) ...[
@@ -165,6 +186,7 @@ class TransactionDetailSheet extends StatelessWidget {
                     _ReceiptRow(
                       fileName: transaction.receiptFile,
                       thumbBytes: thumbBytes,
+                      l10n: l10n,
                       onPreview: () {
                         Navigator.of(context).pop();
                         if (onPreviewReceipt != null) {
@@ -189,7 +211,7 @@ class TransactionDetailSheet extends StatelessWidget {
                         onEdit!();
                       },
                       icon: const Icon(Icons.edit_rounded, size: 18),
-                      label: const Text('Edit'),
+                      label: Text(l10n.commonEdit),
                     ),
                   ),
                 if (onEdit != null && onDelete != null)
@@ -208,7 +230,7 @@ class TransactionDetailSheet extends StatelessWidget {
                         onDelete!();
                       },
                       icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                      label: const Text('Delete'),
+                      label: Text(l10n.commonDelete),
                     ),
                   ),
               ],
@@ -313,11 +335,13 @@ class _DetailRow extends StatelessWidget {
 class _ReceiptRow extends StatelessWidget {
   final String? fileName;
   final Uint8List? thumbBytes;
+  final AppLocalizations l10n;
   final VoidCallback onPreview;
 
   const _ReceiptRow({
     required this.fileName,
     required this.thumbBytes,
+    required this.l10n,
     required this.onPreview,
   });
 
@@ -360,13 +384,13 @@ class _ReceiptRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Receipt Attached',
+                    l10n.detailReceiptAttached,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   Text(
-                    fileName ?? 'Compact cloud thumbnail',
+                    fileName ?? l10n.detailCloudThumb,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -379,7 +403,7 @@ class _ReceiptRow extends StatelessWidget {
             const SizedBox(width: 8),
             TextButton(
               onPressed: onPreview,
-              child: const Text('View'),
+              child: Text(l10n.commonView),
             ),
           ],
         ),

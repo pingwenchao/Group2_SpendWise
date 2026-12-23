@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/generated/app_localizations.dart';
+import '../l10n/l10n_extensions.dart';
 import '../theme/spendwise_theme.dart';
 
 /// Sign in / register gateway.
@@ -54,9 +56,9 @@ class _AuthScreenState extends State<AuthScreen> {
 
   bool get _isBusy => widget.isLoading || _isSubmitting;
 
-  String? get _visibleError =>
+  String? _visibleError(AppLocalizations l10n) =>
       widget.errorMessage ??
-      (_lastActionFailed ? 'Something went wrong. Please try again.' : null);
+      (_lastActionFailed ? l10n.commonGenericError : null);
 
   @override
   void dispose() {
@@ -111,6 +113,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Future<void> _openPasswordReset() async {
     _clearError();
+    final l10n = context.l10n;
     final sentTo = await showDialog<String>(
       context: context,
       builder: (_) => _PasswordResetDialog(
@@ -124,8 +127,8 @@ class _AuthScreenState extends State<AuthScreen> {
       SnackBar(
         content: Text(
           widget.isFirebaseBacked
-              ? 'If $sentTo is registered, a reset link is on its way. Check your Spam/Junk folder if it does not arrive.'
-              : 'Local Preview: no real email was sent.',
+              ? l10n.authResetSentCloud(sentTo)
+              : l10n.authResetSentLocal,
         ),
       ),
     );
@@ -187,7 +190,8 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Widget _buildFormCard(BuildContext context) {
-    final error = _visibleError;
+    final l10n = context.l10n;
+    final error = _visibleError(l10n);
     final showLocalPreview =
         !widget.isFirebaseBacked && widget.onLocalDemoSignIn != null;
 
@@ -216,21 +220,21 @@ class _AuthScreenState extends State<AuthScreen> {
                     _ErrorBanner(message: error, onDismiss: _clearError),
                     const SizedBox(height: 16),
                   ],
-                  _buildNameField(),
-                  _buildEmailField(),
+                  _buildNameField(l10n),
+                  _buildEmailField(l10n),
                   const SizedBox(height: 14),
-                  _buildPasswordField(),
+                  _buildPasswordField(l10n),
                   if (!_isRegister && widget.onSendPasswordReset != null)
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(
                         onPressed: _isBusy ? null : _openPasswordReset,
-                        child: const Text('Forgot Password?'),
+                        child: Text(l10n.authForgotPassword),
                       ),
                     )
                   else
                     const SizedBox(height: 20),
-                  _buildSubmitButton(),
+                  _buildSubmitButton(l10n),
                   if (showLocalPreview) ...[
                     const SizedBox(height: 12),
                     OutlinedButton.icon(
@@ -238,7 +242,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           ? null
                           : () => _run(widget.onLocalDemoSignIn!),
                       icon: const Icon(Icons.phone_android_rounded, size: 20),
-                      label: const Text('Continue in Local Preview'),
+                      label: Text(l10n.authContinueLocalPreview),
                     ),
                   ],
                 ],
@@ -250,7 +254,7 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
-  Widget _buildNameField() {
+  Widget _buildNameField(AppLocalizations l10n) {
     return AnimatedSize(
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
@@ -267,19 +271,19 @@ class _AuthScreenState extends State<AuthScreen> {
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.name],
-                decoration: const InputDecoration(
-                  labelText: 'Full name',
-                  prefixIcon: Icon(Icons.person_outline_rounded),
+                decoration: InputDecoration(
+                  labelText: l10n.authFullName,
+                  prefixIcon: const Icon(Icons.person_outline_rounded),
                   counterText: '',
                 ),
-                validator: _AuthValidators.name,
+                validator: (v) => _AuthValidators.name(v, l10n),
                 onChanged: (_) => _clearError(),
               ),
             ),
     );
   }
 
-  Widget _buildEmailField() {
+  Widget _buildEmailField(AppLocalizations l10n) {
     return TextFormField(
       // A new key per mode drops old validation errors but keeps the text.
       key: ValueKey('email_$_isRegister'),
@@ -289,18 +293,19 @@ class _AuthScreenState extends State<AuthScreen> {
       textInputAction: TextInputAction.next,
       autocorrect: false,
       autofillHints: const [AutofillHints.email],
-      decoration: const InputDecoration(
-        labelText: 'Email',
-        hintText: 'name@student.upm.edu.my',
-        prefixIcon: Icon(Icons.mail_outline_rounded),
+      decoration: InputDecoration(
+        labelText: l10n.authEmail,
+        hintText: l10n.authEmailHint,
+        prefixIcon: const Icon(Icons.mail_outline_rounded),
       ),
-      validator: _AuthValidators.email,
+      validator: (v) => _AuthValidators.email(v, l10n),
       onChanged: (_) => _clearError(),
     );
   }
 
-  Widget _buildPasswordField() {
-    final toggleLabel = _obscurePassword ? 'Show password' : 'Hide password';
+  Widget _buildPasswordField(AppLocalizations l10n) {
+    final toggleLabel =
+        _obscurePassword ? l10n.authShowPassword : l10n.authHidePassword;
 
     return TextFormField(
       key: ValueKey('password_$_isRegister'),
@@ -314,8 +319,8 @@ class _AuthScreenState extends State<AuthScreen> {
         _isRegister ? AutofillHints.newPassword : AutofillHints.password,
       ],
       decoration: InputDecoration(
-        labelText: 'Password',
-        helperText: _isRegister ? 'At least 6 characters' : null,
+        labelText: l10n.authPassword,
+        helperText: _isRegister ? l10n.authPasswordHelper : null,
         prefixIcon: const Icon(Icons.lock_outline_rounded),
         suffixIcon: IconButton(
           tooltip: toggleLabel,
@@ -328,25 +333,25 @@ class _AuthScreenState extends State<AuthScreen> {
           ),
         ),
       ),
-      validator: _isRegister
-          ? _AuthValidators.newPassword
-          : _AuthValidators.currentPassword,
+      validator: (v) => _isRegister
+          ? _AuthValidators.newPassword(v, l10n)
+          : _AuthValidators.currentPassword(v, l10n),
       onChanged: (_) => _clearError(),
       onFieldSubmitted: (_) => _submit(),
     );
   }
 
-  Widget _buildSubmitButton() {
-    final label = _isRegister ? 'Create Account' : 'Sign In';
+  Widget _buildSubmitButton(AppLocalizations l10n) {
+    final label = _isRegister ? l10n.authCreateAccount : l10n.authSignIn;
 
     return FilledButton(
       onPressed: _isBusy ? null : _submit,
       child: _isBusy
-          ? const SizedBox.square(
+          ? SizedBox.square(
               dimension: 22,
               child: CircularProgressIndicator(
                 strokeWidth: 2.5,
-                semanticsLabel: 'Please wait',
+                semanticsLabel: l10n.commonLoading,
               ),
             )
           : Text(label),
@@ -361,30 +366,30 @@ class _AuthValidators {
   static final RegExp _emailPattern =
       RegExp(r'^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$');
 
-  static String? name(String? value) {
+  static String? name(String? value, AppLocalizations l10n) {
     final name = value?.trim() ?? '';
-    if (name.isEmpty) return 'Please enter your name.';
-    if (name.length < 2) return 'Name must have at least 2 characters.';
+    if (name.isEmpty) return l10n.authErrNameEmpty;
+    if (name.length < 2) return l10n.authErrNameShort;
     return null;
   }
 
-  static String? email(String? value) {
+  static String? email(String? value, AppLocalizations l10n) {
     final email = value?.trim() ?? '';
-    if (email.isEmpty) return 'Please enter your email.';
+    if (email.isEmpty) return l10n.authErrEmailEmpty;
     if (!_emailPattern.hasMatch(email)) {
-      return 'Please enter a valid email address.';
+      return l10n.authErrEmailInvalid;
     }
     return null;
   }
 
-  static String? currentPassword(String? value) =>
-      (value ?? '').isEmpty ? 'Please enter your password.' : null;
+  static String? currentPassword(String? value, AppLocalizations l10n) =>
+      (value ?? '').isEmpty ? l10n.authErrPasswordEmpty : null;
 
-  static String? newPassword(String? value) {
+  static String? newPassword(String? value, AppLocalizations l10n) {
     final password = value ?? '';
-    if (password.isEmpty) return 'Please create a password.';
+    if (password.isEmpty) return l10n.authErrPasswordCreate;
     // Firebase Authentication rejects anything shorter than 6 characters.
-    if (password.length < 6) return 'Use at least 6 characters.';
+    if (password.length < 6) return l10n.authErrPasswordShort;
     return null;
   }
 }
@@ -405,8 +410,9 @@ class _BrandHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final themeLabel =
-        isDarkMode ? 'Switch to light mode' : 'Switch to dark mode';
+        isDarkMode ? l10n.commonLightMode : l10n.commonDarkMode;
 
     return Container(
       width: double.infinity,
@@ -457,10 +463,10 @@ class _BrandHeader extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      const Text(
-                        'Smart money habits for students',
+                      Text(
+                        l10n.appTagline,
                         textAlign: TextAlign.center,
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: SpendWiseTheme.mintOnGradient,
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
@@ -522,7 +528,9 @@ class _ConnectionPill extends StatelessWidget {
           const SizedBox(width: 8),
           Flexible(
             child: Text(
-              isFirebaseBacked ? 'Cloud account ready' : 'Local Offline Preview',
+              isFirebaseBacked
+                  ? context.l10n.authCloudReady
+                  : context.l10n.authLocalPreviewBadge,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
@@ -581,8 +589,16 @@ class _ModeSwitcher extends StatelessWidget {
           ),
           Row(
             children: [
-              _buildSegment(theme, label: 'Sign In', value: false),
-              _buildSegment(theme, label: 'Register', value: true),
+              _buildSegment(
+                theme,
+                label: context.l10n.authSignIn,
+                value: false,
+              ),
+              _buildSegment(
+                theme,
+                label: context.l10n.authRegister,
+                value: true,
+              ),
             ],
           ),
         ],
@@ -678,13 +694,13 @@ class _ErrorBanner extends StatelessWidget {
             ),
             if (onDismiss != null)
               IconButton(
-                tooltip: 'Dismiss error',
+                tooltip: context.l10n.authDismissError,
                 onPressed: onDismiss,
                 color: scheme.onErrorContainer,
-                icon: const Icon(
+                icon: Icon(
                   Icons.close_rounded,
                   size: 20,
-                  semanticLabel: 'Dismiss error',
+                  semanticLabel: context.l10n.authDismissError,
                 ),
               ),
           ],
@@ -702,8 +718,7 @@ class _PrivacyNote extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Text(
-        'Only your name, email, and records you enter are stored. '
-        'No bank login required.',
+        context.l10n.authPrivacyNote,
         textAlign: TextAlign.center,
         style: TextStyle(
           color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -772,9 +787,10 @@ class _PasswordResetDialogState extends State<_PasswordResetDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AlertDialog(
       scrollable: true,
-      title: const Text('Reset password'),
+      title: Text(l10n.authResetPasswordTitle),
       content: Form(
         key: _formKey,
         child: Column(
@@ -783,8 +799,8 @@ class _PasswordResetDialogState extends State<_PasswordResetDialog> {
           children: [
             Text(
               widget.isFirebaseBacked
-                  ? 'Enter your account email and we will send you a reset link.'
-                  : 'You are in Local Preview, so no real email will be sent.',
+                  ? l10n.authResetPasswordCloudMsg
+                  : l10n.authResetPasswordLocalMsg,
             ),
             const SizedBox(height: 16),
             TextFormField(
@@ -793,11 +809,11 @@ class _PasswordResetDialogState extends State<_PasswordResetDialog> {
               autofocus: true,
               keyboardType: TextInputType.emailAddress,
               autocorrect: false,
-              decoration: const InputDecoration(
-                labelText: 'Account email',
-                prefixIcon: Icon(Icons.mail_outline_rounded),
+              decoration: InputDecoration(
+                labelText: l10n.authAccountEmailLabel,
+                prefixIcon: const Icon(Icons.mail_outline_rounded),
               ),
-              validator: _AuthValidators.email,
+              validator: (v) => _AuthValidators.email(v, l10n),
               onFieldSubmitted: (_) => _send(),
             ),
             if (_hasFailed) ...[
