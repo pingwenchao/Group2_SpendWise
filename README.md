@@ -70,6 +70,7 @@ Real credentials are **never committed** (`.gitignore` excludes `android/app/goo
    - `GOOGLE_SERVICES_JSON`: contents of `android/app/google-services.json` (used for cloud-enabled Release APK builds).
    - `FIREBASE_APP_ID`: Firebase Android App ID (`1:390499161672:android:...`).
    - `CREDENTIAL_FILE_CONTENT`: Google Cloud Service Account JSON with the `Firebase App Distribution Admin` role (enables automatic upload to the Firebase App Distribution `testers` group on pushes to `main`).
+   - `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`: optional fixed Release Keystore secrets so every CI APK shares the same signing certificate for seamless in-place upgrades (falls back to debug signing when omitted).
 
 ---
 
