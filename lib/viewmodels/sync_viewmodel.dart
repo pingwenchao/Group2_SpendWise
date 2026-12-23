@@ -26,6 +26,7 @@ class SyncViewModel extends ChangeNotifier {
   bool _isSyncing = false;
   bool _isDisposed = false;
   int _lastSyncedAtMs = 0;
+  int _lastSyncedDisplayMs = 0;
   String? _boundUid;
   String? _statusMessage;
   String? _errorMessage;
@@ -43,14 +44,17 @@ class SyncViewModel extends ChangeNotifier {
   bool get isSyncing => _isSyncing;
   bool get isFirebaseBacked => _backend.isFirebaseBacked;
   int get lastSyncedAtMs => _lastSyncedAtMs;
+  int get lastSyncedDisplayMs => _lastSyncedDisplayMs;
   String? get statusMessage => _statusMessage;
   String? get errorMessage => _errorMessage;
 
   String get formattedLastSynced {
-    if (_lastSyncedAtMs <= 0) {
+    final displayMs =
+        _lastSyncedDisplayMs > 0 ? _lastSyncedDisplayMs : _lastSyncedAtMs;
+    if (displayMs <= 0) {
       return 'Never synced';
     }
-    final dt = DateTime.fromMillisecondsSinceEpoch(_lastSyncedAtMs);
+    final dt = DateTime.fromMillisecondsSinceEpoch(displayMs);
     return DateFormat('dd MMM yyyy, HH:mm').format(dt);
   }
 
@@ -110,15 +114,37 @@ class SyncViewModel extends ChangeNotifier {
     if (user == null) {
       _boundUid = null;
       _lastSyncedAtMs = 0;
+      _lastSyncedDisplayMs = 0;
       _safeNotify();
       return;
     }
 
     _boundUid = user.uid;
     final savedCursor = await _prefsService.getLastSyncedAt(user.uid);
+    final savedDisplay = await _prefsService.getLastSyncedDisplayAt(user.uid);
     if (_isDisposed || _boundUid != user.uid) return;
     _lastSyncedAtMs = savedCursor;
+    _lastSyncedDisplayMs = savedDisplay;
     _safeNotify();
+  }
+
+  Future<UserProfile?> fetchRemoteUserProfile(String uid) async {
+    await _refreshConnectivity();
+    if (_isDisposed || !_isOnline) return null;
+    try {
+      return await _backend.pullUserProfile(uid);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> resetSyncCursor(String uid) async {
+    await _prefsService.setLastSyncedAt(uid, 0);
+    if (_isDisposed) return;
+    if (_boundUid == uid) {
+      _lastSyncedAtMs = 0;
+      _safeNotify();
+    }
   }
 
   Future<bool> syncNow({required UserProfile user}) async {
@@ -173,8 +199,13 @@ class SyncViewModel extends ChangeNotifier {
       nextSync = remoteDelta.maxUpdatedAt(nextSync);
       await _prefsService.setLastSyncedAt(user.uid, nextSync);
 
+      // Track last successful sync wall-clock time separately for UI display.
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      await _prefsService.setLastSyncedDisplayAt(user.uid, nowMs);
+
       if (_isDisposed) return true;
       _lastSyncedAtMs = nextSync;
+      _lastSyncedDisplayMs = nowMs;
       final totalChanges = localDelta.totalCount + remoteDelta.totalCount;
       _statusMessage = totalChanges == 0
           ? 'Already up to date.'

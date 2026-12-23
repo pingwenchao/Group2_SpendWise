@@ -334,20 +334,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              Expanded(
-                child: Text(
-                  'Spending Analytics',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2,
-                  ),
+              Text(
+                'Spending Analytics',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.2,
                 ),
               ),
-              const SizedBox(width: 8),
               _MiniSegmentToggle<_AnalyticsTab>(
                 value: _analyticsTab,
                 leftValue: _AnalyticsTab.categories,
@@ -395,7 +396,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Sub-switch: Expense / Income
-        Row(
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: [
             ChoiceChip(
               label: const Text('Expense'),
@@ -407,7 +410,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 });
               },
             ),
-            const SizedBox(width: 8),
             ChoiceChip(
               label: const Text('Income'),
               selected: _pieType == TransactionType.income,
@@ -1178,22 +1180,29 @@ class _MiniSegmentToggle<T> extends StatelessWidget {
 
     Widget buildBtn(T itemValue, String label) {
       final selected = value == itemValue;
-      return InkWell(
-        borderRadius: BorderRadius.circular(SpendWiseTheme.pillRadius),
-        onTap: () => onChanged(itemValue),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-          decoration: BoxDecoration(
-            color: selected ? scheme.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(SpendWiseTheme.pillRadius),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
+      return Flexible(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(SpendWiseTheme.pillRadius),
+          onTap: () => onChanged(itemValue),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+            decoration: BoxDecoration(
+              color: selected ? scheme.primary : Colors.transparent,
+              borderRadius: BorderRadius.circular(SpendWiseTheme.pillRadius),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
+                ),
+              ),
             ),
           ),
         ),

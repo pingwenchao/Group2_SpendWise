@@ -13,6 +13,8 @@ class PrefsService {
 
   static String _lastSyncedKey(String uid) => 'last_synced_$uid';
 
+  static String _lastSyncedDisplayKey(String uid) => 'last_synced_display_$uid';
+
   Future<bool> isDarkMode() async {
     final prefs = await _instance();
     return prefs.getBool(darkModeKey) ?? false;
@@ -31,5 +33,15 @@ class PrefsService {
   Future<void> setLastSyncedAt(String uid, int timestampMs) async {
     final prefs = await _instance();
     await prefs.setInt(_lastSyncedKey(uid), timestampMs);
+  }
+
+  Future<int> getLastSyncedDisplayAt(String uid) async {
+    final prefs = await _instance();
+    return prefs.getInt(_lastSyncedDisplayKey(uid)) ?? 0;
+  }
+
+  Future<void> setLastSyncedDisplayAt(String uid, int timestampMs) async {
+    final prefs = await _instance();
+    await prefs.setInt(_lastSyncedDisplayKey(uid), timestampMs);
   }
 }

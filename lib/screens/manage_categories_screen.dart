@@ -473,8 +473,8 @@ class _CategoryEditorDialogState extends State<_CategoryEditorDialog> {
                       borderRadius: BorderRadius.circular(12),
                       onTap: () => setState(() => _selectedIcon = code),
                       child: Container(
-                        width: 44,
-                        height: 44,
+                        width: SpendWiseTheme.minTouchTarget,
+                        height: SpendWiseTheme.minTouchTarget,
                         decoration: BoxDecoration(
                           color: _selectedIcon == code
                               ? previewColor
@@ -511,29 +511,40 @@ class _CategoryEditorDialogState extends State<_CategoryEditorDialog> {
                 runSpacing: 10,
                 children: [
                   for (final colorVal in CategoryColorPalette.selectable)
-                    InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: () => setState(() => _selectedColor = colorVal),
-                      child: Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: Color(colorVal),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: _selectedColor == colorVal
-                                ? scheme.onSurface
-                                : Colors.transparent,
-                            width: 2.5,
+                    Semantics(
+                      button: true,
+                      selected: _selectedColor == colorVal,
+                      label: 'Select category color',
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => setState(() => _selectedColor = colorVal),
+                        child: SizedBox(
+                          width: SpendWiseTheme.minTouchTarget,
+                          height: SpendWiseTheme.minTouchTarget,
+                          child: Center(
+                            child: Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: Color(colorVal),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: _selectedColor == colorVal
+                                      ? scheme.onSurface
+                                      : Colors.transparent,
+                                  width: 2.5,
+                                ),
+                              ),
+                              child: _selectedColor == colorVal
+                                  ? const Icon(
+                                      Icons.check_rounded,
+                                      size: 18,
+                                      color: Colors.white,
+                                    )
+                                  : null,
+                            ),
                           ),
                         ),
-                        child: _selectedColor == colorVal
-                            ? const Icon(
-                                Icons.check_rounded,
-                                size: 18,
-                                color: Colors.white,
-                              )
-                            : null,
                       ),
                     ),
                 ],

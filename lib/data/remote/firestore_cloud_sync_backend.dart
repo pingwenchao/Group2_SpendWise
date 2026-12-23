@@ -149,4 +149,14 @@ class FirestoreCloudSyncBackend implements CloudSyncBackend {
       goals: goals,
     );
   }
+
+  @override
+  Future<UserProfile?> pullUserProfile(String uid) async {
+    final snapshot = await _userDoc(uid).get();
+    final raw = snapshot.data();
+    if (!snapshot.exists || raw == null) return null;
+    final data = Map<String, dynamic>.from(raw);
+    data['uid'] = uid;
+    return UserProfile.fromMap(data);
+  }
 }

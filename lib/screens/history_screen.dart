@@ -281,7 +281,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
                 // 2. Horizontal Filter Chip Strip
                 SizedBox(
-                  height: 44,
+                  height: MediaQuery.textScalerOf(context).scale(14) + 38,
                   child: ListView(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 16),

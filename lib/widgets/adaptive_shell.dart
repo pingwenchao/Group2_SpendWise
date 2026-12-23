@@ -26,7 +26,7 @@ class AdaptiveShell extends StatelessWidget {
   static const List<({String label, IconData icon, IconData selectedIcon})>
       _destinations = [
     (
-      label: 'Dashboard',
+      label: 'Home',
       icon: Icons.dashboard_outlined,
       selectedIcon: Icons.dashboard_rounded,
     ),
@@ -65,26 +65,38 @@ class AdaptiveShell extends StatelessWidget {
         ? const SizedBox.shrink()
         : IndexedStack(index: safeIndex, children: pages);
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     if (!isWide) {
       return Scaffold(
         body: bodyStack,
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: safeIndex.clamp(0, _destinations.length - 1),
-          onDestinationSelected: onDestinationSelected,
-          destinations: [
-            for (final dest in _destinations)
-              NavigationDestination(
-                icon: Icon(dest.icon),
-                selectedIcon: Icon(dest.selectedIcon),
-                label: dest.label,
+        bottomNavigationBar: Material(
+          color: isDark ? SpendWiseTheme.darkCard : SpendWiseTheme.lightCard,
+          child: SafeArea(
+            top: false,
+            child: MediaQuery.withClampedTextScaling(
+              minScaleFactor: 0.9,
+              maxScaleFactor: 1.15,
+              child: NavigationBar(
+                selectedIndex: safeIndex.clamp(0, _destinations.length - 1),
+                onDestinationSelected: onDestinationSelected,
+                destinations: [
+                  for (final dest in _destinations)
+                    NavigationDestination(
+                      icon: Icon(dest.icon),
+                      selectedIcon: Icon(dest.selectedIcon),
+                      label: dest.label,
+                      tooltip: dest.label,
+                    ),
+                ],
               ),
-          ],
+            ),
+          ),
         ),
       );
     }
 
     final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       body: SafeArea(

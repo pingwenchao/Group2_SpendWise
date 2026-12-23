@@ -236,9 +236,6 @@ class ProfileSyncScreen extends StatelessWidget {
               ),
               _AsyncAction(
                 action: onSendEmailVerification,
-                doneMessage: isFirebaseBacked
-                    ? 'Verification email requested for ${profile.email}.'
-                    : 'Local Preview: no real email was sent.',
                 builder: (_, onPressed, _) => TextButton(
                   onPressed: onPressed,
                   child: const Text('Verify Email'),
@@ -595,7 +592,6 @@ class ProfileSyncScreen extends StatelessWidget {
                   'goal will be added to this account.',
               confirmLabel: 'Load Data',
             ),
-            doneMessage: 'Demo data loaded.',
             builder: (_, onPressed, isBusy) => OutlinedButton.icon(
               onPressed: onPressed,
               style: _ButtonPair.compactPadding,
@@ -619,7 +615,6 @@ class ProfileSyncScreen extends StatelessWidget {
               confirmLabel: 'Clear Records',
               isDestructive: true,
             ),
-            doneMessage: 'Records cleared.',
             builder: (_, onPressed, isBusy) => OutlinedButton.icon(
               onPressed: onPressed,
               style: _ButtonPair.compactPadding,
@@ -722,7 +717,6 @@ class _AsyncAction extends StatefulWidget {
 
   /// Optional question to ask first; returning false cancels the action.
   final Future<bool> Function()? confirm;
-  final String? doneMessage;
   final Widget Function(
     BuildContext context,
     VoidCallback? onPressed,
@@ -732,7 +726,6 @@ class _AsyncAction extends StatefulWidget {
   const _AsyncAction({
     required this.action,
     this.confirm,
-    this.doneMessage,
     required this.builder,
   });
 
@@ -750,17 +743,17 @@ class _AsyncActionState extends State<_AsyncAction> {
     if (!mounted) return;
 
     setState(() => _isBusy = true);
-    var message = widget.doneMessage;
+    String? errorMessage;
     try {
       await action();
     } catch (error) {
       debugPrint('Profile action failed: $error');
-      message = 'Something went wrong. Please try again.';
+      errorMessage = 'Something went wrong. Please try again.';
     }
 
     if (!mounted) return;
     setState(() => _isBusy = false);
-    if (message != null) _showMessage(context, message);
+    if (errorMessage != null) _showMessage(context, errorMessage);
   }
 
   @override

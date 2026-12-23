@@ -339,6 +339,29 @@ class AuthViewModel extends ChangeNotifier {
     }
   }
 
+  Future<UserProfile?> applyRemoteProfilePreferences(UserProfile remote) async {
+    final user = _currentUser;
+    if (user == null || user.uid != remote.uid) return user;
+
+    final shouldApply =
+        remote.updatedAt > user.updatedAt || (!user.isPro && remote.isPro);
+    if (!shouldApply) return user;
+
+    final updated = user.copyWith(
+      planTier: remote.planTier,
+      syncReceiptThumbnails: remote.syncReceiptThumbnails,
+      updatedAt: remote.updatedAt > user.updatedAt
+          ? remote.updatedAt
+          : user.updatedAt,
+    );
+    await _repository.upsertUserProfile(updated);
+    final persisted = await _repository.getUserProfile(user.uid) ?? updated;
+    if (_isDisposed) return null;
+    _currentUser = persisted;
+    _safeNotify();
+    return persisted;
+  }
+
   Future<void> setPlanTier(PlanTier tier) async {
     final user = _currentUser;
     if (user == null) return;

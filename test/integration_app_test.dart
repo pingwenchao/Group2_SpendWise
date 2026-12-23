@@ -12,6 +12,7 @@ import 'package:spendwise/models/transaction_item.dart';
 import 'package:spendwise/models/user_profile.dart';
 import 'package:spendwise/services/budget_alert_service.dart';
 import 'package:spendwise/theme/spendwise_theme.dart';
+import 'package:spendwise/viewmodels/finance_viewmodel.dart';
 import 'package:spendwise/viewmodels/sync_viewmodel.dart';
 import 'package:spendwise/viewmodels/theme_viewmodel.dart';
 
@@ -82,11 +83,106 @@ void main() {
     expect(find.byType(NavigationBar), findsNothing);
 
     // Switch through all 5 destinations without exceptions.
-    for (final label in ['History', 'Add', 'Budgets', 'Profile', 'Dashboard']) {
+    for (final label in ['History', 'Add', 'Budgets', 'Profile', 'Home']) {
       await tester.tap(find.text(label).last);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets(
+      'All 5 tabs render without overflow on narrow phone (360x780) at 1.3x text scale',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpWidget(_buildTestApp());
+    await tester.pumpAndSettle();
+    await _signInLocalPreview(tester);
+
+    for (final label in ['Home', 'History', 'Add', 'Budgets', 'Profile']) {
+      await tester.tap(find.text(label).last);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'Overflow on tab $label');
+    }
+  });
+
+  test('FinanceViewModel.budgetsForMonth returns budgets for requested month',
+      () async {
+    final repo = FakeSpendWiseRepository();
+    final vm = FinanceViewModel(
+      repository: repo,
+      nowProvider: () => DateTime(2026, 12, 15),
+    );
+    addTearDown(vm.dispose);
+
+    await vm.bindUser('uid_cross_month');
+    await repo.upsertBudget(
+      const BudgetItem(
+        id: 'b_nov',
+        uid: 'uid_cross_month',
+        categoryId: null,
+        month: '2026-11',
+        limitAmount: 400,
+        updatedAt: 1,
+      ),
+    );
+    await repo.upsertBudget(
+      const BudgetItem(
+        id: 'b_dec',
+        uid: 'uid_cross_month',
+        categoryId: null,
+        month: '2026-12',
+        limitAmount: 600,
+        updatedAt: 2,
+      ),
+    );
+    await vm.refreshAll();
+
+    expect(vm.selectedMonth, '2026-12');
+    expect(vm.budgets.map((b) => b.id), ['b_dec']);
+    expect(vm.budgetsForMonth('2026-11').map((b) => b.id), ['b_nov']);
+    expect(vm.budgetsForMonth('2026-10'), isEmpty);
+  });
+
+  test(
+      'SyncViewModel updates formattedLastSynced on empty sync and fetches remote profile',
+      () async {
+    final repo = FakeSpendWiseRepository();
+    final cloud = FakeCloudSyncBackend();
+    final prefs = PrefsService();
+    final syncVm = SyncViewModel(
+      repository: repo,
+      backend: cloud,
+      prefsService: prefs,
+    );
+    addTearDown(syncVm.dispose);
+
+    const proUser = UserProfile(
+      uid: 'uid_empty_sync',
+      name: 'Empty Sync Student',
+      email: 'empty@student.upm.edu.my',
+      planTier: PlanTier.pro,
+      updatedAt: 10,
+    );
+
+    await syncVm.bindUser(proUser);
+    expect(syncVm.formattedLastSynced, 'Never synced');
+
+    final ok = await syncVm.syncNow(user: proUser);
+    expect(ok, isTrue);
+    expect(syncVm.lastSyncedAtMs, 0);
+    expect(syncVm.formattedLastSynced, isNot('Never synced'));
+    expect(syncVm.statusMessage, 'Already up to date.');
+
+    final remoteProfile = await syncVm.fetchRemoteUserProfile(proUser.uid);
+    expect(remoteProfile, isNotNull);
+    expect(remoteProfile!.isPro, isTrue);
+    expect(remoteProfile.uid, proUser.uid);
   });
 
   testWidgets('BudgetAlertService triggers combined Pro alert on 80%/100% cross',

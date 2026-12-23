@@ -19,6 +19,8 @@ abstract class CloudSyncBackend {
     required String uid,
     required int sinceMs,
   });
+
+  Future<UserProfile?> pullUserProfile(String uid);
 }
 
 /// Deterministic in-memory [CloudSyncBackend] for tests and offline demos.
@@ -87,4 +89,7 @@ class FakeCloudSyncBackend implements CloudSyncBackend {
       goals: goals.cast(),
     );
   }
+
+  @override
+  Future<UserProfile?> pullUserProfile(String uid) async => users[uid];
 }

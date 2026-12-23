@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import 'data/local/prefs_service.dart';
@@ -157,6 +158,26 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
             theme: SpendWiseTheme.light(),
             darkTheme: SpendWiseTheme.dark(),
             themeMode: themeVm.themeMode,
+            builder: (context, child) {
+              final isDark = Theme.of(context).brightness == Brightness.dark;
+              final iconBrightness =
+                  isDark ? Brightness.light : Brightness.dark;
+              final overlay = SystemUiOverlayStyle(
+                statusBarColor: Colors.transparent,
+                statusBarIconBrightness: iconBrightness,
+                statusBarBrightness:
+                    isDark ? Brightness.dark : Brightness.light,
+                systemNavigationBarColor: isDark
+                    ? SpendWiseTheme.darkCard
+                    : SpendWiseTheme.lightCard,
+                systemNavigationBarDividerColor: Colors.transparent,
+                systemNavigationBarIconBrightness: iconBrightness,
+              );
+              return AnnotatedRegion<SystemUiOverlayStyle>(
+                value: overlay,
+                child: child ?? const SizedBox.shrink(),
+              );
+            },
             home: _SpendWiseRootGate(
               firebaseReady: widget.firebaseReady,
               cameraService: _cameraService,
@@ -200,29 +221,44 @@ class _SpendWiseRootGateState extends State<_SpendWiseRootGate> {
       }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
+        final authVm = context.read<AuthViewModel>();
         final financeVm = context.read<FinanceViewModel>();
         final syncVm = context.read<SyncViewModel>();
         final tts = context.read<TtsSummaryService>();
         unawaited(tts.stop());
         unawaited(financeVm.bindUser(nextUid));
         unawaited(syncVm.bindUser(user));
-        if (user != null && user.isPro && _autoSyncedUid != nextUid) {
+        if (user != null && _autoSyncedUid != nextUid) {
           _autoSyncedUid = nextUid;
-          unawaited(_runAutoSync(user, syncVm, financeVm));
+          unawaited(_restoreAndAutoSync(user, authVm, syncVm, financeVm));
         }
       });
     }
   }
 
-  Future<void> _runAutoSync(
+  Future<void> _restoreAndAutoSync(
     UserProfile user,
+    AuthViewModel authVm,
     SyncViewModel syncVm,
     FinanceViewModel financeVm,
   ) async {
-    await syncVm.autoSyncOnLogin(user);
-    if (!mounted) return;
-    if (financeVm.activeUid == user.uid) {
-      await financeVm.refreshAll();
+    if (syncVm.isFirebaseBacked || syncVm.isOnline) {
+      final remote = await syncVm.fetchRemoteUserProfile(user.uid);
+      if (!mounted) return;
+      if (remote != null) {
+        await authVm.applyRemoteProfilePreferences(remote);
+        if (!mounted) return;
+      }
+    }
+
+    final effectiveUser = authVm.currentUser ?? user;
+    if (effectiveUser.uid != user.uid) return;
+    if (effectiveUser.isPro) {
+      await syncVm.autoSyncOnLogin(effectiveUser);
+      if (!mounted) return;
+      if (financeVm.activeUid == effectiveUser.uid) {
+        await financeVm.refreshAll();
+      }
     }
   }
 
@@ -298,7 +334,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
     final txs = overrideTransactions ??
         financeVm.transactions.where((t) => t.monthKey == monthKey).toList();
     return BudgetAlertService.evaluateAll(
-      budgets: financeVm.budgets,
+      budgets: financeVm.budgetsForMonth(monthKey),
       monthTransactions: txs,
       categoryById: financeVm.categoryById,
     );
@@ -401,6 +437,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
           },
           onAfterSaveBudgetCheck: (saved) async {
             if (!mounted) return;
+            financeVm.setSelectedMonth(saved.monthKey);
             final afterEvals = _evaluateMonthBudgets(financeVm, saved.monthKey);
             final before = beforeEvals ??
                 _evaluateMonthBudgets(
@@ -419,6 +456,13 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
               after: afterEvals,
             );
           },
+          onSaved: editing == null
+              ? () {
+                  if (mounted && Navigator.of(context).canPop()) {
+                    Navigator.of(context).pop();
+                  }
+                }
+              : null,
         ),
       ),
     );
@@ -466,7 +510,119 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
       netBalance: financeVm.netBalance,
       budgetStatusText: financeVm.overallBudgetStatusLabel,
     );
-    await tts.speakSummary(script);
+    final started = await tts.speakSummary(script);
+    if (!started && mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 6),
+            content: Text('Voice unavailable — $script'),
+          ),
+        );
+    }
+  }
+
+  Future<void> _openQuickExportSheet() async {
+    final financeVm = context.read<FinanceViewModel>();
+    final user = context.read<AuthViewModel>().currentUser ?? widget.user;
+    final monthLabel =
+        SpendWiseFormatters.formatMonthLabel(financeVm.selectedMonth);
+    final count = financeVm.monthTransactions.length;
+    final entryText = count == 1 ? '1 entry' : '$count entries';
+
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        final scheme = theme.colorScheme;
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Export $monthLabel',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '$entryText ready for monthly summary export.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (user.isPro) ...[
+                  FilledButton.icon(
+                    onPressed: _isExportingPdf || _isExportingCsv
+                        ? null
+                        : () {
+                            Navigator.of(sheetContext).pop();
+                            unawaited(_exportPdf());
+                          },
+                    icon: const Icon(Icons.picture_as_pdf_rounded, size: 20),
+                    label: const Text('Export Monthly PDF'),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: _isExportingPdf || _isExportingCsv
+                        ? null
+                        : () {
+                            Navigator.of(sheetContext).pop();
+                            unawaited(_exportCsv());
+                          },
+                    icon: const Icon(Icons.table_chart_rounded, size: 20),
+                    label: const Text('Export Monthly CSV'),
+                  ),
+                ] else ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: SpendWiseTheme.warmGold.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(
+                        SpendWiseTheme.controlRadius,
+                      ),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(
+                          Icons.lock_rounded,
+                          color: SpendWiseTheme.warmGold,
+                          size: 20,
+                        ),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'One-tap PDF & CSV report export is included in SpendWise Pro (RM 5.90/mo).',
+                            style: TextStyle(fontSize: 13, height: 1.35),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  FilledButton.icon(
+                    onPressed: () {
+                      Navigator.of(sheetContext).pop();
+                      unawaited(_openProUpgrade());
+                    },
+                    icon: const Icon(Icons.workspace_premium_rounded, size: 20),
+                    label: const Text('Explore SpendWise Pro'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _exportPdf() async {
@@ -552,7 +708,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         onOpenAddWithReceipt: () => _openAddScreen(autoTriggerCamera: true),
         onOpenHistory: () => setState(() => _selectedIndex = 1),
         onOpenBudgets: () => setState(() => _selectedIndex = 3),
-        onOpenExport: () => setState(() => _selectedIndex = 4),
+        onOpenExport: _openQuickExportSheet,
         onOpenProUpgrade: _openProUpgrade,
         onEditTransaction: (tx) => _openAddScreen(editing: tx),
         onPreviewReceipt: (tx) => _openReceiptViewer(
@@ -580,6 +736,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         },
         onAfterSaveBudgetCheck: (saved) async {
           if (!mounted) return;
+          financeVm.setSelectedMonth(saved.monthKey);
           final afterEvals = _evaluateMonthBudgets(financeVm, saved.monthKey);
           final beforeEvals = _evaluateMonthBudgets(
             financeVm,
@@ -661,7 +818,12 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
             }
           }
         },
-        onToggleSyncThumbnails: authVm.setSyncReceiptThumbnails,
+        onToggleSyncThumbnails: (enabled) async {
+          await authVm.setSyncReceiptThumbnails(enabled);
+          if (enabled) {
+            await syncVm.resetSyncCursor(user.uid);
+          }
+        },
         onOpenProUpgrade: _openProUpgrade,
         onManageCategories: () {
           Navigator.of(context).push(
@@ -678,7 +840,14 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
           _showSnack('Loaded sample Malaysian student records.');
         },
         onClearDemoData: () async {
+          final receiptFiles = financeVm.transactions
+              .map((t) => t.receiptFile)
+              .whereType<String>()
+              .toList();
           await financeVm.clearAllUserData();
+          for (final fileName in receiptFiles) {
+            await widget.cameraService.deleteReceiptFile(fileName);
+          }
           _showSnack('All account records cleared.');
         },
         onSignOut: () {

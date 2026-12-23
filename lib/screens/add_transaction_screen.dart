@@ -492,11 +492,14 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                               physics: const NeverScrollableScrollPhysics(),
                               itemCount: categories.length,
                               gridDelegate:
-                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                  SliverGridDelegateWithFixedCrossAxisCount(
                                 crossAxisCount: 4,
                                 mainAxisSpacing: 10,
                                 crossAxisSpacing: 8,
-                                childAspectRatio: 0.86,
+                                mainAxisExtent:
+                                    MediaQuery.textScalerOf(context).scale(12) *
+                                            1.6 +
+                                        76,
                               ),
                               itemBuilder: (context, index) {
                                 final cat = categories[index];

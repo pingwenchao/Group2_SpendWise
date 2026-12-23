@@ -94,16 +94,19 @@ class FinanceViewModel extends ChangeNotifier {
     );
   }
 
-  /// Active budgets for [selectedMonth], overall budget first.
-  List<BudgetItem> get budgets {
+  /// Active budgets for [monthKey], overall budget first.
+  List<BudgetItem> budgetsForMonth(String monthKey) {
     final list =
-        _allBudgets.where((b) => b.month == _selectedMonth).toList()
+        _allBudgets.where((b) => b.month == monthKey).toList()
           ..sort((a, b) {
             if (a.isOverall != b.isOverall) return a.isOverall ? -1 : 1;
             return spentForBudget(b).compareTo(spentForBudget(a));
           });
     return List.unmodifiable(list);
   }
+
+  /// Active budgets for [selectedMonth], overall budget first.
+  List<BudgetItem> get budgets => budgetsForMonth(_selectedMonth);
 
   BudgetItem? get overallBudget {
     for (final b in _allBudgets) {
@@ -773,7 +776,6 @@ class FinanceViewModel extends ChangeNotifier {
         categoryId: foodId,
         date: monthDate(0, maxDay),
         note: 'Nasi lemak & Teh Ais',
-        receiptFile: 'demo_nasi_lemak_receipt.jpg',
         updatedAt: ts,
       ),
       TransactionItem(
@@ -804,7 +806,6 @@ class FinanceViewModel extends ChangeNotifier {
         categoryId: studyId,
         date: monthDate(0, (maxDay - 3).clamp(1, 28)),
         note: 'Printing & Binding Lab Report',
-        receiptFile: 'demo_printing_receipt.jpg',
         updatedAt: ts,
       ),
       TransactionItem(

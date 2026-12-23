@@ -12,7 +12,9 @@ class TtsSummaryService extends ChangeNotifier {
 
   bool _isInitialized = false;
   bool _isSpeaking = false;
+  bool _isStopping = false;
   bool _isDisposed = false;
+  int _playbackToken = 0;
   String? _lastError;
 
   TtsSummaryService({FlutterTts? flutterTts})
@@ -55,22 +57,47 @@ class TtsSummaryService extends ChangeNotifier {
     return rounded.toStringAsFixed(2);
   }
 
-  /// Configures speech rate (`0.5`), pitch (`1.0`), preferred language
-  /// (`en-US`), and playback lifecycle handlers.
+  /// Configures volume (`1.0`), speech rate (`0.48`), pitch (`1.0`), language
+  /// fallback (`en-US` → `en-GB` → `en-AU` → `en`), and lifecycle handlers.
   Future<void> init() async {
     if (_isInitialized || _isDisposed) return;
 
     try {
-      await _flutterTts.setLanguage('en-US');
-      await _flutterTts.setSpeechRate(0.5);
-      await _flutterTts.setPitch(1.0);
+      await _selectPreferredLanguage();
 
-      _flutterTts.setStartHandler(() => _setSpeaking(true));
-      _flutterTts.setCompletionHandler(() => _setSpeaking(false));
-      _flutterTts.setCancelHandler(() => _setSpeaking(false));
+      try {
+        await _flutterTts.setVolume(1.0);
+      } catch (_) {}
+      try {
+        await _flutterTts.setSpeechRate(0.48);
+      } catch (_) {}
+      try {
+        await _flutterTts.setPitch(1.0);
+      } catch (_) {}
+      try {
+        await _flutterTts.awaitSpeakCompletion(false);
+      } catch (_) {}
+
+      _flutterTts.setStartHandler(() {
+        if (!_isStopping) {
+          _setSpeaking(true);
+        }
+      });
+      _flutterTts.setCompletionHandler(() {
+        if (!_isStopping) {
+          _setSpeaking(false);
+        }
+      });
+      _flutterTts.setCancelHandler(() {
+        if (!_isStopping) {
+          _setSpeaking(false);
+        }
+      });
       _flutterTts.setErrorHandler((dynamic message) {
         _lastError = message?.toString();
-        _setSpeaking(false);
+        if (!_isStopping) {
+          _setSpeaking(false);
+        }
       });
 
       _isInitialized = true;
@@ -80,35 +107,79 @@ class TtsSummaryService extends ChangeNotifier {
     }
   }
 
-  /// Stops any active narration and speaks [text]. Safe in test/headless
-  /// environments where no native TTS engine is attached.
-  Future<void> speakSummary(String text) async {
-    if (_isDisposed) return;
-    final String trimmed = text.trim();
-    if (trimmed.isEmpty) return;
-
-    await init();
-    await stop();
-
-    try {
-      _setSpeaking(true);
-      final dynamic result = await _flutterTts.speak(trimmed);
-      if (result == 0) {
-        _setSpeaking(false);
+  Future<void> _selectPreferredLanguage() async {
+    const candidates = ['en-US', 'en-GB', 'en-AU', 'en'];
+    for (final lang in candidates) {
+      try {
+        final dynamic available = await _flutterTts.isLanguageAvailable(lang);
+        if (available == true || available == 1) {
+          await _flutterTts.setLanguage(lang);
+          return;
+        }
+      } catch (_) {
+        // Continue trying the next fallback locale.
       }
-    } catch (e) {
-      _lastError = e.toString();
-      _setSpeaking(false);
+    }
+    try {
+      await _flutterTts.setLanguage('en-US');
+    } catch (_) {
+      // Allow the device's default TTS locale to be used.
     }
   }
 
-  /// Stops active speech playback immediately.
-  Future<void> stop() async {
+  /// Stops any active narration and speaks [text]. Safe in test/headless
+  /// environments where no native TTS engine is attached.
+  ///
+  /// Returns `true` if speech playback started successfully, or `false` when
+  /// the engine is unavailable or failed.
+  Future<bool> speakSummary(String text) async {
+    _lastError = null;
+    if (_isDisposed) return false;
+    final String trimmed = text.trim();
+    if (trimmed.isEmpty) return false;
+
+    final int token = ++_playbackToken;
+    await init();
+
+    _isStopping = true;
     try {
       await _flutterTts.stop();
     } catch (e) {
       _lastError = e.toString();
     } finally {
+      _isStopping = false;
+    }
+
+    if (_isDisposed || token != _playbackToken) return false;
+
+    try {
+      _setSpeaking(true);
+      final dynamic result = await _flutterTts.speak(trimmed);
+      if (token != _playbackToken) return false;
+      if (result == 0 || result == -1 || result == false) {
+        _lastError =
+            'No Text-to-Speech engine available on this device. Check Android Settings > Accessibility > Text-to-speech.';
+        _setSpeaking(false);
+        return false;
+      }
+      return true;
+    } catch (e) {
+      _lastError = e.toString();
+      _setSpeaking(false);
+      return false;
+    }
+  }
+
+  /// Stops active speech playback immediately.
+  Future<void> stop() async {
+    _playbackToken++;
+    _isStopping = true;
+    try {
+      await _flutterTts.stop();
+    } catch (e) {
+      _lastError = e.toString();
+    } finally {
+      _isStopping = false;
       _setSpeaking(false);
     }
   }
