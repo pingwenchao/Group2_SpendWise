@@ -12,16 +12,21 @@ import '../models/user_profile.dart';
 /// SpendWise Pro incremental Cloud Backup & Sync state manager.
 ///
 /// Tracks network availability via `connectivity_plus`, isolates sync cursors
-/// per user via [PrefsService], and advances `lastSyncedAt` strictly using
-/// `maxUpdatedAt` across synced deltas (never `DateTime.now()`) to prevent
-/// clock-skew tombstone loss.
+/// per user via [PrefsService], debounces automatic background pushes after
+/// local mutations (creates/edits/soft-deletes), and advances `lastSyncedAt`
+/// strictly using `maxUpdatedAt` across synced deltas (never `DateTime.now()`).
 class SyncViewModel extends ChangeNotifier {
   final SpendWiseRepository _repository;
   final CloudSyncBackend _backend;
   final PrefsService _prefsService;
   final Connectivity _connectivity;
+  final Duration _autoSyncDebounce;
+  final VoidCallback? _onRemoteChangesApplied;
 
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
+  Timer? _autoSyncTimer;
+  UserProfile? _lastKnownUser;
+  UserProfile? _pendingAutoSyncUser;
   bool _isOnline = true;
   bool _isSyncing = false;
   bool _isDisposed = false;
@@ -36,6 +41,8 @@ class SyncViewModel extends ChangeNotifier {
     required this._backend,
     required this._prefsService,
     Connectivity? connectivity,
+    this._autoSyncDebounce = const Duration(milliseconds: 600),
+    this._onRemoteChangesApplied,
   }) : _connectivity = connectivity ?? Connectivity() {
     _initConnectivity();
   }
@@ -82,10 +89,18 @@ class SyncViewModel extends ChangeNotifier {
     try {
       _connectivitySub = _connectivity.onConnectivityChanged.listen(
         (results) {
+          final wasOnline = _isOnline;
           final online = _hasConnection(results);
           if (online != _isOnline) {
             _isOnline = online;
             _safeNotify();
+          }
+          if (!wasOnline &&
+              online &&
+              _lastKnownUser != null &&
+              _lastKnownUser!.isPro &&
+              _boundUid == _lastKnownUser!.uid) {
+            scheduleAutoSync(_lastKnownUser);
           }
         },
         onError: (_) {},
@@ -113,6 +128,10 @@ class SyncViewModel extends ChangeNotifier {
   Future<void> bindUser(UserProfile? user) async {
     _statusMessage = null;
     _errorMessage = null;
+    _autoSyncTimer?.cancel();
+    _autoSyncTimer = null;
+    _pendingAutoSyncUser = null;
+    _lastKnownUser = user;
 
     if (user == null) {
       _boundUid = null;
@@ -129,6 +148,41 @@ class SyncViewModel extends ChangeNotifier {
     _lastSyncedAtMs = savedCursor;
     _lastSyncedDisplayMs = savedDisplay;
     _safeNotify();
+  }
+
+  /// Schedules a debounced silent sync so local creates, edits, and soft
+  /// deletes propagate automatically to Cloud Firestore for Pro accounts.
+  void scheduleAutoSync(UserProfile? user) {
+    if (_isDisposed || user == null || !user.isPro) return;
+    _lastKnownUser = user;
+    _autoSyncTimer?.cancel();
+    _autoSyncTimer = Timer(
+      _autoSyncDebounce,
+      () => unawaited(_runAutoSync(user)),
+    );
+  }
+
+  /// Immediately flushes any pending debounced sync (e.g. when app goes to
+  /// background) so recent deletions reach Firestore promptly.
+  void flushPendingAutoSync() {
+    if (_autoSyncTimer?.isActive == true) {
+      _autoSyncTimer?.cancel();
+      _autoSyncTimer = null;
+      final user = _lastKnownUser;
+      if (user != null && user.isPro) {
+        unawaited(_runAutoSync(user));
+      }
+    }
+  }
+
+  Future<void> _runAutoSync(UserProfile user) async {
+    if (_isDisposed || _boundUid != user.uid || !user.isPro) return;
+    if (_isSyncing) {
+      // Queue instead of dropping so back-to-back deletes always push.
+      _pendingAutoSyncUser = user;
+      return;
+    }
+    await syncNow(user: user, silent: true);
   }
 
   Future<UserProfile?> fetchRemoteUserProfile(String uid) async {
@@ -150,15 +204,22 @@ class SyncViewModel extends ChangeNotifier {
     }
   }
 
-  Future<bool> syncNow({required UserProfile user}) async {
+  Future<bool> syncNow({
+    required UserProfile user,
+    bool silent = false,
+  }) async {
     if (_isSyncing) return false;
 
-    _statusMessage = null;
-    _errorMessage = null;
+    if (!silent) {
+      _statusMessage = null;
+      _errorMessage = null;
+    }
 
     if (!user.isPro) {
-      _errorMessage = 'Cloud Backup & Sync is a SpendWise Pro feature.';
-      _safeNotify();
+      if (!silent) {
+        _errorMessage = 'Cloud Backup & Sync is a SpendWise Pro feature.';
+        _safeNotify();
+      }
       return false;
     }
 
@@ -166,14 +227,17 @@ class SyncViewModel extends ChangeNotifier {
     if (_isDisposed) return false;
 
     if (!_isOnline) {
-      _errorMessage =
-          'Offline mode: your changes are saved locally and will sync when online.';
-      _safeNotify();
+      if (!silent) {
+        _errorMessage =
+            'Offline mode: your changes are saved locally and will sync when online.';
+        _safeNotify();
+      }
       return false;
     }
 
     _isSyncing = true;
     _boundUid = user.uid;
+    _lastKnownUser = user;
     _safeNotify();
 
     try {
@@ -198,6 +262,10 @@ class SyncViewModel extends ChangeNotifier {
         bundle: remoteDelta,
       );
 
+      if (appliedCount > 0) {
+        _onRemoteChangesApplied?.call();
+      }
+
       // Strictly advance cursor via maxUpdatedAt across deltas (never DateTime.now()).
       int nextSync = since;
       nextSync = localDelta.maxUpdatedAt(nextSync);
@@ -212,18 +280,31 @@ class SyncViewModel extends ChangeNotifier {
       _lastSyncedAtMs = nextSync;
       _lastSyncedDisplayMs = nowMs;
       final totalChanges = localDelta.totalCount + appliedCount;
-      _statusMessage = totalChanges == 0
-          ? 'Already up to date.'
-          : 'Synced $totalChanges ${totalChanges == 1 ? 'change' : 'changes'}.';
+      if (!silent || totalChanges > 0) {
+        _statusMessage = totalChanges == 0
+            ? 'Already up to date.'
+            : 'Synced $totalChanges ${totalChanges == 1 ? 'change' : 'changes'}.';
+      }
+      if (!silent) {
+        _errorMessage = null;
+      }
       return true;
     } catch (e) {
-      if (!_isDisposed) {
+      if (!_isDisposed && !silent) {
         _errorMessage = _cleanError(e);
       }
       return false;
     } finally {
       _isSyncing = false;
+      final queued = _pendingAutoSyncUser;
+      _pendingAutoSyncUser = null;
       _safeNotify();
+      if (queued != null &&
+          !_isDisposed &&
+          queued.uid == _boundUid &&
+          queued.isPro) {
+        unawaited(_runAutoSync(queued));
+      }
     }
   }
 
@@ -242,6 +323,8 @@ class SyncViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _isDisposed = true;
+    _autoSyncTimer?.cancel();
+    _autoSyncTimer = null;
     unawaited(_connectivitySub?.cancel());
     super.dispose();
   }

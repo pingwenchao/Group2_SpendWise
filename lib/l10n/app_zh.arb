@@ -2,7 +2,7 @@
   "@@locale": "zh",
   "appName": "SpendWise",
   "appTagline": "专为学生打造的智能记账助手",
-  "appFooterVersion": "SpendWise v1.1.0 · 离线优先个人财务",
+  "appFooterVersion": "SpendWise v1.1.1 · 离线优先个人财务",
 
   "navHome": "首页",
   "navHistory": "账单",

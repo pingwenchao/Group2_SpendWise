@@ -791,4 +791,125 @@ void main() {
     expect(txs.single.originalCurrency, 'CNY');
     expect(tester.takeException(), isNull);
   });
+
+  test(
+      'Bugfix 1: Pro delete and undo automatically sync isDeleted to Cloud without manual Sync Now',
+      () async {
+    final repo = FakeSpendWiseRepository();
+    final cloud = FakeCloudSyncBackend();
+    final prefs = PrefsService();
+    const proUser = UserProfile(
+      uid: 'uid_autosync_del',
+      name: 'Auto Sync Student',
+      email: 'auto@student.upm.edu.my',
+      planTier: PlanTier.pro,
+      updatedAt: 1,
+    );
+
+    late FinanceViewModel financeVm;
+    final syncVm = SyncViewModel(
+      repository: repo,
+      backend: cloud,
+      prefsService: prefs,
+      autoSyncDebounce: const Duration(milliseconds: 20),
+    );
+    financeVm = FinanceViewModel(
+      repository: repo,
+      onDataMutated: () => syncVm.scheduleAutoSync(proUser),
+    );
+    addTearDown(syncVm.dispose);
+    addTearDown(financeVm.dispose);
+
+    await syncVm.bindUser(proUser);
+    await financeVm.bindUser(proUser.uid);
+
+    // 1. Create a transaction -> auto-sync pushes isDeleted: false.
+    final created = await financeVm.saveTransaction(
+      type: TransactionType.expense,
+      amount: 15.00,
+      categoryId: CategoryItem.defaultIdFor(proUser.uid, 'food'),
+      date: DateTime(2026, 12, 23),
+      note: 'Auto-sync chicken rice',
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+
+    final afterCreate = await cloud.pullChanges(uid: proUser.uid, sinceMs: 0);
+    final cloudCreated =
+        afterCreate.transactions.firstWhere((t) => t.id == created.id);
+    expect(cloudCreated.isDeleted, isFalse);
+
+    // 2. Delete the transaction -> auto-sync MUST push isDeleted: true automatically.
+    await financeVm.deleteTransaction(created.id);
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+
+    final afterDelete = await cloud.pullChanges(uid: proUser.uid, sinceMs: 0);
+    final cloudDeleted =
+        afterDelete.transactions.firstWhere((t) => t.id == created.id);
+    expect(cloudDeleted.isDeleted, isTrue);
+
+    // 3. Undo delete -> auto-sync MUST push isDeleted: false back.
+    await financeVm.restoreTransaction(created);
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+
+    final afterRestore = await cloud.pullChanges(uid: proUser.uid, sinceMs: 0);
+    final cloudRestored =
+        afterRestore.transactions.firstWhere((t) => t.id == created.id);
+    expect(cloudRestored.isDeleted, isFalse);
+  });
+
+  testWidgets(
+      'Bugfix 2: Phone landscape (800x360) wraps NavigationRail in SingleChildScrollView with all 5 tabs reachable (EN & ZH @ 1.3x)',
+      (tester) async {
+    tester.view.physicalSize = const Size(800, 360);
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    addTearDown(() => SpendWiseFormatters.activeCurrencyCode = 'MYR');
+
+    // English landscape
+    final enSettings = SettingsViewModel(prefsService: PrefsService());
+    await enSettings.setLocaleCode('en');
+    await tester.pumpWidget(_buildTestApp(settingsVm: enSettings));
+    await tester.pumpAndSettle();
+    await _signInLocalPreview(tester);
+
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.byType(NavigationRail),
+        matching: find.byType(SingleChildScrollView),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+
+    for (final label in ['Home', 'History', 'Add', 'Budgets', 'Profile']) {
+      final item = find.descendant(
+        of: find.byType(NavigationRail),
+        matching: find.text(label),
+      );
+      await tester.ensureVisible(item);
+      await tester.pumpAndSettle();
+      await tester.tap(item);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'Landscape EN overflow on $label');
+    }
+
+    // Chinese landscape
+    await enSettings.setLocaleCode('zh');
+    await tester.pumpAndSettle();
+    for (final label in ['首页', '账单', '记账', '预算', '我的']) {
+      final item = find.descendant(
+        of: find.byType(NavigationRail),
+        matching: find.text(label),
+      );
+      await tester.ensureVisible(item);
+      await tester.pumpAndSettle();
+      await tester.tap(item);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'Landscape ZH overflow on $label');
+    }
+  });
 }

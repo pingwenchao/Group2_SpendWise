@@ -135,11 +135,16 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
       repository: _repository,
       syncBackend: _syncBackend,
     );
-    _financeViewModel = FinanceViewModel(repository: _repository);
+    _financeViewModel = FinanceViewModel(
+      repository: _repository,
+      onDataMutated: () =>
+          _syncViewModel.scheduleAutoSync(_authViewModel.currentUser),
+    );
     _syncViewModel = SyncViewModel(
       repository: _repository,
       backend: _syncBackend,
       prefsService: _prefsService,
+      onRemoteChangesApplied: () => unawaited(_financeViewModel.refreshAll()),
     );
   }
 
@@ -272,9 +277,19 @@ class _SpendWiseRootGateState extends State<_SpendWiseRootGate>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && mounted) {
+    if (!mounted) return;
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused) {
+      context.read<SyncViewModel>().flushPendingAutoSync();
+      return;
+    }
+    if (state == AppLifecycleState.resumed) {
       final authVm = context.read<AuthViewModel>();
+      final syncVm = context.read<SyncViewModel>();
       final user = authVm.currentUser;
+      if (user != null && user.isPro) {
+        syncVm.scheduleAutoSync(user);
+      }
       if (user != null &&
           authVm.isFirebaseBacked &&
           (!user.emailVerified || !authVm.lastCloudMirrorSucceeded)) {

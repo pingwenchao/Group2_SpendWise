@@ -20,6 +20,7 @@ class FinanceViewModel extends ChangeNotifier {
 
   final SpendWiseRepository _repository;
   final DateTime Function() _nowProvider;
+  final VoidCallback? _onDataMutated;
 
   bool _isLoading = false;
   String? _errorMessage;
@@ -41,6 +42,7 @@ class FinanceViewModel extends ChangeNotifier {
   FinanceViewModel({
     required this._repository,
     DateTime Function()? nowProvider,
+    this._onDataMutated,
   }) : _nowProvider = nowProvider ?? DateTime.now {
     _selectedMonth = SpendWiseFormatters.formatMonthKey(_nowProvider());
   }
@@ -536,6 +538,7 @@ class FinanceViewModel extends ChangeNotifier {
 
     await _repository.upsertTransaction(item);
     await refreshAll();
+    _onDataMutated?.call();
     return item;
   }
 
@@ -543,6 +546,7 @@ class FinanceViewModel extends ChangeNotifier {
     final uid = _requireUid();
     await _repository.deleteTransaction(uid: uid, transactionId: id);
     await refreshAll();
+    _onDataMutated?.call();
   }
 
   Future<void> restoreTransaction(TransactionItem tx) async {
@@ -555,6 +559,7 @@ class FinanceViewModel extends ChangeNotifier {
       ),
     );
     await refreshAll();
+    _onDataMutated?.call();
   }
 
   // ---------------------------------------------------------------------------
@@ -588,6 +593,7 @@ class FinanceViewModel extends ChangeNotifier {
 
     await _repository.upsertCategory(category);
     await refreshAll();
+    _onDataMutated?.call();
   }
 
   Future<void> deleteCustomCategory(String id) async {
@@ -597,6 +603,7 @@ class FinanceViewModel extends ChangeNotifier {
       _filterCategoryId = null;
     }
     await refreshAll();
+    _onDataMutated?.call();
   }
 
   int transactionCountForCategory(String categoryId) {
@@ -643,12 +650,14 @@ class FinanceViewModel extends ChangeNotifier {
 
     await _repository.upsertBudget(budget);
     await refreshAll();
+    _onDataMutated?.call();
   }
 
   Future<void> deleteBudget(String id) async {
     final uid = _requireUid();
     await _repository.deleteBudget(uid: uid, budgetId: id);
     await refreshAll();
+    _onDataMutated?.call();
   }
 
   // ---------------------------------------------------------------------------
@@ -712,6 +721,7 @@ class FinanceViewModel extends ChangeNotifier {
 
     await _repository.upsertSavingsGoal(goal);
     await refreshAll();
+    _onDataMutated?.call();
   }
 
   Future<void> topUpSavingsGoal(String id, double addAmount) async {
@@ -744,12 +754,14 @@ class FinanceViewModel extends ChangeNotifier {
 
     await _repository.upsertSavingsGoal(updated);
     await refreshAll();
+    _onDataMutated?.call();
   }
 
   Future<void> deleteSavingsGoal(String id) async {
     final uid = _requireUid();
     await _repository.deleteSavingsGoal(uid: uid, goalId: id);
     await refreshAll();
+    _onDataMutated?.call();
   }
 
   // ---------------------------------------------------------------------------
@@ -994,6 +1006,7 @@ class FinanceViewModel extends ChangeNotifier {
     );
 
     await refreshAll();
+    _onDataMutated?.call();
   }
 
   Future<void> clearAllUserData() async {
@@ -1024,6 +1037,7 @@ class FinanceViewModel extends ChangeNotifier {
     await _repository.seedDefaultCategories(uid);
     clearHistoryFilters();
     await refreshAll();
+    _onDataMutated?.call();
   }
 
   // ---------------------------------------------------------------------------

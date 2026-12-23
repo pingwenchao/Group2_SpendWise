@@ -7,8 +7,11 @@ import '../theme/spendwise_theme.dart';
 /// - `< 600 dp` width: bottom [NavigationBar]
 /// - `>= 600 dp` width: side [NavigationRail] + subtle vertical divider
 ///
-/// Uses [IndexedStack] so scroll positions and active screen state persist
-/// smoothly across tab switches.
+/// On compact-height phone landscape viewports (`height < 480 dp`), the
+/// [NavigationRail] compacts vertical padding, hides the decorative leading
+/// logo badge, stays non-extended, and wraps cleanly in a vertical
+/// [SingleChildScrollView] so all 5 destinations remain accessible and
+/// unclipped.
 class AdaptiveShell extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
@@ -23,6 +26,7 @@ class AdaptiveShell extends StatelessWidget {
 
   static const double railBreakpoint = 600.0;
   static const double extendedRailBreakpoint = 920.0;
+  static const double compactHeightBreakpoint = 480.0;
 
   @override
   Widget build(BuildContext context) {
@@ -55,9 +59,11 @@ class AdaptiveShell extends StatelessWidget {
       ),
     ];
 
-    final width = MediaQuery.sizeOf(context).width;
-    final isWide = width >= railBreakpoint;
-    final isExtended = width >= extendedRailBreakpoint;
+    final size = MediaQuery.sizeOf(context);
+    final isWide = size.width >= railBreakpoint;
+    final isCompactHeight = size.height < compactHeightBreakpoint;
+    final isExtended =
+        size.width >= extendedRailBreakpoint && !isCompactHeight;
     final safeIndex = pages.isEmpty
         ? 0
         : selectedIndex.clamp(0, pages.length - 1);
@@ -67,12 +73,14 @@ class AdaptiveShell extends StatelessWidget {
         : IndexedStack(index: safeIndex, children: pages);
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final surfaceBg =
+        isDark ? SpendWiseTheme.darkCard : SpendWiseTheme.lightCard;
 
     if (!isWide) {
       return Scaffold(
         body: bodyStack,
         bottomNavigationBar: Material(
-          color: isDark ? SpendWiseTheme.darkCard : SpendWiseTheme.lightCard,
+          color: surfaceBg,
           child: SafeArea(
             top: false,
             child: MediaQuery.withClampedTextScaling(
@@ -98,57 +106,102 @@ class AdaptiveShell extends StatelessWidget {
     }
 
     final scheme = Theme.of(context).colorScheme;
+    final railVerticalPad = isCompactHeight ? 2.0 : 6.0;
 
     return Scaffold(
-      body: SafeArea(
-        child: Row(
-          children: [
-            NavigationRail(
-              selectedIndex: safeIndex.clamp(0, destinations.length - 1),
-              onDestinationSelected: onDestinationSelected,
-              extended: isExtended,
-              labelType: isExtended
-                  ? NavigationRailLabelType.none
-                  : NavigationRailLabelType.all,
-              backgroundColor:
-                  isDark ? SpendWiseTheme.darkCard : SpendWiseTheme.lightCard,
-              indicatorColor: scheme.primaryContainer,
-              minWidth: 76,
-              leading: Padding(
-                padding: const EdgeInsets.only(top: 12, bottom: 16),
-                child: isExtended
-                    ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _BrandBadge(scheme: scheme),
-                          const SizedBox(width: 10),
-                          Text(
-                            l10n.appName,
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium
-                                ?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.3,
+      body: Row(
+        children: [
+          Material(
+            color: surfaceBg,
+            child: SafeArea(
+              right: false,
+              child: MediaQuery.withClampedTextScaling(
+                minScaleFactor: 0.85,
+                maxScaleFactor: isCompactHeight ? 1.05 : 1.15,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final minHeight =
+                        (constraints.maxHeight - railVerticalPad * 2)
+                            .clamp(0.0, double.infinity);
+                    return SingleChildScrollView(
+                      padding: EdgeInsets.symmetric(vertical: railVerticalPad),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(minHeight: minHeight),
+                        child: IntrinsicHeight(
+                          child: NavigationRail(
+                            selectedIndex:
+                                safeIndex.clamp(0, destinations.length - 1),
+                            onDestinationSelected: onDestinationSelected,
+                            extended: isExtended,
+                            groupAlignment: -1.0,
+                            labelType: isExtended
+                                ? NavigationRailLabelType.none
+                                : NavigationRailLabelType.all,
+                            backgroundColor: Colors.transparent,
+                            indicatorColor: scheme.primaryContainer,
+                            minWidth: isCompactHeight ? 68 : 76,
+                            leading: isCompactHeight
+                                ? null
+                                : Padding(
+                                    padding: const EdgeInsets.only(
+                                      top: 12,
+                                      bottom: 16,
+                                    ),
+                                    child: isExtended
+                                        ? Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              _BrandBadge(scheme: scheme),
+                                              const SizedBox(width: 10),
+                                              Text(
+                                                l10n.appName,
+                                                style: Theme.of(context)
+                                                    .textTheme
+                                                    .titleMedium
+                                                    ?.copyWith(
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      letterSpacing: -0.3,
+                                                    ),
+                                              ),
+                                            ],
+                                          )
+                                        : _BrandBadge(scheme: scheme),
+                                  ),
+                            destinations: [
+                              for (final dest in destinations)
+                                NavigationRailDestination(
+                                  padding: EdgeInsets.symmetric(
+                                    vertical: isCompactHeight ? 0 : 2,
+                                  ),
+                                  icon: Icon(dest.icon),
+                                  selectedIcon: Icon(dest.selectedIcon),
+                                  label: Text(
+                                    dest.label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
+                            ],
                           ),
-                        ],
-                      )
-                    : _BrandBadge(scheme: scheme),
+                        ),
+                      ),
+                    );
+                  },
+                ),
               ),
-              destinations: [
-                for (final dest in destinations)
-                  NavigationRailDestination(
-                    icon: Icon(dest.icon),
-                    selectedIcon: Icon(dest.selectedIcon),
-                    label: Text(dest.label),
-                  ),
-              ],
             ),
-            const VerticalDivider(width: 1, thickness: 0.8),
-            Expanded(child: bodyStack),
-          ],
-        ),
+          ),
+          const VerticalDivider(width: 1, thickness: 0.8),
+          Expanded(
+            child: SafeArea(
+              left: false,
+              top: false,
+              bottom: false,
+              child: bodyStack,
+            ),
+          ),
+        ],
       ),
     );
   }

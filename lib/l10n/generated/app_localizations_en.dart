@@ -17,7 +17,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appFooterVersion =>
-      'SpendWise v1.1.0 · Offline-First Personal Finance';
+      'SpendWise v1.1.1 · Offline-First Personal Finance';
 
   @override
   String get navHome => 'Home';
