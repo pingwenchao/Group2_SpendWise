@@ -97,19 +97,25 @@ class PrefsService {
     await prefs.setInt(_lastSyncedDisplayKey(uid), timestampMs);
   }
 
-  Future<String?> getGeminiApiKey() async {
+  static String _geminiApiKeyForUid(String? uid) {
+    final trimmed = uid?.trim() ?? '';
+    return trimmed.isEmpty ? geminiApiKeyKey : '${geminiApiKeyKey}_$trimmed';
+  }
+
+  Future<String?> getGeminiApiKey({String? uid}) async {
     final prefs = await _instance();
-    final raw = prefs.getString(geminiApiKeyKey)?.trim();
+    final raw = prefs.getString(_geminiApiKeyForUid(uid))?.trim();
     return (raw == null || raw.isEmpty) ? null : raw;
   }
 
-  Future<void> setGeminiApiKey(String? key) async {
+  Future<void> setGeminiApiKey(String? key, {String? uid}) async {
     final prefs = await _instance();
+    final storageKey = _geminiApiKeyForUid(uid);
     final trimmed = key?.trim() ?? '';
     if (trimmed.isEmpty) {
-      await prefs.remove(geminiApiKeyKey);
+      await prefs.remove(storageKey);
     } else {
-      await prefs.setString(geminiApiKeyKey, trimmed);
+      await prefs.setString(storageKey, trimmed);
     }
   }
 

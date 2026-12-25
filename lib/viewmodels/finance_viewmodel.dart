@@ -89,9 +89,8 @@ class FinanceViewModel extends ChangeNotifier {
         }
         if (query.isNotEmpty) {
           final noteMatch = tx.note.toLowerCase().contains(query);
-          final categoryName =
-              _categoryById[tx.categoryId]?.name.toLowerCase() ?? '';
-          final categoryMatch = categoryName.contains(query);
+          final categoryMatch =
+              _categoryById[tx.categoryId]?.matchesSearchQuery(query) ?? false;
           final amountMatch = tx.amount.toStringAsFixed(2).contains(query);
           if (!noteMatch && !categoryMatch && !amountMatch) {
             return false;

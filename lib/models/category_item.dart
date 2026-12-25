@@ -129,6 +129,34 @@ class CategoryItem {
 
   Color get color => Color(colorValue);
 
+  /// Returns the localized display name for the 7 built-in default categories;
+  /// preserves user-defined custom category names verbatim.
+  static String localizedDefaultName(String rawName, String languageCode) {
+    if (!languageCode.toLowerCase().startsWith('zh')) return rawName;
+    return switch (rawName.trim().toLowerCase()) {
+      'food' => '餐饮',
+      'transport' => '交通',
+      'study' => '学习',
+      'bills' => '账单',
+      'shopping' => '购物',
+      'allowance' => '零用钱',
+      'other' => '其他',
+      _ => rawName,
+    };
+  }
+
+  /// Matches a lowercased search [normalizedLowerQuery] against both the raw
+  /// category name and (for built-in categories) its Chinese label.
+  bool matchesSearchQuery(String normalizedLowerQuery) {
+    if (name.toLowerCase().contains(normalizedLowerQuery)) return true;
+    if (!isCustom) {
+      return localizedDefaultName(name, 'zh')
+          .toLowerCase()
+          .contains(normalizedLowerQuery);
+    }
+    return false;
+  }
+
   /// Deterministic UUID v5 for built-in defaults so multi-device sync merges cleanly.
   static String defaultIdFor(String uid, String slug) =>
       _uuid.v5(defaultNamespace, 'spendwise:$uid:default_cat:$slug');

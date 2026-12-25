@@ -113,7 +113,7 @@ abstract class AppLocalizations {
   /// No description provided for @appFooterVersion.
   ///
   /// In en, this message translates to:
-  /// **'SpendWise v1.3.0 · Offline-First Personal Finance'**
+  /// **'SpendWise v1.3.1 · Offline-First Personal Finance'**
   String get appFooterVersion;
 
   /// No description provided for @navHome.
@@ -3180,6 +3180,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Deep AI anomaly diagnosis is exclusive to SpendWise Ultra (RM 9.90/mo).'**
   String get healthUltraLocked;
+
+  /// No description provided for @syncNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Never synced'**
+  String get syncNever;
+
+  /// No description provided for @syncUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Already up to date.'**
+  String get syncUpToDate;
+
+  /// No description provided for @syncChangedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Synced 1 change.} other{Synced {count} changes.}}'**
+  String syncChangedCount(int count);
+
+  /// No description provided for @syncTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync timed out. Your data is safely saved on this device — check your connection and try again.'**
+  String get syncTimeout;
+
+  /// No description provided for @syncOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline mode: your changes are saved locally and will sync when online.'**
+  String get syncOffline;
+
+  /// No description provided for @syncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud sync failed. Please try again.'**
+  String get syncFailed;
+
+  /// No description provided for @syncFreeQuotaReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Free cloud sync supports up to {max} active transactions (currently {used}/{max}). Upgrade to Pro for unlimited cloud sync.'**
+  String syncFreeQuotaReached(int used, int max);
+
+  /// No description provided for @receiptAttachedMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt attached{size}'**
+  String receiptAttachedMsg(String size);
+
+  /// No description provided for @receiptAttachFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to attach receipt image.'**
+  String get receiptAttachFailed;
+
+  /// No description provided for @receiptCamPermDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera permission is permanently denied.'**
+  String get receiptCamPermDenied;
+
+  /// No description provided for @exportFailedMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind} export failed: {error}'**
+  String exportFailedMsg(String kind, String error);
+
+  /// No description provided for @authErrInvalidCredential.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid email or password. Please check your credentials.'**
+  String get authErrInvalidCredential;
+
+  /// No description provided for @authErrUserNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No account found with this email.'**
+  String get authErrUserNotFound;
+
+  /// No description provided for @authErrWrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect password. Please try again.'**
+  String get authErrWrongPassword;
+
+  /// No description provided for @authErrEmailInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'This email is already registered. Please sign in instead.'**
+  String get authErrEmailInUse;
+
+  /// No description provided for @authErrWeakPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password is too weak. Use at least 6 characters.'**
+  String get authErrWeakPassword;
+
+  /// No description provided for @authErrTooManyRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Please wait a moment and try again.'**
+  String get authErrTooManyRequests;
+
+  /// No description provided for @authErrNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network error. Please check your internet connection.'**
+  String get authErrNetwork;
+
+  /// No description provided for @hubAiShort.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Advisor'**
+  String get hubAiShort;
+
+  /// No description provided for @hubHealthShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Score'**
+  String get hubHealthShort;
+
+  /// No description provided for @hubSplitShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Split Bill'**
+  String get hubSplitShort;
+
+  /// No description provided for @hubBillsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring'**
+  String get hubBillsShort;
 }
 
 class _AppLocalizationsDelegate

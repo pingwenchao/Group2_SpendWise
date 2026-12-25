@@ -2,7 +2,7 @@
   "@@locale": "zh",
   "appName": "SpendWise",
   "appTagline": "专为学生打造的智能记账助手",
-  "appFooterVersion": "SpendWise v1.3.0 · 离线优先个人财务",
+  "appFooterVersion": "SpendWise v1.3.1 · 离线优先个人财务",
 
   "navHome": "首页",
   "navHistory": "账单",
@@ -537,5 +537,28 @@
   "healthUltraDesc": "由 Gemini 2.5 Flash 结合异常波动为你生成定制化改善建议。",
   "healthUltraBtn": "开始 AI 诊断",
   "healthUltraRunning": "正在诊断...",
-  "healthUltraLocked": "深度 AI 异常诊断为 SpendWise Ultra 专属权益（RM 9.90/月）。"
+  "healthUltraLocked": "深度 AI 异常诊断为 SpendWise Ultra 专属权益（RM 9.90/月）。",
+
+  "syncNever": "尚未同步",
+  "syncUpToDate": "已是最新状态。",
+  "syncChangedCount": "已同步 {count} 项更改。",
+  "syncTimeout": "同步超时。数据已安全保存在本机，请检查网络后重试。",
+  "syncOffline": "当前离线：更改已保存在本机，联网后将自动同步。",
+  "syncFailed": "云端同步失败，请稍后重试。",
+  "syncFreeQuotaReached": "免费版云同步最多支持 {max} 条有效账单（当前 {used}/{max}），升级 Pro 可无限同步。",
+  "receiptAttachedMsg": "已附加小票{size}",
+  "receiptAttachFailed": "无法附加小票图片。",
+  "receiptCamPermDenied": "相机权限已被永久拒绝。",
+  "exportFailedMsg": "{kind} 导出失败：{error}",
+  "authErrInvalidCredential": "邮箱或密码不正确，请检查后重试。",
+  "authErrUserNotFound": "未找到该邮箱对应的账户。",
+  "authErrWrongPassword": "密码不正确，请重试。",
+  "authErrEmailInUse": "该邮箱已注册，请直接登录。",
+  "authErrWeakPassword": "密码过于简单，至少需要 6 位字符。",
+  "authErrTooManyRequests": "尝试次数过多，请稍候再试。",
+  "authErrNetwork": "网络异常，请检查网络连接。",
+  "hubAiShort": "AI 顾问",
+  "hubHealthShort": "健康评分",
+  "hubSplitShort": "AA 分账",
+  "hubBillsShort": "周期账单"
 }

@@ -18,6 +18,7 @@ class SettingsViewModel extends ChangeNotifier {
   bool _isDisposed = false;
   bool _userOverrodeLocale = false;
   bool _userOverrodeCurrency = false;
+  String? _lastSyncedUid;
 
   SettingsViewModel({
     PrefsService? prefsService,
@@ -100,14 +101,21 @@ class SettingsViewModel extends ChangeNotifier {
       SpendWiseFormatters.activeCurrencyCode = _currencyCode;
     }
 
-    if (profile.localeCode != null) {
-      final normLocale = UserProfile.normalizeLocaleCode(profile.localeCode);
-      if (normLocale != null && normLocale != _localeCode) {
-        _localeCode = normLocale;
-        await _prefsService.setLocaleCode(normLocale);
-        changed = true;
-      }
+    final switchingAccounts =
+        _lastSyncedUid != null && _lastSyncedUid != profile.uid;
+    final normLocale = UserProfile.normalizeLocaleCode(profile.localeCode);
+    if (normLocale != null && normLocale != _localeCode) {
+      _localeCode = normLocale;
+      await _prefsService.setLocaleCode(normLocale);
+      changed = true;
+    } else if (normLocale == null &&
+        _localeCode != null &&
+        (switchingAccounts || !_userOverrodeLocale)) {
+      _localeCode = null;
+      await _prefsService.setLocaleCode(null);
+      changed = true;
     }
+    _lastSyncedUid = profile.uid;
 
     if (changed) _safeNotify();
   }

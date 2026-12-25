@@ -17,7 +17,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appFooterVersion =>
-      'SpendWise v1.3.0 · Offline-First Personal Finance';
+      'SpendWise v1.3.1 · Offline-First Personal Finance';
 
   @override
   String get navHome => 'Home';
@@ -1771,4 +1771,91 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get healthUltraLocked =>
       'Deep AI anomaly diagnosis is exclusive to SpendWise Ultra (RM 9.90/mo).';
+
+  @override
+  String get syncNever => 'Never synced';
+
+  @override
+  String get syncUpToDate => 'Already up to date.';
+
+  @override
+  String syncChangedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Synced $count changes.',
+      one: 'Synced 1 change.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncTimeout =>
+      'Sync timed out. Your data is safely saved on this device — check your connection and try again.';
+
+  @override
+  String get syncOffline =>
+      'Offline mode: your changes are saved locally and will sync when online.';
+
+  @override
+  String get syncFailed => 'Cloud sync failed. Please try again.';
+
+  @override
+  String syncFreeQuotaReached(int used, int max) {
+    return 'Free cloud sync supports up to $max active transactions (currently $used/$max). Upgrade to Pro for unlimited cloud sync.';
+  }
+
+  @override
+  String receiptAttachedMsg(String size) {
+    return 'Receipt attached$size';
+  }
+
+  @override
+  String get receiptAttachFailed => 'Unable to attach receipt image.';
+
+  @override
+  String get receiptCamPermDenied => 'Camera permission is permanently denied.';
+
+  @override
+  String exportFailedMsg(String kind, String error) {
+    return '$kind export failed: $error';
+  }
+
+  @override
+  String get authErrInvalidCredential =>
+      'Invalid email or password. Please check your credentials.';
+
+  @override
+  String get authErrUserNotFound => 'No account found with this email.';
+
+  @override
+  String get authErrWrongPassword => 'Incorrect password. Please try again.';
+
+  @override
+  String get authErrEmailInUse =>
+      'This email is already registered. Please sign in instead.';
+
+  @override
+  String get authErrWeakPassword =>
+      'Password is too weak. Use at least 6 characters.';
+
+  @override
+  String get authErrTooManyRequests =>
+      'Too many attempts. Please wait a moment and try again.';
+
+  @override
+  String get authErrNetwork =>
+      'Network error. Please check your internet connection.';
+
+  @override
+  String get hubAiShort => 'AI Advisor';
+
+  @override
+  String get hubHealthShort => 'Health Score';
+
+  @override
+  String get hubSplitShort => 'Split Bill';
+
+  @override
+  String get hubBillsShort => 'Recurring';
 }

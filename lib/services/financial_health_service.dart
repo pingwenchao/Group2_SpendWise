@@ -301,14 +301,16 @@ class FinancialHealthService {
       final avgTx = totalExpense / monthExpenses.length;
       for (final tx in monthExpenses) {
         if (tx.amount >= 30 && tx.amount >= avgTx * 2.5) {
-          final label = tx.note.trim().isNotEmpty
+          final rawCat = categoryById[tx.categoryId]?.name ?? 'Other';
+          final labelEn = tx.note.trim().isNotEmpty ? tx.note.trim() : rawCat;
+          final labelZh = tx.note.trim().isNotEmpty
               ? tx.note.trim()
-              : (categoryById[tx.categoryId]?.name ?? 'Other');
+              : CategoryItem.localizedDefaultName(rawCat, 'zh');
           anomaliesEn.add(
-            'Large outlier expense: $label (${fmt(tx.amount)}, ${(tx.amount / avgTx).toStringAsFixed(1)}x average).',
+            'Large outlier expense: $labelEn (${fmt(tx.amount)}, ${(tx.amount / avgTx).toStringAsFixed(1)}x average).',
           );
           anomaliesZh.add(
-            '异常大额支出：$label（${fmt(tx.amount)}，约为单笔均值的 ${(tx.amount / avgTx).toStringAsFixed(1)} 倍）。',
+            '异常大额支出：$labelZh（${fmt(tx.amount)}，约为单笔均值的 ${(tx.amount / avgTx).toStringAsFixed(1)} 倍）。',
           );
           if (anomaliesEn.length >= 3) break;
         }
@@ -319,13 +321,14 @@ class FinancialHealthService {
       final cur = entry.value / 100.0;
       final prev = (prevCategorySen[entry.key] ?? 0) / 100.0;
       if (prev > 0 && cur >= 30 && cur >= prev * 1.4) {
-        final name = categoryById[entry.key]?.name ?? 'Other';
+        final nameEn = categoryById[entry.key]?.name ?? 'Other';
+        final nameZh = CategoryItem.localizedDefaultName(nameEn, 'zh');
         final pct = (((cur - prev) / prev) * 100).round();
         anomaliesEn.add(
-          'Category spike in $name: up $pct% vs last month (${fmt(cur)} vs ${fmt(prev)}).',
+          'Category spike in $nameEn: up $pct% vs last month (${fmt(cur)} vs ${fmt(prev)}).',
         );
         anomaliesZh.add(
-          '「$name」支出环比上涨 $pct%（${fmt(cur)} 对比上月 ${fmt(prev)}）。',
+          '「$nameZh」支出环比上涨 $pct%（${fmt(cur)} 对比上月 ${fmt(prev)}）。',
         );
       }
     }

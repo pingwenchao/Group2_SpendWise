@@ -238,6 +238,28 @@ class AiAdvisorService {
     }
   }
 
+  static String _detectMimeType(Uint8List bytes) {
+    if (bytes.length >= 8 &&
+        bytes[0] == 0x89 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x4E &&
+        bytes[3] == 0x47) {
+      return 'image/png';
+    }
+    if (bytes.length >= 12 &&
+        bytes[0] == 0x52 &&
+        bytes[1] == 0x49 &&
+        bytes[2] == 0x46 &&
+        bytes[3] == 0x46 &&
+        bytes[8] == 0x57 &&
+        bytes[9] == 0x45 &&
+        bytes[10] == 0x42 &&
+        bytes[11] == 0x50) {
+      return 'image/webp';
+    }
+    return 'image/jpeg';
+  }
+
   /// Extracts transaction fields from a receipt photo using Gemini 2.5 Flash
   /// multimodal JSON output.
   Future<ReceiptScanResult> extractReceiptFromImage({
@@ -275,7 +297,7 @@ class AiAdvisorService {
             {'text': prompt},
             {
               'inlineData': {
-                'mimeType': 'image/jpeg',
+                'mimeType': _detectMimeType(imageBytes),
                 'data': base64Encode(imageBytes),
               },
             },

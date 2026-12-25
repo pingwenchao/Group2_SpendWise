@@ -132,11 +132,15 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         _customFxRate = tx.amount / tx.originalAmount!;
       }
     } else {
+      final baseDecimals =
+          CurrencyCatalog.byCode(SpendWiseFormatters.activeCurrencyCode).decimals;
       final prefill = widget.prefillAmount;
       _amountController = TextEditingController(
         text: tx != null
-            ? tx.amount.toStringAsFixed(2)
-            : (prefill != null && prefill > 0 ? prefill.toStringAsFixed(2) : ''),
+            ? tx.amount.toStringAsFixed(baseDecimals)
+            : (prefill != null && prefill > 0
+                ? prefill.toStringAsFixed(baseDecimals)
+                : ''),
       );
     }
 

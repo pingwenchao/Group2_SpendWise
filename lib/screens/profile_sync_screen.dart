@@ -529,7 +529,7 @@ class ProfileSyncScreen extends StatelessWidget {
           const Divider(),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            value: user?.syncReceiptThumbnails ?? false,
+            value: _isPro && (user?.syncReceiptThumbnails ?? false),
             onChanged: _isPro ? onToggleSyncThumbnails : null,
             title: Text(
               l10n.profileSyncThumbsTitle,

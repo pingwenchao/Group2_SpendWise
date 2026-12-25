@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../l10n/l10n_extensions.dart';
 import '../models/budget_item.dart';
 import '../models/category_item.dart';
+import '../models/currency_config.dart';
 import '../models/savings_goal.dart';
 import '../models/user_profile.dart';
 import '../services/quota_service.dart';
@@ -237,8 +238,10 @@ class BudgetsGoalsScreen extends StatelessWidget {
     bool forceOverall = false,
   }) async {
     final formKey = GlobalKey<FormState>();
+    final decimals =
+        CurrencyCatalog.byCode(SpendWiseFormatters.activeCurrencyCode).decimals;
     final amountController = TextEditingController(
-      text: existing != null ? existing.limitAmount.toStringAsFixed(2) : '',
+      text: existing != null ? existing.limitAmount.toStringAsFixed(decimals) : '',
     );
 
     String? selectedCategoryId = forceOverall
@@ -377,18 +380,20 @@ class BudgetsGoalsScreen extends StatelessWidget {
                       const SizedBox(height: 14),
                       TextFormField(
                         controller: amountController,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
+                        keyboardType: TextInputType.numberWithOptions(
+                          decimal: decimals > 0,
                         ),
                         inputFormatters: [
                           FilteringTextInputFormatter.allow(
-                            RegExp(r'^\d*\.?\d{0,2}'),
+                            decimals == 0
+                                ? RegExp(r'^\d*')
+                                : RegExp(r'^\d*\.?\d{0,2}'),
                           ),
                         ],
                         decoration: InputDecoration(
                           labelText: l10n.budgetsMonthlyLimitLabel(currencyCode),
                           prefixText: currencyPrefix,
-                          hintText: '500.00',
+                          hintText: decimals == 0 ? '50000' : '500.00',
                         ),
                         validator: (raw) {
                           final val = double.tryParse((raw ?? '').trim());
@@ -503,12 +508,18 @@ class BudgetsGoalsScreen extends StatelessWidget {
     SavingsGoal? existing,
   }) async {
     final formKey = GlobalKey<FormState>();
+    final decimals =
+        CurrencyCatalog.byCode(SpendWiseFormatters.activeCurrencyCode).decimals;
     final titleController = TextEditingController(text: existing?.title ?? '');
     final targetController = TextEditingController(
-      text: existing != null ? existing.targetAmount.toStringAsFixed(2) : '',
+      text: existing != null
+          ? existing.targetAmount.toStringAsFixed(decimals)
+          : '',
     );
     final currentController = TextEditingController(
-      text: existing != null ? existing.currentAmount.toStringAsFixed(2) : '0.00',
+      text: existing != null
+          ? existing.currentAmount.toStringAsFixed(decimals)
+          : (decimals == 0 ? '0' : '0.00'),
     );
     DateTime deadline =
         existing?.deadline ?? DateTime.now().add(const Duration(days: 90));
@@ -555,12 +566,14 @@ class BudgetsGoalsScreen extends StatelessWidget {
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: targetController,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
+                        keyboardType: TextInputType.numberWithOptions(
+                          decimal: decimals > 0,
                         ),
                         inputFormatters: [
                           FilteringTextInputFormatter.allow(
-                            RegExp(r'^\d*\.?\d{0,2}'),
+                            decimals == 0
+                                ? RegExp(r'^\d*')
+                                : RegExp(r'^\d*\.?\d{0,2}'),
                           ),
                         ],
                         decoration: InputDecoration(
@@ -582,12 +595,14 @@ class BudgetsGoalsScreen extends StatelessWidget {
                         const SizedBox(height: 12),
                         TextFormField(
                           controller: currentController,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
+                          keyboardType: TextInputType.numberWithOptions(
+                            decimal: decimals > 0,
                           ),
                           inputFormatters: [
                             FilteringTextInputFormatter.allow(
-                              RegExp(r'^\d*\.?\d{0,2}'),
+                              decimals == 0
+                                  ? RegExp(r'^\d*')
+                                  : RegExp(r'^\d*\.?\d{0,2}'),
                             ),
                           ],
                           decoration: InputDecoration(
@@ -697,6 +712,8 @@ class BudgetsGoalsScreen extends StatelessWidget {
     SavingsGoal goal,
   ) async {
     final formKey = GlobalKey<FormState>();
+    final decimals =
+        CurrencyCatalog.byCode(SpendWiseFormatters.activeCurrencyCode).decimals;
     final controller = TextEditingController();
 
     final amount = await showDialog<double>(
@@ -723,12 +740,14 @@ class BudgetsGoalsScreen extends StatelessWidget {
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: controller,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
+                    keyboardType: TextInputType.numberWithOptions(
+                      decimal: decimals > 0,
                     ),
                     inputFormatters: [
                       FilteringTextInputFormatter.allow(
-                        RegExp(r'^\d*\.?\d{0,2}'),
+                        decimals == 0
+                            ? RegExp(r'^\d*')
+                            : RegExp(r'^\d*\.?\d{0,2}'),
                       ),
                     ],
                     decoration: InputDecoration(
