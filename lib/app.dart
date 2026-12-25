@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -13,9 +14,11 @@ import 'data/repositories/fake_spendwise_repository.dart';
 import 'data/repositories/spendwise_repository.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'l10n/l10n_extensions.dart';
+import 'models/category_item.dart';
 import 'models/transaction_item.dart';
 import 'models/user_profile.dart';
 import 'screens/add_transaction_screen.dart';
+import 'screens/ai_assistant_screen.dart';
 import 'screens/auth_screen.dart';
 import 'screens/budgets_goals_screen.dart';
 import 'screens/dashboard_screen.dart';
@@ -23,8 +26,10 @@ import 'screens/history_screen.dart';
 import 'screens/manage_categories_screen.dart';
 import 'screens/pro_upgrade_screen.dart';
 import 'screens/profile_sync_screen.dart';
+import 'services/ai_advisor_service.dart';
 import 'services/budget_alert_service.dart';
 import 'services/exchange_rate_service.dart';
+import 'services/quota_service.dart';
 import 'services/receipt_camera_service.dart';
 import 'services/receipt_thumbnail_service.dart';
 import 'services/report_export_service.dart';
@@ -60,6 +65,8 @@ class SpendWiseApp extends StatefulWidget {
   final ReceiptThumbnailService? thumbnailService;
   final TtsSummaryService? ttsService;
   final ReportExportService? exportService;
+  final QuotaService? quotaService;
+  final AiAdvisorService? aiAdvisorService;
 
   const SpendWiseApp({
     super.key,
@@ -74,6 +81,8 @@ class SpendWiseApp extends StatefulWidget {
     this.thumbnailService,
     this.ttsService,
     this.exportService,
+    this.quotaService,
+    this.aiAdvisorService,
   });
 
   @override
@@ -94,10 +103,13 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
   late final ReceiptThumbnailService _thumbnailService;
   late final TtsSummaryService _ttsService;
   late final ReportExportService _exportService;
+  late final QuotaService _quotaService;
+  late final AiAdvisorService _aiAdvisorService;
 
   late final bool _ownsThemeVm;
   late final bool _ownsSettingsVm;
   late final bool _ownsTtsService;
+  late final bool _ownsQuotaService;
 
   @override
   void initState() {
@@ -110,6 +122,10 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
     _thumbnailService =
         widget.thumbnailService ?? const ReceiptThumbnailService();
     _exportService = widget.exportService ?? const ReportExportService();
+    _aiAdvisorService = widget.aiAdvisorService ?? AiAdvisorService();
+    _ownsQuotaService = widget.quotaService == null;
+    _quotaService =
+        widget.quotaService ?? QuotaService(prefsService: _prefsService);
 
     _ownsThemeVm = widget.themeViewModel == null;
     _themeViewModel = widget.themeViewModel ?? ThemeViewModel();
@@ -162,6 +178,9 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
     if (_ownsTtsService) {
       _ttsService.dispose();
     }
+    if (_ownsQuotaService) {
+      _quotaService.dispose();
+    }
     super.dispose();
   }
 
@@ -179,6 +198,7 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
         ),
         ChangeNotifierProvider<SyncViewModel>.value(value: _syncViewModel),
         ChangeNotifierProvider<TtsSummaryService>.value(value: _ttsService),
+        ChangeNotifierProvider<QuotaService>.value(value: _quotaService),
       ],
       child: Consumer2<ThemeViewModel, SettingsViewModel>(
         builder: (context, themeVm, settingsVm, _) {
@@ -216,6 +236,7 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
               cameraService: _cameraService,
               thumbnailService: _thumbnailService,
               exportService: _exportService,
+              aiAdvisorService: _aiAdvisorService,
             ),
           );
         },
@@ -229,12 +250,14 @@ class _SpendWiseRootGate extends StatefulWidget {
   final ReceiptCameraService cameraService;
   final ReceiptThumbnailService thumbnailService;
   final ReportExportService exportService;
+  final AiAdvisorService aiAdvisorService;
 
   const _SpendWiseRootGate({
     required this.firebaseReady,
     required this.cameraService,
     required this.thumbnailService,
     required this.exportService,
+    required this.aiAdvisorService,
   });
 
   @override
@@ -287,7 +310,7 @@ class _SpendWiseRootGateState extends State<_SpendWiseRootGate>
       final authVm = context.read<AuthViewModel>();
       final syncVm = context.read<SyncViewModel>();
       final user = authVm.currentUser;
-      if (user != null && user.isPro) {
+      if (user != null) {
         syncVm.scheduleAutoSync(user);
       }
       if (user != null &&
@@ -313,16 +336,29 @@ class _SpendWiseRootGateState extends State<_SpendWiseRootGate>
     final financeVm = context.read<FinanceViewModel>();
     final syncVm = context.read<SyncViewModel>();
     final settingsVm = context.read<SettingsViewModel>();
+    final quotaService = context.read<QuotaService>();
     final tts = context.read<TtsSummaryService>();
     unawaited(tts.stop());
     unawaited(financeVm.bindUser(nextUid));
     unawaited(syncVm.bindUser(user));
     if (user != null) {
       unawaited(settingsVm.syncFromUserProfile(user));
+      unawaited(quotaService.loadForUser(user));
+    } else {
+      quotaService.clearSnapshot();
     }
     if (user != null && _autoSyncedUid != nextUid) {
       _autoSyncedUid = nextUid;
-      unawaited(_restoreAndAutoSync(user, authVm, syncVm, financeVm, settingsVm));
+      unawaited(
+        _restoreAndAutoSync(
+          user,
+          authVm,
+          syncVm,
+          financeVm,
+          settingsVm,
+          quotaService,
+        ),
+      );
     }
   }
 
@@ -332,6 +368,7 @@ class _SpendWiseRootGateState extends State<_SpendWiseRootGate>
     SyncViewModel syncVm,
     FinanceViewModel financeVm,
     SettingsViewModel settingsVm,
+    QuotaService quotaService,
   ) async {
     if (syncVm.isFirebaseBacked || syncVm.isOnline) {
       final remote = await syncVm.fetchRemoteUserProfile(user.uid);
@@ -343,13 +380,12 @@ class _SpendWiseRootGateState extends State<_SpendWiseRootGate>
     final effectiveUser = authVm.currentUser ?? user;
     if (effectiveUser.uid != user.uid) return;
     await settingsVm.syncFromUserProfile(effectiveUser);
+    await quotaService.loadForUser(effectiveUser);
     if (!mounted) return;
-    if (effectiveUser.isPro) {
-      await syncVm.autoSyncOnLogin(effectiveUser);
-      if (!mounted) return;
-      if (financeVm.activeUid == effectiveUser.uid) {
-        await financeVm.refreshAll();
-      }
+    await syncVm.autoSyncOnLogin(effectiveUser);
+    if (!mounted) return;
+    if (financeVm.activeUid == effectiveUser.uid) {
+      await financeVm.refreshAll();
     }
   }
 
@@ -386,6 +422,7 @@ class _SpendWiseRootGateState extends State<_SpendWiseRootGate>
       cameraService: widget.cameraService,
       thumbnailService: widget.thumbnailService,
       exportService: widget.exportService,
+      aiAdvisorService: widget.aiAdvisorService,
     );
   }
 }
@@ -395,12 +432,14 @@ class _SpendWiseWorkspace extends StatefulWidget {
   final ReceiptCameraService cameraService;
   final ReceiptThumbnailService thumbnailService;
   final ReportExportService exportService;
+  final AiAdvisorService aiAdvisorService;
 
   const _SpendWiseWorkspace({
     required this.user,
     required this.cameraService,
     required this.thumbnailService,
     required this.exportService,
+    required this.aiAdvisorService,
   });
 
   @override
@@ -482,6 +521,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
       fileName: result.fileName,
       thumbBase64: thumbBase64,
       fileSizeBytes: result.fileSizeBytes,
+      bytes: result.bytes,
       message: 'Receipt attached$sizeText',
       isError: false,
     );
@@ -506,12 +546,107 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
     );
   }
 
+  Future<ReceiptScanResult?> _handleScanReceipt({
+    required String? receiptFile,
+    required String? thumbBase64,
+    required Uint8List? rawBytes,
+    required List<CategoryItem> categories,
+  }) async {
+    final authVm = context.read<AuthViewModel>();
+    final quotaService = context.read<QuotaService>();
+    final settingsVm = context.read<SettingsViewModel>();
+    final l10n = context.l10n;
+    final user = authVm.currentUser ?? widget.user;
+
+    Uint8List? imageBytes = rawBytes;
+    if (imageBytes == null || imageBytes.isEmpty) {
+      final resolved =
+          await widget.cameraService.resolveReceiptFile(receiptFile);
+      if (resolved != null && await resolved.exists()) {
+        imageBytes = await resolved.readAsBytes();
+      }
+    }
+    if ((imageBytes == null || imageBytes.isEmpty) &&
+        thumbBase64 != null &&
+        thumbBase64.trim().isNotEmpty) {
+      try {
+        imageBytes = base64Decode(thumbBase64.trim());
+      } catch (_) {
+        imageBytes = null;
+      }
+    }
+    if (imageBytes == null || imageBytes.isEmpty) {
+      return const ReceiptScanResult(errorMessage: 'EMPTY_IMAGE');
+    }
+
+    // Do not consume scan quota if no API key is configured.
+    final byok = await quotaService.getUserGeminiApiKey();
+    if (!widget.aiAdvisorService.hasEffectiveApiKey(overrideApiKey: byok)) {
+      return const ReceiptScanResult(
+        errorMessage: AiAdvisorService.noApiKeyCode,
+      );
+    }
+
+    final allowed = await quotaService.consumeAiScan(user);
+    if (!allowed) {
+      if (mounted) {
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            scrollable: true,
+            title: Text(l10n.aiQuotaExhaustedTitle),
+            content: Text(l10n.aiQuotaExhaustedScan),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text(l10n.commonClose),
+              ),
+              FilledButton(
+                onPressed: () {
+                  Navigator.of(dialogContext).pop();
+                  unawaited(_openProUpgrade());
+                },
+                child: Text(l10n.goalsUpgradeBtn),
+              ),
+            ],
+          ),
+        );
+      }
+      return null;
+    }
+
+    final categoryNames = [
+      for (final c in categories) c.name,
+    ];
+    return widget.aiAdvisorService.extractReceiptFromImage(
+      imageBytes: imageBytes,
+      categoryNames: categoryNames,
+      baseCurrencyCode: settingsVm.currencyCode,
+      overrideApiKey: byok,
+    );
+  }
+
+  Future<void> _openAiAssistant() async {
+    final authVm = context.read<AuthViewModel>();
+    final user = authVm.currentUser ?? widget.user;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AiAssistantScreen(
+          user: user,
+          aiService: widget.aiAdvisorService,
+          onOpenPlans: () => unawaited(_openProUpgrade()),
+        ),
+      ),
+    );
+  }
+
   Future<void> _openAddScreen({
     TransactionItem? editing,
     bool autoTriggerCamera = false,
   }) async {
     final financeVm = context.read<FinanceViewModel>();
     final authVm = context.read<AuthViewModel>();
+    final quotaService = context.read<QuotaService>();
     final preEditTransactions =
         List<TransactionItem>.from(financeVm.transactions);
 
@@ -522,6 +657,13 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
           autoTriggerCamera: autoTriggerCamera,
           onCaptureReceipt: () => _handleReceiptPick(fromCamera: true),
           onPickGallery: () => _handleReceiptPick(fromCamera: false),
+          onScanReceipt: (file, thumb, bytes, cats) => _handleScanReceipt(
+            receiptFile: file,
+            thumbBase64: thumb,
+            rawBytes: bytes,
+            categories: cats,
+          ),
+          aiScanQuotaLabel: quotaService.currentSnapshot?.formatScanBadge(),
           onPreviewReceipt: (file, thumb) {
             unawaited(
               _openReceiptViewer(receiptFile: file, thumbBase64: thumb),
@@ -558,25 +700,32 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
     );
   }
 
-  Future<void> _openProUpgrade() async {
+  Future<void> _applyPlanTierChange(PlanTier tier) async {
+    final authVm = context.read<AuthViewModel>();
     final syncVm = context.read<SyncViewModel>();
     final financeVm = context.read<FinanceViewModel>();
+    final quotaService = context.read<QuotaService>();
 
+    await authVm.setPlanTier(tier);
+    final updated = authVm.currentUser;
+    if (updated != null) {
+      await quotaService.loadForUser(updated);
+      if (syncVm.isOnline) {
+        await syncVm.autoSyncOnLogin(updated);
+        if (mounted) {
+          await financeVm.refreshAll();
+        }
+      }
+    }
+  }
+
+  Future<void> _openProUpgrade() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => Consumer<AuthViewModel>(
           builder: (_, vm, _) => ProUpgradeScreen(
-            isPro: vm.isPro,
-            onChangeTier: (tier) async {
-              await vm.setPlanTier(tier);
-              final updated = vm.currentUser;
-              if (tier == PlanTier.pro && updated != null && syncVm.isOnline) {
-                await syncVm.autoSyncOnLogin(updated);
-                if (mounted) {
-                  await financeVm.refreshAll();
-                }
-              }
-            },
+            currentTier: vm.planTier,
+            onChangeTier: _applyPlanTierChange,
           ),
         ),
       ),
@@ -695,6 +844,17 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
                     ),
                   ),
                 ] else ...[
+                  FilledButton.icon(
+                    onPressed: _isExportingPdf || _isExportingCsv
+                        ? null
+                        : () {
+                            Navigator.of(sheetContext).pop();
+                            unawaited(_exportCsv());
+                          },
+                    icon: const Icon(Icons.table_chart_rounded, size: 20),
+                    label: Text(sL10n.profileExportCsvBtn),
+                  ),
+                  const SizedBox(height: 10),
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
@@ -713,21 +873,21 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            sL10n.profileExportLockedBanner,
+                            sL10n.exportPdfProOnly,
                             style: const TextStyle(fontSize: 13, height: 1.35),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  FilledButton.icon(
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
                     onPressed: () {
                       Navigator.of(sheetContext).pop();
                       unawaited(_openProUpgrade());
                     },
                     icon: const Icon(Icons.workspace_premium_rounded, size: 20),
-                    label: Text(sL10n.goalsExplorePro),
+                    label: Text(sL10n.goalsUpgradeBtn),
                   ),
                 ],
               ],
@@ -819,14 +979,17 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
     final authVm = context.watch<AuthViewModel>();
     final financeVm = context.watch<FinanceViewModel>();
     final syncVm = context.watch<SyncViewModel>();
+    final quotaService = context.watch<QuotaService>();
     final tts = context.watch<TtsSummaryService>();
     final user = authVm.currentUser ?? widget.user;
+    final quotaSnap = quotaService.currentSnapshot;
 
     final pages = [
       // Tab 0: Dashboard
       DashboardScreen(
         isDarkMode: themeVm.isDarkMode,
         isPro: user.isPro,
+        planTier: user.planTier,
         isSpeaking: tts.isSpeaking,
         onToggleTheme: themeVm.toggleTheme,
         onLoadSampleData: () async {
@@ -840,6 +1003,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         onOpenBudgets: () => setState(() => _selectedIndex = 3),
         onOpenExport: _openQuickExportSheet,
         onOpenProUpgrade: _openProUpgrade,
+        onOpenAiAssistant: _openAiAssistant,
         onEditTransaction: (tx) => _openAddScreen(editing: tx),
         onPreviewReceipt: (tx) => _openReceiptViewer(
           receiptFile: tx.receiptFile,
@@ -861,6 +1025,13 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
       AddTransactionScreen(
         onCaptureReceipt: () => _handleReceiptPick(fromCamera: true),
         onPickGallery: () => _handleReceiptPick(fromCamera: false),
+        onScanReceipt: (file, thumb, bytes, cats) => _handleScanReceipt(
+          receiptFile: file,
+          thumbBase64: thumb,
+          rawBytes: bytes,
+          categories: cats,
+        ),
+        aiScanQuotaLabel: quotaSnap?.formatScanBadge(),
         onPreviewReceipt: (file, thumb) {
           unawaited(_openReceiptViewer(receiptFile: file, thumbBase64: thumb));
         },
@@ -891,7 +1062,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
       ),
       // Tab 3: Budgets & Goals
       BudgetsGoalsScreen(
-        isPro: user.isPro,
+        planTier: user.planTier,
         onOpenProUpgrade: _openProUpgrade,
       ),
       // Tab 4: Profile & Sync
@@ -908,6 +1079,13 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
           localeCode: localeCode,
         ),
         monthEntryCount: financeVm.monthTransactions.length,
+        activeTransactionCount: financeVm.transactions.length,
+        aiUsageSubtitle: quotaSnap != null
+            ? l10n.aiProfileTileSubtitle(
+                quotaSnap.formatChatBadge(),
+                quotaSnap.formatScanBadge(),
+              )
+            : null,
         isDarkMode: themeVm.isDarkMode,
         localeCode: settingsVm.localeCode,
         currencyCode: settingsVm.currencyCode,
@@ -981,16 +1159,10 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
           final ok = await settingsVm.refreshExchangeRates();
           _showSnack(ok ? l10n.addFxRatesUpdated : l10n.addFxRatesFallback);
         },
-        onTogglePro: (enabled) async {
-          await authVm.setPlanTier(enabled ? PlanTier.pro : PlanTier.free);
-          final updated = authVm.currentUser;
-          if (enabled && updated != null && syncVm.isOnline) {
-            await syncVm.autoSyncOnLogin(updated);
-            if (mounted) {
-              await financeVm.refreshAll();
-            }
-          }
-        },
+        onTogglePro: (enabled) => _applyPlanTierChange(
+          enabled ? PlanTier.pro : PlanTier.free,
+        ),
+        onChangePlanTier: _applyPlanTierChange,
         onToggleSyncThumbnails: (enabled) async {
           await authVm.setSyncReceiptThumbnails(enabled);
           if (enabled) {
@@ -998,6 +1170,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
           }
         },
         onOpenProUpgrade: _openProUpgrade,
+        onOpenAiAssistant: _openAiAssistant,
         onManageCategories: () {
           Navigator.of(context).push(
             MaterialPageRoute<void>(
@@ -1014,7 +1187,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         },
         onClearDemoData: () async {
           final currentUser = authVm.currentUser ?? user;
-          if (currentUser.isPro && syncVm.isOnline) {
+          if (syncVm.isOnline) {
             await syncVm.syncNow(user: currentUser, silent: true);
             if (!mounted) return;
             await financeVm.refreshAll();
@@ -1027,10 +1200,6 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
           await financeVm.clearAllUserData();
           for (final fileName in receiptFiles) {
             await widget.cameraService.deleteReceiptFile(fileName);
-          }
-          if (!currentUser.isPro) {
-            _showSnack(l10n.profileAllCleared);
-            return;
           }
           final synced = await syncVm.syncNow(user: currentUser);
           _showSnack(

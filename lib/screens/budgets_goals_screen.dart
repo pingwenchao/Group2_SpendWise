@@ -6,6 +6,8 @@ import '../l10n/l10n_extensions.dart';
 import '../models/budget_item.dart';
 import '../models/category_item.dart';
 import '../models/savings_goal.dart';
+import '../models/user_profile.dart';
+import '../services/quota_service.dart';
 import '../theme/spendwise_theme.dart';
 import '../utils/formatters.dart';
 import '../viewmodels/finance_viewmodel.dart';
@@ -15,14 +17,15 @@ import '../widgets/section_header.dart';
 import '../widgets/status_badge.dart';
 import 'manage_categories_screen.dart';
 
-/// Monthly overall & per-category budgets screen plus SpendWise Pro Savings Goals.
+/// Monthly overall & per-category budgets screen plus Savings Goals
+/// (Free: 1 goal, Pro: 5 goals, Ultra: unlimited).
 class BudgetsGoalsScreen extends StatelessWidget {
-  final bool isPro;
+  final PlanTier planTier;
   final VoidCallback? onOpenProUpgrade;
 
   const BudgetsGoalsScreen({
     super.key,
-    this.isPro = false,
+    this.planTier = PlanTier.free,
     this.onOpenProUpgrade,
   });
 
@@ -144,40 +147,70 @@ class BudgetsGoalsScreen extends StatelessWidget {
                     ),
                   const SizedBox(height: 18),
 
-                  // 4. Savings Goals (Pro) Section
-                  SectionHeader(
-                    title: l10n.goalsSection,
-                    actionLabel: isPro ? l10n.goalsNewAction : null,
-                    onAction: isPro ? () => _openGoalDialog(context, vm) : null,
-                  ),
-                  if (!isPro)
-                    _ProGoalsPromoCard(onExplorePro: onOpenProUpgrade)
-                  else if (vm.savingsGoals.isEmpty)
-                    EmptyStateCard(
-                      icon: Icons.savings_rounded,
-                      title: l10n.goalsNoGoalsTitle,
-                      subtitle: l10n.goalsNoGoalsSubtitle,
-                      actionLabel: l10n.goalsCreateBtn,
-                      onAction: () => _openGoalDialog(context, vm),
-                    )
-                  else
-                    Column(
-                      children: [
-                        for (final goal in vm.savingsGoals) ...[
-                          SavingsGoalCard(
-                            goal: goal,
-                            onTopUp: () => _openTopUpDialog(context, vm, goal),
-                            onEdit: () => _openGoalDialog(
-                              context,
-                              vm,
-                              existing: goal,
-                            ),
-                            onDelete: () => _confirmDeleteGoal(context, vm, goal),
+                  // 4. Savings Goals Section (Free: 1, Pro: 5, Ultra: unlimited)
+                  Builder(
+                    builder: (context) {
+                      final limits = QuotaService.limitsFor(planTier);
+                      final maxGoals = limits.maxSavingsGoals;
+                      final count = vm.savingsGoals.length;
+                      final canAdd = limits.canCreateGoal(count);
+                      final quotaSuffix = maxGoals == null
+                          ? ' (∞)'
+                          : ' (${l10n.goalsQuotaCount(count, maxGoals)})';
+
+                      void handleNewGoal() {
+                        if (!canAdd) {
+                          _showGoalLimitDialog(
+                            context,
+                            planTier: planTier,
+                            maxGoals: maxGoals ?? 1,
+                            onUpgrade: onOpenProUpgrade,
+                          );
+                          return;
+                        }
+                        _openGoalDialog(context, vm);
+                      }
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SectionHeader(
+                            title: '${l10n.goalsSectionTitle}$quotaSuffix',
+                            actionLabel: l10n.goalsNewAction,
+                            onAction: handleNewGoal,
                           ),
-                          const SizedBox(height: 10),
+                          if (vm.savingsGoals.isEmpty)
+                            EmptyStateCard(
+                              icon: Icons.savings_rounded,
+                              title: l10n.goalsNoGoalsTitle,
+                              subtitle: l10n.goalsNoGoalsSubtitle,
+                              actionLabel: l10n.goalsCreateBtn,
+                              onAction: handleNewGoal,
+                            )
+                          else
+                            Column(
+                              children: [
+                                for (final goal in vm.savingsGoals) ...[
+                                  SavingsGoalCard(
+                                    goal: goal,
+                                    onTopUp: () =>
+                                        _openTopUpDialog(context, vm, goal),
+                                    onEdit: () => _openGoalDialog(
+                                      context,
+                                      vm,
+                                      existing: goal,
+                                    ),
+                                    onDelete: () =>
+                                        _confirmDeleteGoal(context, vm, goal),
+                                  ),
+                                  const SizedBox(height: 10),
+                                ],
+                              ],
+                            ),
                         ],
-                      ],
-                    ),
+                      );
+                    },
+                  ),
                 ],
               ),
             ),
@@ -1203,90 +1236,37 @@ class _CategoryBudgetCard extends StatelessWidget {
   }
 }
 
-class _ProGoalsPromoCard extends StatelessWidget {
-  final VoidCallback? onExplorePro;
-
-  const _ProGoalsPromoCard({required this.onExplorePro});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: SpendWiseTheme.proBannerGradient,
-        borderRadius: BorderRadius.circular(SpendWiseTheme.cardRadius),
-        boxShadow: SpendWiseTheme.softCardShadow,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: SpendWiseTheme.warmGold.withValues(alpha: 0.22),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(
-                  Icons.workspace_premium_rounded,
-                  color: Color(0xFFFCD34D),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.goalsUnlockTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      l10n.goalsUnlockSubtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: SpendWiseTheme.mintOnGradient,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+Future<void> _showGoalLimitDialog(
+  BuildContext context, {
+  required PlanTier planTier,
+  required int maxGoals,
+  VoidCallback? onUpgrade,
+}) async {
+  await showDialog<void>(
+    context: context,
+    builder: (dialogContext) {
+      final l10n = dialogContext.l10n;
+      return AlertDialog(
+        scrollable: true,
+        title: Text(l10n.goalsLimitReachedTitle),
+        content: Text(
+          l10n.goalsLimitReachedBody(planTier.localizedName(l10n), maxGoals),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.commonClose),
           ),
-          const SizedBox(height: 12),
-          Text(
-            l10n.goalsUnlockBody,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 13,
-              height: 1.4,
+          if (onUpgrade != null)
+            FilledButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                onUpgrade();
+              },
+              child: Text(l10n.goalsUpgradeBtn),
             ),
-          ),
-          const SizedBox(height: 14),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: SpendWiseTheme.deepEmerald,
-            ),
-            onPressed: onExplorePro,
-            icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-            label: Text(l10n.goalsExplorePro),
-          ),
         ],
-      ),
-    );
-  }
+      );
+    },
+  );
 }

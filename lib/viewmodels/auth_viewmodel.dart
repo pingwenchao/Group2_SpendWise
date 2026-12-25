@@ -58,7 +58,9 @@ class AuthViewModel extends ChangeNotifier {
   bool get isAuthenticated => _currentUser != null;
   bool get isLoading => _isLoading;
   bool get isInitializing => _isInitializing;
+  PlanTier get planTier => _currentUser?.planTier ?? PlanTier.free;
   bool get isPro => _currentUser?.isPro ?? false;
+  bool get isUltra => _currentUser?.isUltra ?? false;
   bool get isFirebaseBacked => _authService.isFirebaseBacked;
   bool get lastCloudMirrorSucceeded => _lastCloudMirrorSucceeded;
   String? get lastCloudMirrorError => _lastCloudMirrorError;

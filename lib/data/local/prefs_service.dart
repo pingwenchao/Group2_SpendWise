@@ -7,6 +7,7 @@ class PrefsService {
   static const String currencyCodeKey = 'currency_code';
   static const String fxRatesJsonKey = 'fx_rates_json';
   static const String fxRatesUpdatedAtKey = 'fx_rates_updated_at';
+  static const String geminiApiKeyKey = 'gemini_api_key';
 
   final SharedPreferences? _prefs;
 
@@ -94,5 +95,31 @@ class PrefsService {
   Future<void> setLastSyncedDisplayAt(String uid, int timestampMs) async {
     final prefs = await _instance();
     await prefs.setInt(_lastSyncedDisplayKey(uid), timestampMs);
+  }
+
+  Future<String?> getGeminiApiKey() async {
+    final prefs = await _instance();
+    final raw = prefs.getString(geminiApiKeyKey)?.trim();
+    return (raw == null || raw.isEmpty) ? null : raw;
+  }
+
+  Future<void> setGeminiApiKey(String? key) async {
+    final prefs = await _instance();
+    final trimmed = key?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      await prefs.remove(geminiApiKeyKey);
+    } else {
+      await prefs.setString(geminiApiKeyKey, trimmed);
+    }
+  }
+
+  Future<int> getInt(String key, {int defaultValue = 0}) async {
+    final prefs = await _instance();
+    return prefs.getInt(key) ?? defaultValue;
+  }
+
+  Future<void> setInt(String key, int value) async {
+    final prefs = await _instance();
+    await prefs.setInt(key, value);
   }
 }

@@ -8,6 +8,7 @@ import '../data/local/prefs_service.dart';
 import '../data/remote/cloud_sync_backend.dart';
 import '../data/repositories/spendwise_repository.dart';
 import '../models/user_profile.dart';
+import '../services/quota_service.dart';
 
 /// SpendWise Pro incremental Cloud Backup & Sync state manager.
 ///
@@ -98,7 +99,6 @@ class SyncViewModel extends ChangeNotifier {
           if (!wasOnline &&
               online &&
               _lastKnownUser != null &&
-              _lastKnownUser!.isPro &&
               _boundUid == _lastKnownUser!.uid) {
             scheduleAutoSync(_lastKnownUser);
           }
@@ -151,9 +151,9 @@ class SyncViewModel extends ChangeNotifier {
   }
 
   /// Schedules a debounced silent sync so local creates, edits, and soft
-  /// deletes propagate automatically to Cloud Firestore for Pro accounts.
+  /// deletes propagate automatically to Cloud Firestore (subject to tier quota).
   void scheduleAutoSync(UserProfile? user) {
-    if (_isDisposed || user == null || !user.isPro) return;
+    if (_isDisposed || user == null) return;
     _lastKnownUser = user;
     _autoSyncTimer?.cancel();
     _autoSyncTimer = Timer(
@@ -169,14 +169,14 @@ class SyncViewModel extends ChangeNotifier {
       _autoSyncTimer?.cancel();
       _autoSyncTimer = null;
       final user = _lastKnownUser;
-      if (user != null && user.isPro) {
+      if (user != null) {
         unawaited(_runAutoSync(user));
       }
     }
   }
 
   Future<void> _runAutoSync(UserProfile user) async {
-    if (_isDisposed || _boundUid != user.uid || !user.isPro) return;
+    if (_isDisposed || _boundUid != user.uid) return;
     if (_isSyncing) {
       // Queue instead of dropping so back-to-back deletes always push.
       _pendingAutoSyncUser = user;
@@ -219,11 +219,14 @@ class SyncViewModel extends ChangeNotifier {
     }
 
     if (!user.isPro) {
-      if (!silent) {
-        _errorMessage = 'Cloud Backup & Sync is a SpendWise Pro feature.';
+      final activeTxCount = (await _repository.getTransactions(user.uid)).length;
+      if (activeTxCount > QuotaService.freeMaxCloudSyncTransactions) {
+        _statusMessage = null;
+        _errorMessage =
+            'Free cloud sync supports up to ${QuotaService.freeMaxCloudSyncTransactions} active transactions (currently $activeTxCount/${QuotaService.freeMaxCloudSyncTransactions}). Upgrade to Pro for unlimited cloud sync.';
         _safeNotify();
+        return false;
       }
-      return false;
     }
 
     await _refreshConnectivity();
@@ -252,7 +255,7 @@ class SyncViewModel extends ChangeNotifier {
       await _backend.pushChanges(
         user: user,
         bundle: localDelta,
-        includeThumbnails: user.syncReceiptThumbnails,
+        includeThumbnails: user.isPro && user.syncReceiptThumbnails,
       );
       await _repository.markSynced(uid: user.uid, bundle: localDelta);
 
@@ -302,10 +305,7 @@ class SyncViewModel extends ChangeNotifier {
       final queued = _pendingAutoSyncUser;
       _pendingAutoSyncUser = null;
       _safeNotify();
-      if (queued != null &&
-          !_isDisposed &&
-          queued.uid == _boundUid &&
-          queued.isPro) {
+      if (queued != null && !_isDisposed && queued.uid == _boundUid) {
         unawaited(_runAutoSync(queued));
       }
     }
@@ -318,7 +318,7 @@ class SyncViewModel extends ChangeNotifier {
     await _refreshConnectivity();
     if (_isDisposed) return;
 
-    if (user.isPro && _isOnline && !_isSyncing) {
+    if (_isOnline && !_isSyncing) {
       await syncNow(user: user);
     }
   }

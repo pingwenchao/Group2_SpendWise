@@ -8,6 +8,7 @@ import '../models/budget_item.dart';
 import '../models/category_item.dart';
 import '../models/currency_config.dart';
 import '../models/transaction_item.dart';
+import '../models/user_profile.dart';
 import '../theme/spendwise_theme.dart';
 import '../utils/formatters.dart';
 import '../viewmodels/finance_viewmodel.dart';
@@ -33,10 +34,12 @@ class DashboardScreen extends StatefulWidget {
   final VoidCallback? onOpenExport;
   final VoidCallback? onOpenHistory;
   final VoidCallback? onOpenProUpgrade;
+  final VoidCallback? onOpenAiAssistant;
   final VoidCallback? onToggleTheme;
   final VoidCallback? onLoadSampleData;
   final bool isDarkMode;
   final bool isPro;
+  final PlanTier planTier;
   final VoidCallback? onSpeakSummary;
   final bool isSpeaking;
   final void Function(TransactionItem tx)? onEditTransaction;
@@ -50,10 +53,12 @@ class DashboardScreen extends StatefulWidget {
     this.onOpenExport,
     this.onOpenHistory,
     this.onOpenProUpgrade,
+    this.onOpenAiAssistant,
     this.onToggleTheme,
     this.onLoadSampleData,
     this.isDarkMode = false,
     this.isPro = false,
+    this.planTier = PlanTier.free,
     this.onSpeakSummary,
     this.isSpeaking = false,
     this.onEditTransaction,
@@ -172,7 +177,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            if (widget.isPro) ...[
+            if (widget.isPro || widget.planTier != PlanTier.free) ...[
               const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -181,9 +186,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   borderRadius:
                       BorderRadius.circular(SpendWiseTheme.pillRadius),
                 ),
-                child: const Text(
-                  'PRO',
-                  style: TextStyle(
+                child: Text(
+                  (widget.planTier == PlanTier.ultra
+                          ? PlanTier.ultra
+                          : PlanTier.pro)
+                      .localizedBadge(l10n),
+                  style: const TextStyle(
                     color: Color(0xFFFCD34D),
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
@@ -195,6 +203,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ],
         ),
         actions: [
+          if (widget.onOpenAiAssistant != null)
+            IconButton(
+              tooltip: l10n.aiTitle,
+              onPressed: widget.onOpenAiAssistant,
+              icon: const Icon(Icons.auto_awesome_rounded),
+            ),
           if (widget.onToggleTheme != null)
             IconButton(
               tooltip: widget.isDarkMode
@@ -294,7 +308,68 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       onBudget: widget.onOpenBudgets,
                       onExport: widget.onOpenExport,
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
+
+                    if (widget.onOpenAiAssistant != null) ...[
+                      InkWell(
+                        borderRadius:
+                            BorderRadius.circular(SpendWiseTheme.cardRadius),
+                        onTap: widget.onOpenAiAssistant,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          decoration: SpendWiseTheme.elevatedCard(context),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 38,
+                                height: 38,
+                                decoration: BoxDecoration(
+                                  gradient: SpendWiseTheme.heroGradient,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Icon(
+                                  Icons.auto_awesome_rounded,
+                                  color: Color(0xFFFFD572),
+                                  size: 20,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      l10n.aiHomeCardTitle,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.titleSmall?.copyWith(
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    Text(
+                                      l10n.aiHomeCardSubtitle,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.bodySmall?.copyWith(
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
 
                     // 3. Pro Budget Alert Banner (80%/100%)
                     if (widget.isPro && alerts.isNotEmpty) ...[
