@@ -17,7 +17,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appFooterVersion =>
-      'SpendWise v1.4.0 · Offline-First Personal Finance';
+      'SpendWise v1.5.0 · Offline-First Personal Finance';
 
   @override
   String get navHome => 'Home';
@@ -1917,4 +1917,219 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dashQuickSplit => 'Split';
+
+  @override
+  String get groupsTitle => 'Family & Circles';
+
+  @override
+  String get groupsCreateBtn => 'Create Group';
+
+  @override
+  String get groupsJoinCodeBtn => 'Join by Code';
+
+  @override
+  String get groupsEmptyTitle => 'No groups yet';
+
+  @override
+  String get groupsEmptySubtitle =>
+      'Create a family/roommate circle or join with a 6-character code to split bills and sync shares in one tap.';
+
+  @override
+  String groupsPendingInvites(int count) {
+    return 'Pending Invites ($count)';
+  }
+
+  @override
+  String groupsInviteFrom(String name) {
+    return 'Invited by $name';
+  }
+
+  @override
+  String get groupsAccept => 'Accept';
+
+  @override
+  String get groupsDecline => 'Decline';
+
+  @override
+  String get groupsTypeFamily => 'Family';
+
+  @override
+  String get groupsTypeRoommates => 'Roommates';
+
+  @override
+  String get groupsTypeFriends => 'Friends';
+
+  @override
+  String get groupsNameLabel => 'Group Name';
+
+  @override
+  String get groupsNameHint => 'e.g., Block A Housemates';
+
+  @override
+  String groupsMemberCount(int count) {
+    return '$count members';
+  }
+
+  @override
+  String groupsUnsyncedBadge(int count) {
+    return '$count to sync';
+  }
+
+  @override
+  String get groupsCodeLabel => 'Invite Code';
+
+  @override
+  String get groupsCodeHint => '6-character code';
+
+  @override
+  String get groupsCodeCopied => 'Invite code copied';
+
+  @override
+  String get groupsCodeRegenerated => 'New invite code generated';
+
+  @override
+  String get groupsCodeLookup => 'Look Up';
+
+  @override
+  String get groupsCodeNotFound => 'No group found for that code.';
+
+  @override
+  String groupsConfirmJoin(String name) {
+    return 'Join $name?';
+  }
+
+  @override
+  String groupsOwnerLabel(String name) {
+    return 'Owner: $name';
+  }
+
+  @override
+  String get groupsJoinBtn => 'Confirm Join';
+
+  @override
+  String get groupsInviteFriend => 'Invite Friend';
+
+  @override
+  String get groupsFriendEmailLabel => 'Registered Email';
+
+  @override
+  String get groupsFriendEmailHint => 'friend@student.upm.edu.my';
+
+  @override
+  String get groupsFriendNotFound =>
+      'No SpendWise account found with this email.';
+
+  @override
+  String groupsFriendFound(String name) {
+    return 'Found: $name';
+  }
+
+  @override
+  String get groupsSendInvite => 'Send Invite';
+
+  @override
+  String get groupsInviteSent => 'Invitation sent! Waiting for them to accept.';
+
+  @override
+  String get groupsLeave => 'Leave Group';
+
+  @override
+  String groupsLeaveConfirm(String name) {
+    return 'Leave \"$name\"? Your personal synced records will remain safely in your ledger.';
+  }
+
+  @override
+  String groupsSyncBannerTitle(int count) {
+    return '$count share(s) ready to sync';
+  }
+
+  @override
+  String get groupsSyncAllBtn => '1-Tap Sync';
+
+  @override
+  String groupsSyncedResult(int count) {
+    return 'Synced $count item(s) to your personal ledger.';
+  }
+
+  @override
+  String get groupsAlreadySynced => 'Synced';
+
+  @override
+  String get groupsSettlementTitle => 'Settlement Plan';
+
+  @override
+  String get groupsTotalSpend => 'Total Group Spend';
+
+  @override
+  String get groupsAllSettled => 'All settled up!';
+
+  @override
+  String groupsOwes(String from, String to) {
+    return '$from pays $to';
+  }
+
+  @override
+  String get groupsSharedExpensesTitle => 'Shared Expenses';
+
+  @override
+  String get groupsNoExpenses =>
+      'No shared expenses yet. Tap + to add one or send a bill from AA Split.';
+
+  @override
+  String groupsPaidBy(String name) {
+    return 'Paid by $name';
+  }
+
+  @override
+  String groupsMyShare(String amount) {
+    return 'My share: $amount';
+  }
+
+  @override
+  String get groupsSettled => 'Settled';
+
+  @override
+  String get groupsMarkSettled => 'Mark settled';
+
+  @override
+  String get groupsAddExpense => 'Add Expense';
+
+  @override
+  String get groupsExpenseTitleLabel => 'Title';
+
+  @override
+  String get groupsExpenseAmountLabel => 'Total Amount';
+
+  @override
+  String get groupsSplitAmong => 'Split equally among';
+
+  @override
+  String groupsLimitReached(int limit) {
+    return 'Your plan allows up to $limit group(s). Upgrade to Pro/Ultra for more.';
+  }
+
+  @override
+  String groupsMemberLimitReached(int limit) {
+    return 'Your plan allows up to $limit members per group.';
+  }
+
+  @override
+  String get groupsAlreadyMember => 'This friend is already in the group.';
+
+  @override
+  String get splitterLinkGroupTitle => 'Link Family / Group (Optional)';
+
+  @override
+  String get splitterNoGroup => 'Standalone';
+
+  @override
+  String get splitterSendToGroupBtn => 'Send to Group (1-Tap Sync)';
+
+  @override
+  String splitterSentToGroupMsg(String name) {
+    return 'Published to $name! Members can sync their share in 1 tap.';
+  }
+
+  @override
+  String get groupsRegenCode => 'Regenerate';
 }

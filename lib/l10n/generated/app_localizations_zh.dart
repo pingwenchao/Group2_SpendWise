@@ -16,7 +16,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appTagline => '专为学生打造的智能记账助手';
 
   @override
-  String get appFooterVersion => 'SpendWise v1.4.0 · 离线优先个人财务助手';
+  String get appFooterVersion => 'SpendWise v1.5.0 · 离线优先个人财务助手';
 
   @override
   String get navHome => '首页';
@@ -1832,4 +1832,216 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get dashQuickSplit => 'AA分账';
+
+  @override
+  String get groupsTitle => '家庭与群组';
+
+  @override
+  String get groupsCreateBtn => '创建群组';
+
+  @override
+  String get groupsJoinCodeBtn => '邀请码加入';
+
+  @override
+  String get groupsEmptyTitle => '暂未加入任何群组';
+
+  @override
+  String get groupsEmptySubtitle => '创建家庭/合租群组，或输入 6 位邀请码加入，一键同步 AA 分账份额到个人账本。';
+
+  @override
+  String groupsPendingInvites(int count) {
+    return '待处理邀请（$count）';
+  }
+
+  @override
+  String groupsInviteFrom(String name) {
+    return '来自 $name 的邀请';
+  }
+
+  @override
+  String get groupsAccept => '同意加入';
+
+  @override
+  String get groupsDecline => '拒绝';
+
+  @override
+  String get groupsTypeFamily => '家庭组';
+
+  @override
+  String get groupsTypeRoommates => '合租室友';
+
+  @override
+  String get groupsTypeFriends => '饭搭子好友';
+
+  @override
+  String get groupsNameLabel => '群组名称';
+
+  @override
+  String get groupsNameHint => '例如：302 室友合租 / 我的一家人';
+
+  @override
+  String groupsMemberCount(int count) {
+    return '$count 位成员';
+  }
+
+  @override
+  String groupsUnsyncedBadge(int count) {
+    return '$count 笔待同步';
+  }
+
+  @override
+  String get groupsCodeLabel => '邀请码';
+
+  @override
+  String get groupsCodeHint => '6 位字母数字码';
+
+  @override
+  String get groupsCodeCopied => '已复制邀请码';
+
+  @override
+  String get groupsCodeRegenerated => '已生成新邀请码';
+
+  @override
+  String get groupsCodeLookup => '查询群组';
+
+  @override
+  String get groupsCodeNotFound => '未找到该邀请码对应的群组。';
+
+  @override
+  String groupsConfirmJoin(String name) {
+    return '确认加入“$name”？';
+  }
+
+  @override
+  String groupsOwnerLabel(String name) {
+    return '群主：$name';
+  }
+
+  @override
+  String get groupsJoinBtn => '确认加入';
+
+  @override
+  String get groupsInviteFriend => '邀请好友';
+
+  @override
+  String get groupsFriendEmailLabel => '好友注册邮箱';
+
+  @override
+  String get groupsFriendEmailHint => 'friend@student.upm.edu.my';
+
+  @override
+  String get groupsFriendNotFound => '未找到该邮箱对应的 SpendWise 账号。';
+
+  @override
+  String groupsFriendFound(String name) {
+    return '已找到：$name';
+  }
+
+  @override
+  String get groupsSendInvite => '发送邀请';
+
+  @override
+  String get groupsInviteSent => '邀请已发送，等待对方同意加入。';
+
+  @override
+  String get groupsLeave => '退出群组';
+
+  @override
+  String groupsLeaveConfirm(String name) {
+    return '确定退出“$name”吗？已同步到你个人账本的记录会被安全保留。';
+  }
+
+  @override
+  String groupsSyncBannerTitle(int count) {
+    return '有 $count 笔账单份额待同步';
+  }
+
+  @override
+  String get groupsSyncAllBtn => '一键同步';
+
+  @override
+  String groupsSyncedResult(int count) {
+    return '已将 $count 笔份额同步到你的个人账本。';
+  }
+
+  @override
+  String get groupsAlreadySynced => '已同步';
+
+  @override
+  String get groupsSettlementTitle => '结清建议';
+
+  @override
+  String get groupsTotalSpend => '群组总支出';
+
+  @override
+  String get groupsAllSettled => '账单已全部结清！';
+
+  @override
+  String groupsOwes(String from, String to) {
+    return '$from 应付 $to';
+  }
+
+  @override
+  String get groupsSharedExpensesTitle => '共享账单流水';
+
+  @override
+  String get groupsNoExpenses => '暂无共享账单，点击右下角 + 新增或从 AA 分账直接发送。';
+
+  @override
+  String groupsPaidBy(String name) {
+    return '付款人：$name';
+  }
+
+  @override
+  String groupsMyShare(String amount) {
+    return '我的份额：$amount';
+  }
+
+  @override
+  String get groupsSettled => '已结清';
+
+  @override
+  String get groupsMarkSettled => '标记结清';
+
+  @override
+  String get groupsAddExpense => '新增共享账单';
+
+  @override
+  String get groupsExpenseTitleLabel => '账单标题';
+
+  @override
+  String get groupsExpenseAmountLabel => '总金额';
+
+  @override
+  String get groupsSplitAmong => '均摊参与成员';
+
+  @override
+  String groupsLimitReached(int limit) {
+    return '当前套餐最多支持 $limit 个群组，升级 Pro/Ultra 可添加更多。';
+  }
+
+  @override
+  String groupsMemberLimitReached(int limit) {
+    return '当前套餐每个群组最多支持 $limit 名成员。';
+  }
+
+  @override
+  String get groupsAlreadyMember => '该好友已经在群组中了。';
+
+  @override
+  String get splitterLinkGroupTitle => '关联家庭 / 群组（可选）';
+
+  @override
+  String get splitterNoGroup => '独立计算';
+
+  @override
+  String get splitterSendToGroupBtn => '发布给群组同步';
+
+  @override
+  String splitterSentToGroupMsg(String name) {
+    return '已发布到“$name”！成员可一键同步各自份额。';
+  }
+
+  @override
+  String get groupsRegenCode => '重置';
 }

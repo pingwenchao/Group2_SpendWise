@@ -11,6 +11,8 @@ class TierLimits {
   final int? maxCloudSyncTransactions;
   final int? maxSavingsGoals;
   final int? maxRecurringRules;
+  final int? maxGroups;
+  final int maxMembersPerGroup;
   final int? monthlyAiChats;
   final int? monthlyAiScans;
   final bool allowCsvExport;
@@ -23,6 +25,8 @@ class TierLimits {
     required this.maxCloudSyncTransactions,
     required this.maxSavingsGoals,
     required this.maxRecurringRules,
+    required this.maxGroups,
+    required this.maxMembersPerGroup,
     required this.monthlyAiChats,
     required this.monthlyAiScans,
     required this.allowCsvExport,
@@ -37,6 +41,9 @@ class TierLimits {
 
   bool canCreateRecurringRule(int currentRuleCount) =>
       maxRecurringRules == null || currentRuleCount < maxRecurringRules!;
+
+  bool canJoinOrCreateGroup(int currentGroupCount) =>
+      maxGroups == null || currentGroupCount < maxGroups!;
 }
 
 /// Snapshot of a user's active tier limits and monthly AI usage counters.
@@ -78,6 +85,9 @@ class QuotaSnapshot {
   bool canCreateRecurringRule(int currentRuleCount) =>
       limits.canCreateRecurringRule(currentRuleCount);
 
+  bool canJoinOrCreateGroup(int currentGroupCount) =>
+      limits.canJoinOrCreateGroup(currentGroupCount);
+
   bool canSyncTransactionCount(int activeTxCount) =>
       limits.maxCloudSyncTransactions == null ||
       activeTxCount <= limits.maxCloudSyncTransactions!;
@@ -98,6 +108,11 @@ class QuotaService extends ChangeNotifier {
   static const int freeMaxGoals = 1;
   static const int proMaxGoals = 5;
   static const int freeMaxRecurringRules = 2;
+  static const int freeMaxGroups = 1;
+  static const int proMaxGroups = 3;
+  static const int freeMaxMembersPerGroup = 4;
+  static const int proMaxMembersPerGroup = 8;
+  static const int ultraMaxMembersPerGroup = 20;
   static const int freeMonthlyAiChats = 3;
   static const int proMonthlyAiChats = 30;
   static const int freeMonthlyAiScans = 2;
@@ -124,6 +139,8 @@ class QuotaService extends ChangeNotifier {
             maxCloudSyncTransactions: freeMaxCloudSyncTransactions,
             maxSavingsGoals: freeMaxGoals,
             maxRecurringRules: freeMaxRecurringRules,
+            maxGroups: freeMaxGroups,
+            maxMembersPerGroup: freeMaxMembersPerGroup,
             monthlyAiChats: freeMonthlyAiChats,
             monthlyAiScans: freeMonthlyAiScans,
             allowCsvExport: true,
@@ -136,6 +153,8 @@ class QuotaService extends ChangeNotifier {
             maxCloudSyncTransactions: null,
             maxSavingsGoals: proMaxGoals,
             maxRecurringRules: null,
+            maxGroups: proMaxGroups,
+            maxMembersPerGroup: proMaxMembersPerGroup,
             monthlyAiChats: proMonthlyAiChats,
             monthlyAiScans: proMonthlyAiScans,
             allowCsvExport: true,
@@ -148,6 +167,8 @@ class QuotaService extends ChangeNotifier {
             maxCloudSyncTransactions: null,
             maxSavingsGoals: null,
             maxRecurringRules: null,
+            maxGroups: null,
+            maxMembersPerGroup: ultraMaxMembersPerGroup,
             monthlyAiChats: null,
             monthlyAiScans: null,
             allowCsvExport: true,

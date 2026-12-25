@@ -40,6 +40,10 @@ An offline-first personal finance and receipt tracker for Malaysian university s
   - **Recurring Bills & Subscriptions**: SQLite v4 (`recurring_rules`) + incremental Firestore `users/{uid}/recurring_rules` sync, weekly/monthly cadence, pause toggle, 1-tap Mark Paid, and Dashboard 7-day due banner.
   - **Financial Health Score (0–100) & Month-End Burn Forecast**: 4-factor breakdown, linear month-end projection, outlier & category spike signals, and Ultra AI Anomaly Diagnosis.
   - Compact **2×2 Student Hub** on Dashboard and incremental `updatedAt > sinceMs` Firestore pull queries.
+- **Phase 4 — Decluttered UI, Hierarchical Settings Hub & Family Groups (`v1.4.0`–`v1.5.0`):**
+  - **Streamlined Dashboard & Profile**: Consolidated 8+ stacked cards into 5 clean Dashboard blocks and a compact Profile hub.
+  - **2-Level Hierarchical Settings Hub (`SettingsScreen`)**: 5 categorized sub-screens (Account & Security, Appearance & Region, Ledger & Cloud Sync, AI & Reports, Data & About) with live reactivity.
+  - **Family Groups & AA Friend Sync (SQLite v5)**: Create Family/Roommates/Friends circles, invite friends by registered email (`user_directory`) with explicit Accept/Decline consent or join via 6-character code (`group_codes`), minimal sen-level settlement plan, Bill Splitter group publishing, and idempotent 1-tap / auto sync (`split_<expenseId>_<uid>`) with automatic FX conversion.
 
 ---
 
@@ -65,20 +69,7 @@ Real credentials are **never committed** (`.gitignore` excludes `android/app/goo
 1. Copy [`android/app/google-services.json.example`](android/app/google-services.json.example) to `android/app/google-services.json` and fill in your Firebase Android config for `com.upm.ssw3401.group2.spendwise`.
 2. In Firebase Console:
    - Enable **Authentication → Sign-in method → Email/Password**.
-   - Create **Cloud Firestore** (`asia-southeast1`) and publish these user-scoped v2 rules:
-     ```javascript
-     rules_version = '2';
-     service cloud.firestore {
-       match /databases/{database}/documents {
-         match /users/{userId} {
-           allow read, write: if request.auth != null && request.auth.uid == userId;
-           match /{document=**} {
-             allow read, write: if request.auth != null && request.auth.uid == userId;
-           }
-         }
-       }
-     }
-     ```
+   - Create **Cloud Firestore** (`asia-southeast1`) and publish the complete security rules from [`docs/firestore.rules`](docs/firestore.rules) (covers private `/users/{userId}/**`, exact-match `user_directory`, `groups` + `shared_expenses`, `group_invites`, and `group_codes`).
 3. For GitHub Actions Release APK builds and Firebase App Distribution, configure these secrets under **Settings → Secrets and variables → Actions**:
    - `GOOGLE_SERVICES_JSON`: contents of `android/app/google-services.json` (used for cloud-enabled Release APK builds).
    - `FIREBASE_APP_ID`: Firebase Android App ID (`1:390499161672:android:...`).
@@ -103,15 +94,17 @@ flutter build apk --release
 
 ## Automated Tests & QA Documentation
 
-The automated suite runs deterministically without live Firebase or hardware (**84 tests across 8 files**):
+The automated suite runs deterministically without live Firebase or hardware (**10 test suites**):
 - [`test/contract_test.dart`](test/contract_test.dart) — Frozen model contracts, UUID v5 defaults, atomic category delete, nullable overall budget, thumbnail serialization, and AuthScreen boot check.
-- [`test/sqlite_repository_test.dart`](test/sqlite_repository_test.dart) — Real `sqflite_common_ffi` schema migrations (`v1 → v2/v3/v4`), dirty tracking, custom category dedup, and LWW merge.
+- [`test/sqlite_repository_test.dart`](test/sqlite_repository_test.dart) — Real `sqflite_common_ffi` schema migrations (`v1 → v2/v3/v4/v5`), dirty tracking, custom category dedup, and LWW merge.
 - [`test/mobile_services_test.dart`](test/mobile_services_test.dart) — Camera permissions/compression/path safety, Spark thumbnail decoding, FX conversion, multilingual TTS headless safety, and `ReceiptViewerPage`.
 - [`test/sync_and_isolation_test.dart`](test/sync_and_isolation_test.dart) — Two-device sync, soft-delete tombstones, thumbnail toggle, and strict multi-account isolation.
 - [`test/integration_app_test.dart`](test/integration_app_test.dart) — End-to-end Local Preview sign-in, responsive `NavigationBar`/`NavigationRail` (incl. landscape), EN/ZH multi-currency Quick Add, auto-sync deletes, combined Pro 80%/100% alert dialog, and Clear Data cloud tombstones.
 - [`test/phase2_tiers_ai_test.dart`](test/phase2_tiers_ai_test.dart) — 3-tier `PlanTier` & `QuotaService` limits/rollover, Free 50-record sync cap, `LedgerContextBuilder`, mocked Gemini 2.5 Flash chat & receipt JSON parser, and EN/ZH narrow-screen overflow tests.
 - [`test/phase3_student_tools_test.dart`](test/phase3_student_tools_test.dart) — `BillSplitterService`, `RecurringRule` quick-pay/sync/quotas, `FinancialHealthService` scoring & anomaly detection, and EN/ZH narrow-screen overflow tests.
-- [`test/audit_polish_test.dart`](test/audit_polish_test.dart) — Regression suite covering Chinese category search, `recurring_rules` dedup migration, per-UID BYOK key isolation, PNG/JPEG MIME detection, offline AI no-quota-burn, `bypassFreeQuota`, cross-account locale reset, and 2×2 Student Hub layout.
+- [`test/audit_polish_test.dart`](test/audit_polish_test.dart) — Regression suite covering Chinese category search, `recurring_rules` dedup migration, per-UID BYOK key isolation, PNG/JPEG MIME detection, offline AI no-quota-burn, `bypassFreeQuota`, cross-account locale reset, and Dashboard layout.
+- [`test/settings_hub_test.dart`](test/settings_hub_test.dart) — 2-level Settings Hub navigation, EN/ZH overflow checks on all 5 sub-screens, and live reactivity for Dark Mode, Language, `autoSyncGroupShares`, and BYOK key.
+- [`test/family_groups_test.dart`](test/family_groups_test.dart) — SQLite v5 migration & cache, settlement calculator, email invite accept/decline, 6-char code join & regeneration, idempotent FX-converted 1-tap & auto sync, Free tier group cap, and EN/ZH overflow checks.
 
 QA & research packs:
 - [`docs/functional_test_cases.md`](docs/functional_test_cases.md) — 15 manual functional test cases (`TC-01`–`TC-15`) & defect log.
