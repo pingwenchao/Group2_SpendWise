@@ -16,7 +16,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appTagline => '专为学生打造的智能记账助手';
 
   @override
-  String get appFooterVersion => 'SpendWise v1.1.2 · 离线优先个人财务';
+  String get appFooterVersion => 'SpendWise v1.2.0 · 离线优先个人财务';
 
   @override
   String get navHome => '首页';
@@ -1230,4 +1230,230 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get receiptViewerUnavailableBody =>
       '高清小票原图仅私密存储于拍摄设备。如需跨设备预览缩略图，请在“我的”中开启 Pro 缩略图同步。';
+
+  @override
+  String get commonUltraBadge => 'ULTRA';
+
+  @override
+  String get planFreeName => '免费版';
+
+  @override
+  String get planProName => 'Pro';
+
+  @override
+  String get planUltraName => 'Ultra';
+
+  @override
+  String get plansTitle => 'SpendWise 方案';
+
+  @override
+  String get plansHeroBody => '选择适合你的方案 —— 五大核心记账功能永久免费。';
+
+  @override
+  String plansActiveTier(String tier) {
+    return '当前：$tier';
+  }
+
+  @override
+  String get plansProPriceMo => 'RM 5.90/月';
+
+  @override
+  String get plansProPriceYr => 'RM 49.90/年';
+
+  @override
+  String get plansUltraPriceMo => 'RM 9.90/月';
+
+  @override
+  String get plansUltraPriceYr => 'RM 89.90/年';
+
+  @override
+  String plansSwitchToTier(String tier) {
+    return '当前：$tier';
+  }
+
+  @override
+  String get plansFeatCloudSync => '云端备份与同步';
+
+  @override
+  String get plansFeatCsv => '月度 CSV 导出';
+
+  @override
+  String get plansFeatPdf => '月度 PDF 报表';
+
+  @override
+  String get plansFeatGoals => '储蓄目标';
+
+  @override
+  String get plansFeatAiChat => 'AI 财务顾问';
+
+  @override
+  String get plansFeatAiScan => 'AI 小票识别填单';
+
+  @override
+  String get plansFeatAlerts => '80% / 100% 预算提醒';
+
+  @override
+  String get plansFeatThumb => '云端小票缩略图';
+
+  @override
+  String get plansFooter3Tier =>
+      '免费版满足日常记账，Pro 与 Ultra 解锁更大云端容量和 Gemini 2.5 Flash AI —— 无需绑定银行卡。';
+
+  @override
+  String syncQuotaLabel(int used, int max) {
+    return '免费版云同步额度：$used / $max 条';
+  }
+
+  @override
+  String syncQuotaExceeded(int used, int max) {
+    return '免费版最多同步 $max 条账单（当前 $used/$max），升级 Pro 即可无限同步。';
+  }
+
+  @override
+  String get syncFreeHint => '免费版支持最多 50 条云端同步账单（缩略图同步为 Pro+ 权益）。';
+
+  @override
+  String get exportPdfProOnly => 'PDF 报表需升级 Pro 或 Ultra，CSV 导出已对所有用户免费开放！';
+
+  @override
+  String get exportPdfLockedShort => 'PDF 需 Pro/Ultra';
+
+  @override
+  String get goalsSectionTitle => '储蓄目标';
+
+  @override
+  String goalsQuotaCount(int used, int max) {
+    return '$used/$max';
+  }
+
+  @override
+  String get goalsLimitReachedTitle => '储蓄目标数量已达上限';
+
+  @override
+  String goalsLimitReachedBody(String tier, int max) {
+    return '当前$tier最多可创建 $max 个储蓄目标。升级 Pro（5 个）或 Ultra（无限）可创建更多。';
+  }
+
+  @override
+  String get goalsUpgradeBtn => '查看方案';
+
+  @override
+  String get aiTitle => 'SpendWise AI';
+
+  @override
+  String get aiSubtitle => '随时询问你的消费、预算或储蓄目标情况。';
+
+  @override
+  String get aiHomeCardTitle => 'AI 财务顾问';
+
+  @override
+  String get aiHomeCardSubtitle => '提问本月消费、预算剩余或省钱建议';
+
+  @override
+  String get aiProfileTileTitle => 'AI 财务顾问';
+
+  @override
+  String aiProfileTileSubtitle(String chat, String scan) {
+    return '问答 $chat · 识图 $scan';
+  }
+
+  @override
+  String get aiInputHint => '问问你的消费或预算...';
+
+  @override
+  String get aiPromptSpend => '这个月一共花了多少？';
+
+  @override
+  String get aiPromptTop => '最大的支出分类是什么？';
+
+  @override
+  String get aiPromptBudget => '本月预算还剩多少？';
+
+  @override
+  String get aiPromptSave => '给我一个实用的省钱建议';
+
+  @override
+  String get aiBadgeGemini => 'Gemini 2.5 Flash';
+
+  @override
+  String get aiBadgeOffline => '离线智能模式';
+
+  @override
+  String get aiQuotaExhaustedTitle => '本月 AI 额度已用完';
+
+  @override
+  String get aiQuotaExhaustedChat => '当前方案的本月 AI 问答次数已用完，升级可获得更多或无限次数。';
+
+  @override
+  String get aiQuotaExhaustedScan => '当前方案的本月 AI 小票识别次数已用完，升级可获得更多或无限次数。';
+
+  @override
+  String get aiByokTooltip => 'Gemini API Key 设置';
+
+  @override
+  String get aiByokTitle => 'Gemini API Key（选填）';
+
+  @override
+  String get aiByokDesc =>
+      '填入你的 Google AI Studio 免费 Key 即可启用 Gemini 2.5 Flash 问答与识图，仅保存在本机。留空将使用内置 Key 或离线智能模式。';
+
+  @override
+  String get aiByokLabel => 'API Key';
+
+  @override
+  String get aiByokHint => 'AIza...';
+
+  @override
+  String get aiByokSaved => '已保存 Gemini API Key。';
+
+  @override
+  String get aiByokCleared => '已清除自定义 API Key。';
+
+  @override
+  String get aiReadAloud => '语音朗读回复';
+
+  @override
+  String get aiThinking => '正在分析你的账本...';
+
+  @override
+  String get aiScanBtn => 'AI 识别小票并自动填入';
+
+  @override
+  String get aiScanScanning => '正在识别小票...';
+
+  @override
+  String get aiScanConfirmTitle => '确认填入识别结果？';
+
+  @override
+  String get aiScanConfirmBody => '请核对 Gemini AI 识别的字段后再填入表单。';
+
+  @override
+  String get aiScanApply => '确认填入';
+
+  @override
+  String get aiScanFieldAmount => '金额';
+
+  @override
+  String get aiScanFieldCurrency => '货币';
+
+  @override
+  String get aiScanFieldDate => '日期';
+
+  @override
+  String get aiScanFieldNote => '商家 / 备注';
+
+  @override
+  String get aiScanFieldCategory => '分类';
+
+  @override
+  String get aiScanNoKey =>
+      '尚未配置 Gemini API Key，请先在 SpendWise AI 设置中填入你的免费 Key。';
+
+  @override
+  String aiScanFailed(String reason) {
+    return '未能自动识别该小票（$reason），你可以手动填写金额。';
+  }
+
+  @override
+  String get aiScanApplied => '已填入识别结果，保存前请再次核对。';
 }

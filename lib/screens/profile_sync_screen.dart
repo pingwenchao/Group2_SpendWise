@@ -5,6 +5,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../l10n/l10n_extensions.dart';
 import '../models/currency_config.dart';
 import '../models/user_profile.dart';
+import '../services/quota_service.dart';
 import '../theme/spendwise_theme.dart';
 import '../widgets/section_header.dart';
 import '../widgets/status_badge.dart';
@@ -23,6 +24,8 @@ class ProfileSyncScreen extends StatelessWidget {
   final String? syncErrorMessage;
   final String selectedMonthLabel;
   final int monthEntryCount;
+  final int activeTransactionCount;
+  final String? aiUsageSubtitle;
   final bool isDarkMode;
   final String? localeCode;
   final String currencyCode;
@@ -39,8 +42,10 @@ class ProfileSyncScreen extends StatelessWidget {
   final Future<void> Function(String currencyCode)? onChangeCurrency;
   final Future<void> Function()? onRefreshFxRates;
   final ValueChanged<bool> onTogglePro;
+  final ValueChanged<PlanTier>? onChangePlanTier;
   final ValueChanged<bool> onToggleSyncThumbnails;
   final VoidCallback onOpenProUpgrade;
+  final VoidCallback? onOpenAiAssistant;
   final VoidCallback onManageCategories;
   final Future<void> Function() onSyncNow;
   final Future<void> Function() onExportPdf;
@@ -60,6 +65,8 @@ class ProfileSyncScreen extends StatelessWidget {
     this.syncErrorMessage,
     required this.selectedMonthLabel,
     required this.monthEntryCount,
+    this.activeTransactionCount = 0,
+    this.aiUsageSubtitle,
     required this.isDarkMode,
     this.localeCode,
     this.currencyCode = CurrencyCatalog.defaultCode,
@@ -76,8 +83,10 @@ class ProfileSyncScreen extends StatelessWidget {
     this.onChangeCurrency,
     this.onRefreshFxRates,
     required this.onTogglePro,
+    this.onChangePlanTier,
     required this.onToggleSyncThumbnails,
     required this.onOpenProUpgrade,
+    this.onOpenAiAssistant,
     required this.onManageCategories,
     required this.onSyncNow,
     required this.onExportPdf,
@@ -88,6 +97,7 @@ class ProfileSyncScreen extends StatelessWidget {
   });
 
   bool get _isPro => user?.isPro ?? false;
+  PlanTier get _planTier => user?.planTier ?? PlanTier.free;
 
   @override
   Widget build(BuildContext context) {
@@ -107,6 +117,39 @@ class ProfileSyncScreen extends StatelessWidget {
                   _buildUserCard(context),
                   const SizedBox(height: 16),
                   _buildProBanner(context),
+                  if (onOpenAiAssistant != null) ...[
+                    const SizedBox(height: 12),
+                    _Panel(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: ListTile(
+                        onTap: onOpenAiAssistant,
+                        leading: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            gradient: SpendWiseTheme.heroGradient,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.auto_awesome_rounded,
+                            color: Color(0xFFFFD572),
+                            size: 20,
+                          ),
+                        ),
+                        title: Text(
+                          l10n.aiProfileTileTitle,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        subtitle: aiUsageSubtitle != null
+                            ? Text(aiUsageSubtitle!)
+                            : null,
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   SectionHeader(title: l10n.profileSyncSection),
                   _buildSyncPanel(context),
@@ -177,7 +220,7 @@ class ProfileSyncScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    _PlanPill(isPro: _isPro),
+                    _PlanPill(planTier: _planTier),
                   ],
                 ),
               ),
@@ -314,6 +357,9 @@ class ProfileSyncScreen extends StatelessWidget {
 
   Widget _buildProBanner(BuildContext context) {
     final l10n = context.l10n;
+    final currentTier = _planTier;
+    final changeTier = onChangePlanTier;
+
     return Container(
       decoration: BoxDecoration(
         gradient: SpendWiseTheme.proBannerGradient,
@@ -323,92 +369,86 @@ class ProfileSyncScreen extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Material(
         type: MaterialType.transparency,
-        child: Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                button: true,
-                child: InkWell(
-                  onTap: onOpenProUpgrade,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 4, 16),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: SpendWiseTheme.warmGold
-                                .withValues(alpha: 0.20),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: const Icon(
-                            Icons.workspace_premium_rounded,
-                            color: Color(0xFFFCD34D),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l10n.profileProTitle,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                _isPro
-                                    ? l10n.profileProActive
-                                    : l10n.profileProPromo,
-                                style: const TextStyle(
-                                  color: SpendWiseTheme.mintOnGradient,
-                                  fontSize: 12,
-                                  height: 1.35,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: MergeSemantics(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: onOpenProUpgrade,
+                child: Row(
                   children: [
-                    Semantics(
-                      label: l10n.proPlanLabel,
-                      child: Switch(
-                        value: _isPro,
-                        onChanged: user == null ? null : onTogglePro,
-                        activeThumbColor: SpendWiseTheme.deepEmerald,
-                        activeTrackColor: const Color(0xFFFCD34D),
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: SpendWiseTheme.warmGold.withValues(alpha: 0.20),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Icon(
+                        Icons.workspace_premium_rounded,
+                        color: Color(0xFFFCD34D),
                       ),
                     ),
-                    Text(
-                      l10n.commonDemo,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.plansTitle,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            l10n.plansActiveTier(currentTier.localizedName(l10n)),
+                            style: const TextStyle(
+                              color: SpendWiseTheme.mintOnGradient,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: Colors.white,
                     ),
                   ],
                 ),
               ),
-            ),
-          ],
+              if (user != null) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    for (int i = 0; i < PlanTier.values.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 6),
+                      Expanded(
+                        child: _MiniTierPillButton(
+                          label: PlanTier.values[i].localizedName(l10n),
+                          selected: currentTier == PlanTier.values[i],
+                          onTap: () {
+                            final next = PlanTier.values[i];
+                            if (changeTier != null) {
+                              changeTier(next);
+                            } else {
+                              onTogglePro(next.isProOrAbove);
+                            }
+                          },
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -418,12 +458,14 @@ class ProfileSyncScreen extends StatelessWidget {
 
   Widget _buildSyncPanel(BuildContext context) {
     final l10n = context.l10n;
-    final canSync = _isPro && isOnline && !isSyncing;
-    final hint = !_isPro
-        ? l10n.profileSyncHintPro
+    const freeLimit = QuotaService.freeMaxCloudSyncTransactions;
+    final overFreeQuota = !_isPro && activeTransactionCount > freeLimit;
+    final canSync = isOnline && !isSyncing && !overFreeQuota;
+    final hint = overFreeQuota
+        ? l10n.syncQuotaExceeded(activeTransactionCount, freeLimit)
         : !isOnline
             ? l10n.profileSyncHintOffline
-            : null;
+            : (!_isPro ? l10n.syncFreeHint : null);
 
     return _Panel(
       child: Column(
@@ -454,6 +496,29 @@ class ProfileSyncScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _InfoText(label: l10n.profileLastSynced, value: formattedLastSynced),
+          if (!_isPro) ...[
+            const SizedBox(height: 12),
+            Text(
+              l10n.syncQuotaLabel(activeTransactionCount, freeLimit),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: overFreeQuota
+                        ? Theme.of(context).colorScheme.error
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+            ),
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: (activeTransactionCount / freeLimit).clamp(0.0, 1.0),
+                minHeight: 8,
+                color: overFreeQuota
+                    ? Theme.of(context).colorScheme.error
+                    : Theme.of(context).colorScheme.primary,
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           const Divider(),
           SwitchListTile(
@@ -520,7 +585,8 @@ class ProfileSyncScreen extends StatelessWidget {
   Widget _buildExportPanel(BuildContext context) {
     final l10n = context.l10n;
     final entries = l10n.commonEntriesCount(monthEntryCount);
-    final canExport = _isPro && !isExportingPdf && !isExportingCsv;
+    final canExportPdf = _isPro && !isExportingPdf && !isExportingCsv;
+    final canExportCsv = !isExportingPdf && !isExportingCsv;
 
     return _Panel(
       child: Column(
@@ -533,23 +599,23 @@ class ProfileSyncScreen extends StatelessWidget {
           const SizedBox(height: 14),
           if (!_isPro) ...[
             _MessageRow(
-              icon: Icons.lock_rounded,
-              message: l10n.profileExportProOnly,
+              icon: Icons.info_outline_rounded,
+              message: l10n.exportPdfProOnly,
             ),
             const SizedBox(height: 12),
           ],
           _ButtonPair(
             first: _buildExportButton(
               label: l10n.profileExportPdf,
-              icon: Icons.picture_as_pdf_rounded,
+              icon: _isPro ? Icons.picture_as_pdf_rounded : Icons.lock_rounded,
               isExporting: isExportingPdf,
-              action: canExport ? onExportPdf : null,
+              action: canExportPdf ? onExportPdf : null,
             ),
             second: _buildExportButton(
               label: l10n.profileExportCsv,
               icon: Icons.table_chart_rounded,
               isExporting: isExportingCsv,
-              action: canExport ? onExportCsv : null,
+              action: canExportCsv ? onExportCsv : null,
             ),
           ),
         ],
@@ -1092,21 +1158,69 @@ class _InitialsAvatar extends StatelessWidget {
   }
 }
 
-class _PlanPill extends StatelessWidget {
-  final bool isPro;
+class _MiniTierPillButton extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
 
-  const _PlanPill({required this.isPro});
+  const _MiniTierPillButton({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? const Color(0xFFFCD34D) : Colors.white12,
+      borderRadius: BorderRadius.circular(999),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: selected
+                      ? SpendWiseTheme.deepEmerald
+                      : Colors.white,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PlanPill extends StatelessWidget {
+  final PlanTier planTier;
+
+  const _PlanPill({required this.planTier});
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = context.l10n;
+    final isPaid = planTier != PlanTier.free;
     return StatusBadge(
-      label: isPro ? l10n.commonProBadge : l10n.commonFreeBadge,
-      icon: isPro ? Icons.workspace_premium_rounded : Icons.person_rounded,
-      color: isPro
-          ? SpendWiseStatus.nearLimit.color(context)
-          : (isDark ? const Color(0xFFA7B8B3) : const Color(0xFF475A55)),
+      label: planTier.localizedBadge(l10n),
+      icon: planTier == PlanTier.ultra
+          ? Icons.auto_awesome_rounded
+          : (isPaid ? Icons.workspace_premium_rounded : Icons.person_rounded),
+      color: planTier == PlanTier.ultra
+          ? SpendWiseTheme.warmGold
+          : (isPaid
+              ? SpendWiseStatus.nearLimit.color(context)
+              : (isDark ? const Color(0xFFA7B8B3) : const Color(0xFF475A55))),
     );
   }
 }

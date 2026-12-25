@@ -4,15 +4,24 @@ import 'model_parsers.dart';
 /// Subscription tier demonstrated via an in-app switch (no payment gateway required).
 enum PlanTier {
   free,
-  pro;
+  pro,
+  ultra;
 
   String get label => switch (this) {
         PlanTier.free => 'Free',
         PlanTier.pro => 'Pro',
+        PlanTier.ultra => 'Ultra',
       };
 
-  static PlanTier fromStorage(String? raw) =>
-      raw?.toLowerCase() == 'pro' ? PlanTier.pro : PlanTier.free;
+  bool get isProOrAbove => this == PlanTier.pro || this == PlanTier.ultra;
+
+  bool get isUltra => this == PlanTier.ultra;
+
+  static PlanTier fromStorage(String? raw) => switch (raw?.toLowerCase()) {
+        'ultra' => PlanTier.ultra,
+        'pro' => PlanTier.pro,
+        _ => PlanTier.free,
+      };
 }
 
 /// Shared user profile contract synced between Auth, SQLite, and Firestore.
@@ -39,7 +48,12 @@ class UserProfile {
     required this.updatedAt,
   });
 
-  bool get isPro => planTier == PlanTier.pro;
+  /// Returns `true` for Pro and Ultra tiers (backward-compatible helper).
+  bool get isPro => planTier.isProOrAbove;
+
+  bool get isUltra => planTier.isUltra;
+
+  bool get isFree => planTier == PlanTier.free;
 
   static String? normalizeLocaleCode(String? raw) {
     final lower = raw?.trim().toLowerCase() ?? '';

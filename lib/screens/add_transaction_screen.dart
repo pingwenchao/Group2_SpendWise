@@ -8,6 +8,7 @@ import '../l10n/l10n_extensions.dart';
 import '../models/category_item.dart';
 import '../models/currency_config.dart';
 import '../models/transaction_item.dart';
+import '../services/ai_advisor_service.dart';
 import '../theme/spendwise_theme.dart';
 import '../utils/formatters.dart';
 import '../viewmodels/finance_viewmodel.dart';
@@ -20,6 +21,7 @@ class ReceiptAttachmentData {
   final String? fileName;
   final String? thumbBase64;
   final int? fileSizeBytes;
+  final Uint8List? bytes;
   final String? message;
   final bool isError;
 
@@ -27,6 +29,7 @@ class ReceiptAttachmentData {
     this.fileName,
     this.thumbBase64,
     this.fileSizeBytes,
+    this.bytes,
     this.message,
     this.isError = false,
   });
@@ -51,6 +54,13 @@ class AddTransactionScreen extends StatefulWidget {
       onPreviewReceipt;
   final Future<void> Function(String fileName)? onDeleteOrphanReceipt;
   final Future<void> Function(TransactionItem saved)? onAfterSaveBudgetCheck;
+  final Future<ReceiptScanResult?> Function(
+    String? receiptFile,
+    String? thumbBase64,
+    Uint8List? rawBytes,
+    List<CategoryItem> categories,
+  )? onScanReceipt;
+  final String? aiScanQuotaLabel;
   final VoidCallback? onSaved;
 
   const AddTransactionScreen({
@@ -62,6 +72,8 @@ class AddTransactionScreen extends StatefulWidget {
     this.onPreviewReceipt,
     this.onDeleteOrphanReceipt,
     this.onAfterSaveBudgetCheck,
+    this.onScanReceipt,
+    this.aiScanQuotaLabel,
     this.onSaved,
   });
 
@@ -79,12 +91,14 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   late DateTime _selectedDate;
   String? _receiptFile;
   String? _receiptThumbBase64;
+  Uint8List? _receiptBytes;
   int? _receiptSizeBytes;
   late final String? _originalReceiptFile;
   final List<String> _capturedSessionFiles = [];
   bool _didSave = false;
   bool _isSaving = false;
   bool _isPickingReceipt = false;
+  bool _isScanningReceipt = false;
 
   String? _entryCurrencyCode;
   double? _customFxRate;
@@ -429,6 +443,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         setState(() {
           _receiptFile = result.fileName;
           _receiptThumbBase64 = result.thumbBase64;
+          _receiptBytes = result.bytes;
           _receiptSizeBytes = result.fileSizeBytes;
         });
         HapticFeedback.lightImpact();
@@ -543,6 +558,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       setState(() {
         _receiptFile = null;
         _receiptThumbBase64 = null;
+        _receiptBytes = null;
         _receiptSizeBytes = null;
         _entryCurrencyCode = null;
         _customFxRate = null;
@@ -565,6 +581,125 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         setState(() => _isSaving = false);
       }
     }
+  }
+
+  Future<void> _handleScanReceipt(
+    List<CategoryItem> categories,
+    String baseCode,
+  ) async {
+    final scanner = widget.onScanReceipt;
+    if (scanner == null || _isScanningReceipt) return;
+    final l10n = context.l10n;
+
+    setState(() => _isScanningReceipt = true);
+    ReceiptScanResult? scanned;
+    try {
+      scanned = await scanner(
+        _receiptFile,
+        _receiptThumbBase64,
+        _receiptBytes,
+        categories,
+      );
+    } catch (e) {
+      if (mounted) {
+        _showSnack(l10n.aiScanFailed('$e'));
+      }
+      return;
+    } finally {
+      if (mounted) {
+        setState(() => _isScanningReceipt = false);
+      }
+    }
+
+    if (!mounted || scanned == null) return;
+    if (!scanned.isSuccess) {
+      if (scanned.errorMessage == AiAdvisorService.noApiKeyCode) {
+        _showSnack(l10n.aiScanNoKey);
+      } else {
+        _showSnack(l10n.aiScanFailed(scanned.errorMessage ?? 'UNKNOWN'));
+      }
+      return;
+    }
+
+    final result = scanned;
+    final localeCode = Localizations.localeOf(context).languageCode;
+    final apply = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final dL10n = dialogContext.l10n;
+        final lines = <Widget>[
+          Text(dL10n.aiScanConfirmBody),
+          const SizedBox(height: 12),
+          if (result.amount != null)
+            Text(
+              '${dL10n.aiScanFieldAmount}: ${result.amount!.toStringAsFixed(2)}',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          if (result.currencyCode != null)
+            Text('${dL10n.aiScanFieldCurrency}: ${result.currencyCode}'),
+          if (result.date != null)
+            Text(
+              '${dL10n.aiScanFieldDate}: ${SpendWiseFormatters.formatShortDate(result.date!, localeCode: localeCode)}',
+            ),
+          if (result.merchantNote != null && result.merchantNote!.isNotEmpty)
+            Text('${dL10n.aiScanFieldNote}: ${result.merchantNote}'),
+          if (result.suggestedCategoryName != null)
+            Text('${dL10n.aiScanFieldCategory}: ${result.suggestedCategoryName}'),
+        ];
+        return AlertDialog(
+          scrollable: true,
+          title: Text(dL10n.aiScanConfirmTitle),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: lines,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(dL10n.commonCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(dL10n.aiScanApply),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (apply != true || !mounted) return;
+    setState(() {
+      if (result.currencyCode != null &&
+          CurrencyCatalog.supported
+              .any((c) => c.code == result.currencyCode)) {
+        _entryCurrencyCode = result.currencyCode == baseCode
+            ? null
+            : result.currencyCode;
+        _customFxRate = null;
+      }
+      if (result.amount != null && result.amount! > 0) {
+        final cfg = CurrencyCatalog.byCode(_effectiveEntryCurrency(baseCode));
+        _amountController.text = result.amount!.toStringAsFixed(cfg.decimals);
+      }
+      if (result.date != null) {
+        _selectedDate = result.date!;
+      }
+      if (result.merchantNote != null && result.merchantNote!.isNotEmpty) {
+        _noteController.text = result.merchantNote!;
+      }
+      if (result.suggestedCategoryName != null) {
+        final target = result.suggestedCategoryName!.trim().toLowerCase();
+        for (final cat in categories) {
+          if (cat.name.trim().toLowerCase() == target ||
+              cat.localizedName(l10n).trim().toLowerCase() == target) {
+            _selectedCategoryId = cat.id;
+            break;
+          }
+        }
+      }
+    });
+    _showSnack(l10n.aiScanApplied);
   }
 
   void _showSnack(String message) {
@@ -1073,6 +1208,11 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                       thumbBytes: _tryDecodeThumb(),
                       fileSizeBytes: _receiptSizeBytes,
                       isBusy: _isPickingReceipt,
+                      isScanning: _isScanningReceipt,
+                      aiScanQuotaLabel: widget.aiScanQuotaLabel,
+                      onScanWithAi: widget.onScanReceipt == null
+                          ? null
+                          : () => _handleScanReceipt(categories, baseCode),
                       onCamera: () => _handleReceiptPick(fromCamera: true),
                       onGallery: () => _handleReceiptPick(fromCamera: false),
                       onPreview: () {
@@ -1099,6 +1239,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                         setState(() {
                           _receiptFile = null;
                           _receiptThumbBase64 = null;
+                          _receiptBytes = null;
                           _receiptSizeBytes = null;
                         });
                       },
@@ -1412,6 +1553,9 @@ class _ReceiptSlotCard extends StatelessWidget {
   final Uint8List? thumbBytes;
   final int? fileSizeBytes;
   final bool isBusy;
+  final bool isScanning;
+  final String? aiScanQuotaLabel;
+  final VoidCallback? onScanWithAi;
   final VoidCallback onCamera;
   final VoidCallback onGallery;
   final VoidCallback onPreview;
@@ -1422,6 +1566,9 @@ class _ReceiptSlotCard extends StatelessWidget {
     required this.thumbBytes,
     required this.fileSizeBytes,
     required this.isBusy,
+    this.isScanning = false,
+    this.aiScanQuotaLabel,
+    this.onScanWithAi,
     required this.onCamera,
     required this.onGallery,
     required this.onPreview,
@@ -1537,6 +1684,28 @@ class _ReceiptSlotCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (onScanWithAi != null) ...[
+              const SizedBox(height: 10),
+              FilledButton.tonalIcon(
+                onPressed: isScanning ? null : onScanWithAi,
+                icon: isScanning
+                    ? const SizedBox.square(
+                        dimension: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.auto_awesome_rounded, size: 18),
+                label: Text(
+                  isScanning
+                      ? l10n.aiScanScanning
+                      : (aiScanQuotaLabel != null &&
+                              aiScanQuotaLabel!.isNotEmpty
+                          ? '${l10n.aiScanBtn} ($aiScanQuotaLabel)'
+                          : l10n.aiScanBtn),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
           ] else ...[
             Text(
               l10n.addReceiptHint,

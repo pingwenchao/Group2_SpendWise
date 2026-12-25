@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/category_item.dart';
 import '../models/transaction_item.dart';
+import '../models/user_profile.dart';
 import '../theme/spendwise_theme.dart';
 import 'generated/app_localizations.dart';
 
@@ -39,5 +40,19 @@ extension SpendWiseStatusL10n on SpendWiseStatus {
         SpendWiseStatus.onTrack => l10n.statusOnTrack,
         SpendWiseStatus.nearLimit => l10n.statusNearLimit,
         SpendWiseStatus.overBudget => l10n.statusOverBudget,
+      };
+}
+
+extension PlanTierL10n on PlanTier {
+  String localizedName(AppLocalizations l10n) => switch (this) {
+        PlanTier.free => l10n.planFreeName,
+        PlanTier.pro => l10n.planProName,
+        PlanTier.ultra => l10n.planUltraName,
+      };
+
+  String localizedBadge(AppLocalizations l10n) => switch (this) {
+        PlanTier.free => l10n.commonFreeBadge,
+        PlanTier.pro => l10n.commonProBadge,
+        PlanTier.ultra => l10n.commonUltraBadge,
       };
 }

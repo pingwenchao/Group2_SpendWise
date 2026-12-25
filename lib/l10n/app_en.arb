@@ -2,7 +2,7 @@
   "@@locale": "en",
   "appName": "SpendWise",
   "appTagline": "Smart money habits for students",
-  "appFooterVersion": "SpendWise v1.1.2 · Offline-First Personal Finance",
+  "appFooterVersion": "SpendWise v1.2.0 · Offline-First Personal Finance",
 
   "navHome": "Home",
   "navHistory": "History",
@@ -541,5 +541,111 @@
   "receiptViewerDeviceOnly": "Device Only",
   "receiptViewerZoomHint": "Pinch to zoom (1.0x–4.5x) · Drag to pan",
   "receiptViewerUnavailableTitle": "Receipt image is stored on the original device only.",
-  "receiptViewerUnavailableBody": "Full receipt photos remain private on the device where they were captured. Enable Pro thumbnail sync in Profile to preview compact receipts across devices."
+  "receiptViewerUnavailableBody": "Full receipt photos remain private on the device where they were captured. Enable Pro thumbnail sync in Profile to preview compact receipts across devices.",
+
+  "commonUltraBadge": "ULTRA",
+  "planFreeName": "Free",
+  "planProName": "Pro",
+  "planUltraName": "Ultra",
+  "plansTitle": "SpendWise Plans",
+  "plansHeroBody": "Pick the plan that fits your campus life — core budgeting stays free forever.",
+  "plansActiveTier": "Active: {tier}",
+  "@plansActiveTier": { "placeholders": { "tier": { "type": "String" } } },
+  "plansProPriceMo": "RM 5.90/mo",
+  "plansProPriceYr": "RM 49.90/yr",
+  "plansUltraPriceMo": "RM 9.90/mo",
+  "plansUltraPriceYr": "RM 89.90/yr",
+  "plansSwitchToTier": "Active: {tier}",
+  "@plansSwitchToTier": { "placeholders": { "tier": { "type": "String" } } },
+  "plansFeatCloudSync": "Cloud Backup & Sync",
+  "plansFeatCsv": "Monthly CSV Export",
+  "plansFeatPdf": "Monthly PDF Report",
+  "plansFeatGoals": "Savings Goals",
+  "plansFeatAiChat": "AI Financial Advisor",
+  "plansFeatAiScan": "AI Receipt Auto-Fill",
+  "plansFeatAlerts": "80% / 100% Budget Alerts",
+  "plansFeatThumb": "Cloud Receipt Thumbnails",
+  "plansFooter3Tier": "Free stays practical for daily campus tracking. Pro & Ultra unlock cloud scale and Gemini 2.5 Flash AI — no bank login required.",
+
+  "syncQuotaLabel": "Free cloud sync quota: {used} / {max} records",
+  "@syncQuotaLabel": {
+    "placeholders": {
+      "used": { "type": "int" },
+      "max": { "type": "int" }
+    }
+  },
+  "syncQuotaExceeded": "Free sync supports up to {max} records ({used}/{max}). Upgrade to Pro for unlimited cloud sync.",
+  "@syncQuotaExceeded": {
+    "placeholders": {
+      "used": { "type": "int" },
+      "max": { "type": "int" }
+    }
+  },
+  "syncFreeHint": "Free plan includes up to 50 cloud-synced records (thumbnails are Pro+).",
+  "exportPdfProOnly": "PDF export requires Pro or Ultra. CSV export is free for all plans!",
+  "exportPdfLockedShort": "PDF requires Pro/Ultra",
+
+  "goalsSectionTitle": "Savings Goals",
+  "goalsQuotaCount": "{used}/{max}",
+  "@goalsQuotaCount": {
+    "placeholders": {
+      "used": { "type": "int" },
+      "max": { "type": "int" }
+    }
+  },
+  "goalsLimitReachedTitle": "Goal limit reached",
+  "goalsLimitReachedBody": "Your {tier} plan allows up to {max} savings goal(s). Upgrade to Pro (5) or Ultra (unlimited) to add more.",
+  "@goalsLimitReachedBody": {
+    "placeholders": {
+      "tier": { "type": "String" },
+      "max": { "type": "int" }
+    }
+  },
+  "goalsUpgradeBtn": "View Plans",
+
+  "aiTitle": "SpendWise AI",
+  "aiSubtitle": "Ask anything about your budget, spending, or savings goals.",
+  "aiHomeCardTitle": "AI Financial Advisor",
+  "aiHomeCardSubtitle": "Ask about your spending, budgets, or saving tips",
+  "aiProfileTileTitle": "AI Financial Advisor",
+  "aiProfileTileSubtitle": "Chat {chat} · Scan {scan}",
+  "@aiProfileTileSubtitle": {
+    "placeholders": {
+      "chat": { "type": "String" },
+      "scan": { "type": "String" }
+    }
+  },
+  "aiInputHint": "Ask about your spending or budget...",
+  "aiPromptSpend": "How much did I spend this month?",
+  "aiPromptTop": "What is my top spending category?",
+  "aiPromptBudget": "How much budget is left?",
+  "aiPromptSave": "Give me a practical saving tip",
+  "aiBadgeGemini": "Gemini 2.5 Flash",
+  "aiBadgeOffline": "Offline Smart Mode",
+  "aiQuotaExhaustedTitle": "Monthly AI quota reached",
+  "aiQuotaExhaustedChat": "You used all monthly AI chat queries on your current plan. Upgrade for more or unlimited queries.",
+  "aiQuotaExhaustedScan": "You used all monthly AI receipt scans on your current plan. Upgrade for more or unlimited scans.",
+  "aiByokTooltip": "Gemini API Key settings",
+  "aiByokTitle": "Gemini API Key (Optional)",
+  "aiByokDesc": "Use your own Google AI Studio key for Gemini 2.5 Flash chat and receipt scanning. Stored privately on this device. Leave blank to use the built-in key or Offline Smart Mode.",
+  "aiByokLabel": "API Key",
+  "aiByokHint": "AIza...",
+  "aiByokSaved": "Gemini API key saved.",
+  "aiByokCleared": "Custom API key cleared.",
+  "aiReadAloud": "Read reply aloud",
+  "aiThinking": "Analyzing your ledger...",
+  "aiScanBtn": "AI Scan & Auto-Fill",
+  "aiScanScanning": "Scanning receipt...",
+  "aiScanConfirmTitle": "Apply scanned receipt?",
+  "aiScanConfirmBody": "Review the details extracted by Gemini AI before filling the form.",
+  "aiScanApply": "Apply",
+  "aiScanFieldAmount": "Amount",
+  "aiScanFieldCurrency": "Currency",
+  "aiScanFieldDate": "Date",
+  "aiScanFieldNote": "Merchant / Note",
+  "aiScanFieldCategory": "Category",
+  "aiScanNoKey": "No Gemini API key configured. Add your free key in SpendWise AI settings to scan receipts.",
+  "aiScanFailed": "Could not read this receipt automatically ({reason}). You can enter the amount manually.",
+  "@aiScanFailed": { "placeholders": { "reason": { "type": "String" } } },
+  "aiScanApplied": "Receipt details applied. Please verify before saving."
 }

@@ -4,14 +4,17 @@ import '../l10n/l10n_extensions.dart';
 import '../models/user_profile.dart';
 import '../theme/spendwise_theme.dart';
 
+/// Bilingual 3-tier SpendWise Plans screen (`Free` / `Pro` / `Ultra`) with a
+/// monthly/yearly billing toggle, compact comparison table, and 3-way Academic
+/// Demo switcher (no real payment gateway).
 class ProUpgradeScreen extends StatefulWidget {
   const ProUpgradeScreen({
     super.key,
-    required this.isPro,
+    required this.currentTier,
     required this.onChangeTier,
   });
 
-  final bool isPro;
+  final PlanTier currentTier;
   final ValueChanged<PlanTier> onChangeTier;
 
   @override
@@ -20,17 +23,20 @@ class ProUpgradeScreen extends StatefulWidget {
 
 class _ProUpgradeScreenState extends State<ProUpgradeScreen> {
   bool _yearly = true;
-  late bool _isPro = widget.isPro;
+  late PlanTier _selectedTier = widget.currentTier;
 
   @override
   void didUpdateWidget(ProUpgradeScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.isPro != oldWidget.isPro) _isPro = widget.isPro;
+    if (widget.currentTier != oldWidget.currentTier) {
+      _selectedTier = widget.currentTier;
+    }
   }
 
-  void _switchTier() {
-    setState(() => _isPro = !_isPro);
-    widget.onChangeTier(_isPro ? PlanTier.pro : PlanTier.free);
+  void _selectTier(PlanTier tier) {
+    if (tier == _selectedTier) return;
+    setState(() => _selectedTier = tier);
+    widget.onChangeTier(tier);
   }
 
   @override
@@ -38,16 +44,20 @@ class _ProUpgradeScreenState extends State<ProUpgradeScreen> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.proTitle),
+        title: Text(l10n.plansTitle),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
-            child: Text(
-              _isPro ? l10n.proPlanLabel : l10n.proFreeLabel,
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: colors.primary,
+            child: Center(
+              child: Text(
+                l10n.plansActiveTier(_selectedTier.localizedName(l10n)),
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ),
@@ -59,40 +69,27 @@ class _ProUpgradeScreenState extends State<ProUpgradeScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640),
+              constraints: const BoxConstraints(maxWidth: 680),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const _ProBanner(),
+                  const _PlansBanner(),
                   const SizedBox(height: 16),
-                  Card(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30),
-                      side: BorderSide(color: colors.outlineVariant),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: IntrinsicHeight(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [_option(false), _option(true)],
-                        ),
-                      ),
-                    ),
+                  _BillingToggle(
+                    yearly: _yearly,
+                    onChanged: (next) => setState(() => _yearly = next),
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    _yearly ? l10n.proYearlySub : l10n.proMonthlySub,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
+                  const SizedBox(height: 12),
+                  _TierPriceCards(
+                    yearly: _yearly,
+                    selectedTier: _selectedTier,
+                    onSelectTier: _selectTier,
                   ),
-                  const SizedBox(height: 20),
-                  const _Comparison(),
+                  const SizedBox(height: 16),
+                  const _ComparisonTable(),
                   const SizedBox(height: 16),
                   Text(
-                    l10n.proFooterNote,
+                    l10n.plansFooter3Tier,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: colors.onSurfaceVariant,
                     ),
@@ -111,58 +108,33 @@ class _ProUpgradeScreenState extends State<ProUpgradeScreen> {
           minimum: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
           child: Align(
             heightFactor: 1,
-            child: SizedBox(
-              width: 640,
-              child: FilledButton(
-                onPressed: _switchTier,
-                child: Text(
-                  _isPro ? l10n.proSwitchToFree : l10n.proActivateDemo,
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _option(bool yearly) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final selected = yearly == _yearly;
-    final ink = selected ? colors.onPrimary : colors.onSurface;
-    return Expanded(
-      child: Semantics(
-        selected: selected,
-        button: true,
-        inMutuallyExclusiveGroup: true,
-        child: Material(
-          color: selected ? colors.primary : Colors.transparent,
-          borderRadius: BorderRadius.circular(26),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => setState(() => _yearly = yearly),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    yearly ? l10n.proYearly : l10n.proMonthly,
+                    l10n.proDemoNotice,
                     textAlign: TextAlign.center,
-                    style: theme.textTheme.labelMedium?.copyWith(color: ink),
-                  ),
-                  Text(
-                    yearly ? 'RM 49.90/yr' : 'RM 5.90/mo',
-                    textAlign: TextAlign.center,
-                    style: SpendWiseTheme.tabular(
-                      theme.textTheme.titleMedium!.copyWith(
-                        color: ink,
-                        fontWeight: FontWeight.w800,
-                      ),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      fontWeight: FontWeight.w700,
                     ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      for (int i = 0; i < PlanTier.values.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 8),
+                        Expanded(
+                          child: _DemoTierButton(
+                            tier: PlanTier.values[i],
+                            selected: _selectedTier == PlanTier.values[i],
+                            onTap: () => _selectTier(PlanTier.values[i]),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ],
               ),
@@ -174,8 +146,209 @@ class _ProUpgradeScreenState extends State<ProUpgradeScreen> {
   }
 }
 
-class _ProBanner extends StatelessWidget {
-  const _ProBanner();
+class _DemoTierButton extends StatelessWidget {
+  final PlanTier tier;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _DemoTierButton({
+    required this.tier,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final label = tier.localizedName(l10n);
+    if (selected) {
+      return FilledButton(
+        onPressed: onTap,
+        style: FilledButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(label, maxLines: 1),
+        ),
+      );
+    }
+    return OutlinedButton(
+      onPressed: onTap,
+      style: OutlinedButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(label, maxLines: 1),
+      ),
+    );
+  }
+}
+
+class _BillingToggle extends StatelessWidget {
+  final bool yearly;
+  final ValueChanged<bool> onChanged;
+
+  const _BillingToggle({
+    required this.yearly,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+
+    Widget option(bool isYearly) {
+      final selected = yearly == isYearly;
+      final ink = selected ? colors.onPrimary : colors.onSurface;
+      return Expanded(
+        child: Semantics(
+          selected: selected,
+          button: true,
+          inMutuallyExclusiveGroup: true,
+          child: Material(
+            color: selected ? colors.primary : Colors.transparent,
+            borderRadius: BorderRadius.circular(24),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => onChanged(isYearly),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                child: Text(
+                  isYearly ? l10n.proYearly : l10n.proMonthly,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Card(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(28),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Row(children: [option(false), option(true)]),
+      ),
+    );
+  }
+}
+
+class _TierPriceCards extends StatelessWidget {
+  final bool yearly;
+  final PlanTier selectedTier;
+  final ValueChanged<PlanTier> onSelectTier;
+
+  const _TierPriceCards({
+    required this.yearly,
+    required this.selectedTier,
+    required this.onSelectTier,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    Widget card({
+      required PlanTier tier,
+      required String price,
+      required Color accent,
+    }) {
+      final isCurrent = selectedTier == tier;
+      return Expanded(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => onSelectTier(tier),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: isCurrent
+                  ? accent.withValues(alpha: 0.12)
+                  : theme.cardTheme.color,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: isCurrent ? accent : colors.outlineVariant,
+                width: isCurrent ? 2 : 1,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        tier.localizedName(l10n),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: accent,
+                        ),
+                      ),
+                    ),
+                    if (isCurrent) ...[
+                      const SizedBox(width: 4),
+                      Icon(Icons.check_circle_rounded, size: 16, color: accent),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 6),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    price,
+                    style: SpendWiseTheme.tabular(
+                      theme.textTheme.titleMedium!.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        card(
+          tier: PlanTier.pro,
+          price: yearly ? l10n.plansProPriceYr : l10n.plansProPriceMo,
+          accent: colors.primary,
+        ),
+        const SizedBox(width: 10),
+        card(
+          tier: PlanTier.ultra,
+          price: yearly ? l10n.plansUltraPriceYr : l10n.plansUltraPriceMo,
+          accent: SpendWiseTheme.warmGold,
+        ),
+      ],
+    );
+  }
+}
+
+class _PlansBanner extends StatelessWidget {
+  const _PlansBanner();
 
   @override
   Widget build(BuildContext context) {
@@ -202,34 +375,29 @@ class _ProBanner extends StatelessWidget {
                     l10n.proHeroTitle,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 24,
-                      height: 1.12,
+                      fontSize: 22,
+                      height: 1.15,
                       fontWeight: FontWeight.w800,
-                      letterSpacing: -0.6,
+                      letterSpacing: -0.5,
                     ),
                   ),
                 ),
                 const SizedBox(width: 12),
                 const CircleAvatar(
-                  radius: 28,
+                  radius: 26,
                   backgroundColor: Color(0x24FFDE88),
-                  child: CustomPaint(size: Size.square(36), painter: _Crown()),
+                  child: Icon(
+                    Icons.workspace_premium_rounded,
+                    color: Color(0xFFFFD572),
+                    size: 28,
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Text(
-              l10n.proHeroBody,
+              l10n.plansHeroBody,
               style: const TextStyle(color: Colors.white, height: 1.4),
-            ),
-            const Divider(color: Colors.white30, height: 26),
-            Text(
-              l10n.proDemoNotice,
-              style: const TextStyle(
-                color: Color(0xFFFFE3A1),
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
             ),
           ],
         ),
@@ -238,115 +406,127 @@ class _ProBanner extends StatelessWidget {
   }
 }
 
-class _Crown extends CustomPainter {
-  const _Crown();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final gold = Paint()..color = const Color(0xFFFFD572);
-    canvas.drawPath(
-      Path()
-        ..moveTo(3, 10)
-        ..lineTo(11, 16)
-        ..lineTo(18, 5)
-        ..lineTo(25, 16)
-        ..lineTo(33, 10)
-        ..lineTo(29, 25)
-        ..lineTo(7, 25)
-        ..close(),
-      gold,
-    );
-    canvas.drawRRect(
-      RRect.fromLTRBR(7, 27, 29, 30, const Radius.circular(2)),
-      gold,
-    );
-    for (final point in const [Offset(3, 10), Offset(18, 5), Offset(33, 10)]) {
-      canvas.drawCircle(point, 2, gold);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Crown oldDelegate) => false;
-}
-
-class _Comparison extends StatelessWidget {
-  const _Comparison();
+class _ComparisonTable extends StatelessWidget {
+  const _ComparisonTable();
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final features = [
-      (l10n.proFeatCore, true),
-      (l10n.proFeatCamera, true),
-      (l10n.proFeatCharts, true),
-      (l10n.proFeatSync, false),
-      (l10n.proFeatThumb, false),
-      (l10n.proFeatAlerts, false),
-      (l10n.proFeatExport, false),
-      (l10n.proFeatGoals, false),
-    ];
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final column = (MediaQuery.textScalerOf(context).scale(14) * 4).clamp(
-      56.0,
-      80.0,
-    );
-    Widget row(Widget label, Widget free, Widget pro) => IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 6, 12),
-              child: Align(alignment: Alignment.centerLeft, child: label),
+
+    final rows = <(String, String, String, String)>[
+      (l10n.plansFeatCloudSync, '50', '∞', '∞'),
+      (l10n.plansFeatCsv, '✓', '✓', '✓'),
+      (l10n.plansFeatPdf, '—', '✓', '✓'),
+      (l10n.plansFeatGoals, '1', '5', '∞'),
+      (l10n.plansFeatAiChat, '3/m', '30/m', '∞'),
+      (l10n.plansFeatAiScan, '2/m', '15/m', '∞'),
+      (l10n.plansFeatAlerts, '—', '✓', '✓'),
+      (l10n.plansFeatThumb, '—', '✓', '✓'),
+    ];
+
+    final colWidth =
+        (MediaQuery.textScalerOf(context).scale(12) * 3.6).clamp(44.0, 58.0);
+
+    Widget buildCell(String text, {Color? color, bool bold = false}) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 10),
+        child: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              text,
+              maxLines: 1,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: color,
+                fontWeight: bold ? FontWeight.w800 : FontWeight.w700,
+              ),
             ),
           ),
-          SizedBox(
-            width: column,
-            child: Center(child: free),
-          ),
-          Container(
-            width: column,
-            color: colors.primary.withValues(alpha: 0.08),
-            alignment: Alignment.center,
-            child: pro,
-          ),
-        ],
-      ),
-    );
+        ),
+      );
+    }
+
+    Widget buildRow(
+      Widget label,
+      Widget free,
+      Widget pro,
+      Widget ultra,
+    ) {
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+                child: Align(alignment: Alignment.centerLeft, child: label),
+              ),
+            ),
+            SizedBox(width: colWidth, child: free),
+            Container(
+              width: colWidth,
+              color: colors.primary.withValues(alpha: 0.08),
+              child: pro,
+            ),
+            Container(
+              width: colWidth,
+              color: SpendWiseTheme.warmGold.withValues(alpha: 0.12),
+              child: ultra,
+            ),
+          ],
+        ),
+      );
+    }
+
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          DefaultTextStyle(
-            style: theme.textTheme.titleSmall!.copyWith(
-              fontWeight: FontWeight.w800,
+          buildRow(
+            Text(
+              l10n.proCompareTitle,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
             ),
-            textAlign: TextAlign.center,
-            child: row(
-              Text(l10n.proCompareTitle),
-              Text('${l10n.commonFreeBadge}\nRM 0'),
-              Text('Pro', style: TextStyle(color: colors.primary)),
+            buildCell(l10n.planFreeName, bold: true),
+            buildCell(l10n.planProName, color: colors.primary, bold: true),
+            buildCell(
+              l10n.planUltraName,
+              color: SpendWiseTheme.warmGold,
+              bold: true,
             ),
           ),
-          for (final (label, free) in features) ...[
+          for (final (label, free, pro, ultra) in rows) ...[
             Divider(height: 1, color: colors.outlineVariant),
-            Semantics(
-              excludeSemantics: true,
-              label:
-                  '$label. ${free ? "Included in Free and Pro" : "Pro only"}.',
-              child: row(
-                Text(label, style: theme.textTheme.bodyMedium),
-                Icon(
-                  free ? Icons.check_rounded : Icons.lock_outline_rounded,
-                  size: free ? 22 : 17,
-                  color: colors.onSurfaceVariant,
+            buildRow(
+              Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.w600,
                 ),
-                Icon(
-                  Icons.check_circle_rounded,
-                  size: 21,
-                  color: colors.primary,
-                ),
+              ),
+              buildCell(
+                free,
+                color: free == '—'
+                    ? colors.onSurfaceVariant.withValues(alpha: 0.5)
+                    : colors.onSurface,
+              ),
+              buildCell(
+                pro,
+                color: pro == '—'
+                    ? colors.onSurfaceVariant.withValues(alpha: 0.5)
+                    : colors.primary,
+                bold: true,
+              ),
+              buildCell(
+                ultra,
+                color: SpendWiseTheme.warmGold,
+                bold: true,
               ),
             ),
           ],

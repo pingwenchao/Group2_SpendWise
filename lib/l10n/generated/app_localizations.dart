@@ -113,7 +113,7 @@ abstract class AppLocalizations {
   /// No description provided for @appFooterVersion.
   ///
   /// In en, this message translates to:
-  /// **'SpendWise v1.1.2 · Offline-First Personal Finance'**
+  /// **'SpendWise v1.2.0 · Offline-First Personal Finance'**
   String get appFooterVersion;
 
   /// No description provided for @navHome.
@@ -2328,6 +2328,420 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Full receipt photos remain private on the device where they were captured. Enable Pro thumbnail sync in Profile to preview compact receipts across devices.'**
   String get receiptViewerUnavailableBody;
+
+  /// No description provided for @commonUltraBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'ULTRA'**
+  String get commonUltraBadge;
+
+  /// No description provided for @planFreeName.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get planFreeName;
+
+  /// No description provided for @planProName.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro'**
+  String get planProName;
+
+  /// No description provided for @planUltraName.
+  ///
+  /// In en, this message translates to:
+  /// **'Ultra'**
+  String get planUltraName;
+
+  /// No description provided for @plansTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SpendWise Plans'**
+  String get plansTitle;
+
+  /// No description provided for @plansHeroBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the plan that fits your campus life — core budgeting stays free forever.'**
+  String get plansHeroBody;
+
+  /// No description provided for @plansActiveTier.
+  ///
+  /// In en, this message translates to:
+  /// **'Active: {tier}'**
+  String plansActiveTier(String tier);
+
+  /// No description provided for @plansProPriceMo.
+  ///
+  /// In en, this message translates to:
+  /// **'RM 5.90/mo'**
+  String get plansProPriceMo;
+
+  /// No description provided for @plansProPriceYr.
+  ///
+  /// In en, this message translates to:
+  /// **'RM 49.90/yr'**
+  String get plansProPriceYr;
+
+  /// No description provided for @plansUltraPriceMo.
+  ///
+  /// In en, this message translates to:
+  /// **'RM 9.90/mo'**
+  String get plansUltraPriceMo;
+
+  /// No description provided for @plansUltraPriceYr.
+  ///
+  /// In en, this message translates to:
+  /// **'RM 89.90/yr'**
+  String get plansUltraPriceYr;
+
+  /// No description provided for @plansSwitchToTier.
+  ///
+  /// In en, this message translates to:
+  /// **'Active: {tier}'**
+  String plansSwitchToTier(String tier);
+
+  /// No description provided for @plansFeatCloudSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud Backup & Sync'**
+  String get plansFeatCloudSync;
+
+  /// No description provided for @plansFeatCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly CSV Export'**
+  String get plansFeatCsv;
+
+  /// No description provided for @plansFeatPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly PDF Report'**
+  String get plansFeatPdf;
+
+  /// No description provided for @plansFeatGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings Goals'**
+  String get plansFeatGoals;
+
+  /// No description provided for @plansFeatAiChat.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Financial Advisor'**
+  String get plansFeatAiChat;
+
+  /// No description provided for @plansFeatAiScan.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Receipt Auto-Fill'**
+  String get plansFeatAiScan;
+
+  /// No description provided for @plansFeatAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'80% / 100% Budget Alerts'**
+  String get plansFeatAlerts;
+
+  /// No description provided for @plansFeatThumb.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud Receipt Thumbnails'**
+  String get plansFeatThumb;
+
+  /// No description provided for @plansFooter3Tier.
+  ///
+  /// In en, this message translates to:
+  /// **'Free stays practical for daily campus tracking. Pro & Ultra unlock cloud scale and Gemini 2.5 Flash AI — no bank login required.'**
+  String get plansFooter3Tier;
+
+  /// No description provided for @syncQuotaLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Free cloud sync quota: {used} / {max} records'**
+  String syncQuotaLabel(int used, int max);
+
+  /// No description provided for @syncQuotaExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Free sync supports up to {max} records ({used}/{max}). Upgrade to Pro for unlimited cloud sync.'**
+  String syncQuotaExceeded(int used, int max);
+
+  /// No description provided for @syncFreeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Free plan includes up to 50 cloud-synced records (thumbnails are Pro+).'**
+  String get syncFreeHint;
+
+  /// No description provided for @exportPdfProOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF export requires Pro or Ultra. CSV export is free for all plans!'**
+  String get exportPdfProOnly;
+
+  /// No description provided for @exportPdfLockedShort.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF requires Pro/Ultra'**
+  String get exportPdfLockedShort;
+
+  /// No description provided for @goalsSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings Goals'**
+  String get goalsSectionTitle;
+
+  /// No description provided for @goalsQuotaCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{used}/{max}'**
+  String goalsQuotaCount(int used, int max);
+
+  /// No description provided for @goalsLimitReachedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal limit reached'**
+  String get goalsLimitReachedTitle;
+
+  /// No description provided for @goalsLimitReachedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your {tier} plan allows up to {max} savings goal(s). Upgrade to Pro (5) or Ultra (unlimited) to add more.'**
+  String goalsLimitReachedBody(String tier, int max);
+
+  /// No description provided for @goalsUpgradeBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'View Plans'**
+  String get goalsUpgradeBtn;
+
+  /// No description provided for @aiTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SpendWise AI'**
+  String get aiTitle;
+
+  /// No description provided for @aiSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask anything about your budget, spending, or savings goals.'**
+  String get aiSubtitle;
+
+  /// No description provided for @aiHomeCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Financial Advisor'**
+  String get aiHomeCardTitle;
+
+  /// No description provided for @aiHomeCardSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about your spending, budgets, or saving tips'**
+  String get aiHomeCardSubtitle;
+
+  /// No description provided for @aiProfileTileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Financial Advisor'**
+  String get aiProfileTileTitle;
+
+  /// No description provided for @aiProfileTileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat {chat} · Scan {scan}'**
+  String aiProfileTileSubtitle(String chat, String scan);
+
+  /// No description provided for @aiInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about your spending or budget...'**
+  String get aiInputHint;
+
+  /// No description provided for @aiPromptSpend.
+  ///
+  /// In en, this message translates to:
+  /// **'How much did I spend this month?'**
+  String get aiPromptSpend;
+
+  /// No description provided for @aiPromptTop.
+  ///
+  /// In en, this message translates to:
+  /// **'What is my top spending category?'**
+  String get aiPromptTop;
+
+  /// No description provided for @aiPromptBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'How much budget is left?'**
+  String get aiPromptBudget;
+
+  /// No description provided for @aiPromptSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Give me a practical saving tip'**
+  String get aiPromptSave;
+
+  /// No description provided for @aiBadgeGemini.
+  ///
+  /// In en, this message translates to:
+  /// **'Gemini 2.5 Flash'**
+  String get aiBadgeGemini;
+
+  /// No description provided for @aiBadgeOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline Smart Mode'**
+  String get aiBadgeOffline;
+
+  /// No description provided for @aiQuotaExhaustedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly AI quota reached'**
+  String get aiQuotaExhaustedTitle;
+
+  /// No description provided for @aiQuotaExhaustedChat.
+  ///
+  /// In en, this message translates to:
+  /// **'You used all monthly AI chat queries on your current plan. Upgrade for more or unlimited queries.'**
+  String get aiQuotaExhaustedChat;
+
+  /// No description provided for @aiQuotaExhaustedScan.
+  ///
+  /// In en, this message translates to:
+  /// **'You used all monthly AI receipt scans on your current plan. Upgrade for more or unlimited scans.'**
+  String get aiQuotaExhaustedScan;
+
+  /// No description provided for @aiByokTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Gemini API Key settings'**
+  String get aiByokTooltip;
+
+  /// No description provided for @aiByokTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gemini API Key (Optional)'**
+  String get aiByokTitle;
+
+  /// No description provided for @aiByokDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your own Google AI Studio key for Gemini 2.5 Flash chat and receipt scanning. Stored privately on this device. Leave blank to use the built-in key or Offline Smart Mode.'**
+  String get aiByokDesc;
+
+  /// No description provided for @aiByokLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'API Key'**
+  String get aiByokLabel;
+
+  /// No description provided for @aiByokHint.
+  ///
+  /// In en, this message translates to:
+  /// **'AIza...'**
+  String get aiByokHint;
+
+  /// No description provided for @aiByokSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Gemini API key saved.'**
+  String get aiByokSaved;
+
+  /// No description provided for @aiByokCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom API key cleared.'**
+  String get aiByokCleared;
+
+  /// No description provided for @aiReadAloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Read reply aloud'**
+  String get aiReadAloud;
+
+  /// No description provided for @aiThinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyzing your ledger...'**
+  String get aiThinking;
+
+  /// No description provided for @aiScanBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Scan & Auto-Fill'**
+  String get aiScanBtn;
+
+  /// No description provided for @aiScanScanning.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning receipt...'**
+  String get aiScanScanning;
+
+  /// No description provided for @aiScanConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply scanned receipt?'**
+  String get aiScanConfirmTitle;
+
+  /// No description provided for @aiScanConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the details extracted by Gemini AI before filling the form.'**
+  String get aiScanConfirmBody;
+
+  /// No description provided for @aiScanApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get aiScanApply;
+
+  /// No description provided for @aiScanFieldAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get aiScanFieldAmount;
+
+  /// No description provided for @aiScanFieldCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get aiScanFieldCurrency;
+
+  /// No description provided for @aiScanFieldDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get aiScanFieldDate;
+
+  /// No description provided for @aiScanFieldNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Merchant / Note'**
+  String get aiScanFieldNote;
+
+  /// No description provided for @aiScanFieldCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get aiScanFieldCategory;
+
+  /// No description provided for @aiScanNoKey.
+  ///
+  /// In en, this message translates to:
+  /// **'No Gemini API key configured. Add your free key in SpendWise AI settings to scan receipts.'**
+  String get aiScanNoKey;
+
+  /// No description provided for @aiScanFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read this receipt automatically ({reason}). You can enter the amount manually.'**
+  String aiScanFailed(String reason);
+
+  /// No description provided for @aiScanApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt details applied. Please verify before saving.'**
+  String get aiScanApplied;
 }
 
 class _AppLocalizationsDelegate

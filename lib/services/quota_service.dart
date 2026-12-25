@@ -1,0 +1,240 @@
+import 'package:flutter/foundation.dart';
+
+import '../data/local/prefs_service.dart';
+import '../models/user_profile.dart';
+import '../utils/formatters.dart';
+
+/// Feature & quota limits associated with a SpendWise [PlanTier].
+///
+/// A `null` numeric limit means unlimited usage.
+class TierLimits {
+  final int? maxCloudSyncTransactions;
+  final int? maxSavingsGoals;
+  final int? monthlyAiChats;
+  final int? monthlyAiScans;
+  final bool allowCsvExport;
+  final bool allowPdfExport;
+  final bool allowBudgetAlerts;
+  final bool allowCloudThumbnails;
+
+  const TierLimits({
+    required this.maxCloudSyncTransactions,
+    required this.maxSavingsGoals,
+    required this.monthlyAiChats,
+    required this.monthlyAiScans,
+    required this.allowCsvExport,
+    required this.allowPdfExport,
+    required this.allowBudgetAlerts,
+    required this.allowCloudThumbnails,
+  });
+
+  bool canCreateGoal(int currentGoalCount) =>
+      maxSavingsGoals == null || currentGoalCount < maxSavingsGoals!;
+}
+
+/// Snapshot of a user's active tier limits and monthly AI usage counters.
+class QuotaSnapshot {
+  final String uid;
+  final PlanTier tier;
+  final TierLimits limits;
+  final int aiChatsUsed;
+  final int aiScansUsed;
+  final String monthKey;
+
+  const QuotaSnapshot({
+    required this.uid,
+    required this.tier,
+    required this.limits,
+    required this.aiChatsUsed,
+    required this.aiScansUsed,
+    required this.monthKey,
+  });
+
+  int? get aiChatsRemaining => limits.monthlyAiChats == null
+      ? null
+      : (limits.monthlyAiChats! - aiChatsUsed).clamp(0, limits.monthlyAiChats!);
+
+  int? get aiScansRemaining => limits.monthlyAiScans == null
+      ? null
+      : (limits.monthlyAiScans! - aiScansUsed).clamp(0, limits.monthlyAiScans!);
+
+  bool get canUseAiChat =>
+      limits.monthlyAiChats == null || aiChatsUsed < limits.monthlyAiChats!;
+
+  bool get canUseAiScan =>
+      limits.monthlyAiScans == null || aiScansUsed < limits.monthlyAiScans!;
+
+  bool canCreateGoal(int currentGoalCount) =>
+      limits.maxSavingsGoals == null ||
+      currentGoalCount < limits.maxSavingsGoals!;
+
+  bool canSyncTransactionCount(int activeTxCount) =>
+      limits.maxCloudSyncTransactions == null ||
+      activeTxCount <= limits.maxCloudSyncTransactions!;
+
+  String formatChatBadge() => limits.monthlyAiChats == null
+      ? '∞'
+      : '$aiChatsUsed/${limits.monthlyAiChats}';
+
+  String formatScanBadge() => limits.monthlyAiScans == null
+      ? '∞'
+      : '$aiScansUsed/${limits.monthlyAiScans}';
+}
+
+/// Manages 3-tier membership limits, per-UID monthly AI usage counters, and
+/// the optional user-supplied BYOK Gemini API key in [PrefsService].
+class QuotaService extends ChangeNotifier {
+  static const int freeMaxCloudSyncTransactions = 50;
+  static const int freeMaxGoals = 1;
+  static const int proMaxGoals = 5;
+  static const int freeMonthlyAiChats = 3;
+  static const int proMonthlyAiChats = 30;
+  static const int freeMonthlyAiScans = 2;
+  static const int proMonthlyAiScans = 15;
+
+  final PrefsService _prefsService;
+  final DateTime Function() _nowProvider;
+
+  QuotaSnapshot? _snapshot;
+  String? _customApiKey;
+  bool _isDisposed = false;
+
+  QuotaService({
+    required this._prefsService,
+    DateTime Function()? nowProvider,
+  }) : _nowProvider = nowProvider ?? DateTime.now;
+
+  QuotaSnapshot? get currentSnapshot => _snapshot;
+
+  String? get cachedCustomApiKey => _customApiKey;
+
+  static TierLimits limitsFor(PlanTier tier) => switch (tier) {
+        PlanTier.free => const TierLimits(
+            maxCloudSyncTransactions: freeMaxCloudSyncTransactions,
+            maxSavingsGoals: freeMaxGoals,
+            monthlyAiChats: freeMonthlyAiChats,
+            monthlyAiScans: freeMonthlyAiScans,
+            allowCsvExport: true,
+            allowPdfExport: false,
+            allowBudgetAlerts: false,
+            allowCloudThumbnails: false,
+          ),
+        PlanTier.pro => const TierLimits(
+            maxCloudSyncTransactions: null,
+            maxSavingsGoals: proMaxGoals,
+            monthlyAiChats: proMonthlyAiChats,
+            monthlyAiScans: proMonthlyAiScans,
+            allowCsvExport: true,
+            allowPdfExport: true,
+            allowBudgetAlerts: true,
+            allowCloudThumbnails: true,
+          ),
+        PlanTier.ultra => const TierLimits(
+            maxCloudSyncTransactions: null,
+            maxSavingsGoals: null,
+            monthlyAiChats: null,
+            monthlyAiScans: null,
+            allowCsvExport: true,
+            allowPdfExport: true,
+            allowBudgetAlerts: true,
+            allowCloudThumbnails: true,
+          ),
+      };
+
+  static String _aiChatKey(String uid, String monthKey) =>
+      'ai_chat_used_${uid}_$monthKey';
+
+  static String _aiScanKey(String uid, String monthKey) =>
+      'ai_scan_used_${uid}_$monthKey';
+
+  String get _currentMonthKey =>
+      SpendWiseFormatters.formatMonthKey(_nowProvider());
+
+  void _safeNotify() {
+    if (!_isDisposed) {
+      notifyListeners();
+    }
+  }
+
+  /// Loads current month quotas for [user] and caches the optional BYOK key.
+  Future<QuotaSnapshot> loadForUser(UserProfile user) async {
+    final monthKey = _currentMonthKey;
+    final chats = await _prefsService.getInt(_aiChatKey(user.uid, monthKey));
+    final scans = await _prefsService.getInt(_aiScanKey(user.uid, monthKey));
+    _customApiKey = await _prefsService.getGeminiApiKey();
+
+    final snapshot = QuotaSnapshot(
+      uid: user.uid,
+      tier: user.planTier,
+      limits: limitsFor(user.planTier),
+      aiChatsUsed: chats,
+      aiScansUsed: scans,
+      monthKey: monthKey,
+    );
+    _snapshot = snapshot;
+    _safeNotify();
+    return snapshot;
+  }
+
+  /// Consumes one monthly AI chat query for [user]. Returns `false` if the
+  /// user's monthly tier quota has already been reached.
+  Future<bool> consumeAiChat(UserProfile user) async {
+    final monthKey = _currentMonthKey;
+    final limits = limitsFor(user.planTier);
+    final key = _aiChatKey(user.uid, monthKey);
+    final used = await _prefsService.getInt(key);
+
+    if (limits.monthlyAiChats != null && used >= limits.monthlyAiChats!) {
+      await loadForUser(user);
+      return false;
+    }
+
+    final next = used + 1;
+    await _prefsService.setInt(key, next);
+    await loadForUser(user);
+    return true;
+  }
+
+  /// Consumes one monthly AI receipt scan for [user]. Returns `false` if the
+  /// user's monthly tier quota has already been reached.
+  Future<bool> consumeAiScan(UserProfile user) async {
+    final monthKey = _currentMonthKey;
+    final limits = limitsFor(user.planTier);
+    final key = _aiScanKey(user.uid, monthKey);
+    final used = await _prefsService.getInt(key);
+
+    if (limits.monthlyAiScans != null && used >= limits.monthlyAiScans!) {
+      await loadForUser(user);
+      return false;
+    }
+
+    final next = used + 1;
+    await _prefsService.setInt(key, next);
+    await loadForUser(user);
+    return true;
+  }
+
+  Future<String?> getUserGeminiApiKey() async {
+    final key = await _prefsService.getGeminiApiKey();
+    _customApiKey = key;
+    return key;
+  }
+
+  Future<void> setUserGeminiApiKey(String? key) async {
+    final trimmed = key?.trim() ?? '';
+    await _prefsService.setGeminiApiKey(trimmed.isEmpty ? null : trimmed);
+    _customApiKey = trimmed.isEmpty ? null : trimmed;
+    _safeNotify();
+  }
+
+  void clearSnapshot() {
+    _snapshot = null;
+    _safeNotify();
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    super.dispose();
+  }
+}

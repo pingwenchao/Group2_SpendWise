@@ -17,7 +17,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appFooterVersion =>
-      'SpendWise v1.1.2 · Offline-First Personal Finance';
+      'SpendWise v1.2.0 · Offline-First Personal Finance';
 
   @override
   String get navHome => 'Home';
@@ -1284,4 +1284,239 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get receiptViewerUnavailableBody =>
       'Full receipt photos remain private on the device where they were captured. Enable Pro thumbnail sync in Profile to preview compact receipts across devices.';
+
+  @override
+  String get commonUltraBadge => 'ULTRA';
+
+  @override
+  String get planFreeName => 'Free';
+
+  @override
+  String get planProName => 'Pro';
+
+  @override
+  String get planUltraName => 'Ultra';
+
+  @override
+  String get plansTitle => 'SpendWise Plans';
+
+  @override
+  String get plansHeroBody =>
+      'Pick the plan that fits your campus life — core budgeting stays free forever.';
+
+  @override
+  String plansActiveTier(String tier) {
+    return 'Active: $tier';
+  }
+
+  @override
+  String get plansProPriceMo => 'RM 5.90/mo';
+
+  @override
+  String get plansProPriceYr => 'RM 49.90/yr';
+
+  @override
+  String get plansUltraPriceMo => 'RM 9.90/mo';
+
+  @override
+  String get plansUltraPriceYr => 'RM 89.90/yr';
+
+  @override
+  String plansSwitchToTier(String tier) {
+    return 'Active: $tier';
+  }
+
+  @override
+  String get plansFeatCloudSync => 'Cloud Backup & Sync';
+
+  @override
+  String get plansFeatCsv => 'Monthly CSV Export';
+
+  @override
+  String get plansFeatPdf => 'Monthly PDF Report';
+
+  @override
+  String get plansFeatGoals => 'Savings Goals';
+
+  @override
+  String get plansFeatAiChat => 'AI Financial Advisor';
+
+  @override
+  String get plansFeatAiScan => 'AI Receipt Auto-Fill';
+
+  @override
+  String get plansFeatAlerts => '80% / 100% Budget Alerts';
+
+  @override
+  String get plansFeatThumb => 'Cloud Receipt Thumbnails';
+
+  @override
+  String get plansFooter3Tier =>
+      'Free stays practical for daily campus tracking. Pro & Ultra unlock cloud scale and Gemini 2.5 Flash AI — no bank login required.';
+
+  @override
+  String syncQuotaLabel(int used, int max) {
+    return 'Free cloud sync quota: $used / $max records';
+  }
+
+  @override
+  String syncQuotaExceeded(int used, int max) {
+    return 'Free sync supports up to $max records ($used/$max). Upgrade to Pro for unlimited cloud sync.';
+  }
+
+  @override
+  String get syncFreeHint =>
+      'Free plan includes up to 50 cloud-synced records (thumbnails are Pro+).';
+
+  @override
+  String get exportPdfProOnly =>
+      'PDF export requires Pro or Ultra. CSV export is free for all plans!';
+
+  @override
+  String get exportPdfLockedShort => 'PDF requires Pro/Ultra';
+
+  @override
+  String get goalsSectionTitle => 'Savings Goals';
+
+  @override
+  String goalsQuotaCount(int used, int max) {
+    return '$used/$max';
+  }
+
+  @override
+  String get goalsLimitReachedTitle => 'Goal limit reached';
+
+  @override
+  String goalsLimitReachedBody(String tier, int max) {
+    return 'Your $tier plan allows up to $max savings goal(s). Upgrade to Pro (5) or Ultra (unlimited) to add more.';
+  }
+
+  @override
+  String get goalsUpgradeBtn => 'View Plans';
+
+  @override
+  String get aiTitle => 'SpendWise AI';
+
+  @override
+  String get aiSubtitle =>
+      'Ask anything about your budget, spending, or savings goals.';
+
+  @override
+  String get aiHomeCardTitle => 'AI Financial Advisor';
+
+  @override
+  String get aiHomeCardSubtitle =>
+      'Ask about your spending, budgets, or saving tips';
+
+  @override
+  String get aiProfileTileTitle => 'AI Financial Advisor';
+
+  @override
+  String aiProfileTileSubtitle(String chat, String scan) {
+    return 'Chat $chat · Scan $scan';
+  }
+
+  @override
+  String get aiInputHint => 'Ask about your spending or budget...';
+
+  @override
+  String get aiPromptSpend => 'How much did I spend this month?';
+
+  @override
+  String get aiPromptTop => 'What is my top spending category?';
+
+  @override
+  String get aiPromptBudget => 'How much budget is left?';
+
+  @override
+  String get aiPromptSave => 'Give me a practical saving tip';
+
+  @override
+  String get aiBadgeGemini => 'Gemini 2.5 Flash';
+
+  @override
+  String get aiBadgeOffline => 'Offline Smart Mode';
+
+  @override
+  String get aiQuotaExhaustedTitle => 'Monthly AI quota reached';
+
+  @override
+  String get aiQuotaExhaustedChat =>
+      'You used all monthly AI chat queries on your current plan. Upgrade for more or unlimited queries.';
+
+  @override
+  String get aiQuotaExhaustedScan =>
+      'You used all monthly AI receipt scans on your current plan. Upgrade for more or unlimited scans.';
+
+  @override
+  String get aiByokTooltip => 'Gemini API Key settings';
+
+  @override
+  String get aiByokTitle => 'Gemini API Key (Optional)';
+
+  @override
+  String get aiByokDesc =>
+      'Use your own Google AI Studio key for Gemini 2.5 Flash chat and receipt scanning. Stored privately on this device. Leave blank to use the built-in key or Offline Smart Mode.';
+
+  @override
+  String get aiByokLabel => 'API Key';
+
+  @override
+  String get aiByokHint => 'AIza...';
+
+  @override
+  String get aiByokSaved => 'Gemini API key saved.';
+
+  @override
+  String get aiByokCleared => 'Custom API key cleared.';
+
+  @override
+  String get aiReadAloud => 'Read reply aloud';
+
+  @override
+  String get aiThinking => 'Analyzing your ledger...';
+
+  @override
+  String get aiScanBtn => 'AI Scan & Auto-Fill';
+
+  @override
+  String get aiScanScanning => 'Scanning receipt...';
+
+  @override
+  String get aiScanConfirmTitle => 'Apply scanned receipt?';
+
+  @override
+  String get aiScanConfirmBody =>
+      'Review the details extracted by Gemini AI before filling the form.';
+
+  @override
+  String get aiScanApply => 'Apply';
+
+  @override
+  String get aiScanFieldAmount => 'Amount';
+
+  @override
+  String get aiScanFieldCurrency => 'Currency';
+
+  @override
+  String get aiScanFieldDate => 'Date';
+
+  @override
+  String get aiScanFieldNote => 'Merchant / Note';
+
+  @override
+  String get aiScanFieldCategory => 'Category';
+
+  @override
+  String get aiScanNoKey =>
+      'No Gemini API key configured. Add your free key in SpendWise AI settings to scan receipts.';
+
+  @override
+  String aiScanFailed(String reason) {
+    return 'Could not read this receipt automatically ($reason). You can enter the amount manually.';
+  }
+
+  @override
+  String get aiScanApplied =>
+      'Receipt details applied. Please verify before saving.';
 }
