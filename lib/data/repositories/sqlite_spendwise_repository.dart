@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../models/budget_item.dart';
 import '../../models/category_item.dart';
+import '../../models/recurring_rule.dart';
 import '../../models/savings_goal.dart';
 import '../../models/transaction_item.dart';
 import '../../models/user_profile.dart';
@@ -39,6 +40,7 @@ class SqliteSpendWiseRepository implements SpendWiseRepository {
       AppDatabase.tableTransactions,
       AppDatabase.tableBudgets,
       AppDatabase.tableSavingsGoals,
+      AppDatabase.tableRecurringRules,
     ]) {
       final rows = await db.rawQuery('SELECT MAX(updatedAt) AS maxTs FROM $table');
       if (rows.isNotEmpty) {
@@ -197,6 +199,13 @@ class SqliteSpendWiseRepository implements SpendWiseRepository {
       await txn.update(
         AppDatabase.tableBudgets,
         {'isDeleted': 1, 'updatedAt': ts, 'needsSync': 1},
+        where: 'uid = ? AND categoryId = ? AND isDeleted = 0',
+        whereArgs: [uid, categoryId],
+      );
+
+      await txn.update(
+        AppDatabase.tableRecurringRules,
+        {'categoryId': otherId, 'updatedAt': ts, 'needsSync': 1},
         where: 'uid = ? AND categoryId = ? AND isDeleted = 0',
         whereArgs: [uid, categoryId],
       );
@@ -377,6 +386,47 @@ class SqliteSpendWiseRepository implements SpendWiseRepository {
   }
 
   // ---------------------------------------------------------------------------
+  // Recurring Rules
+  // ---------------------------------------------------------------------------
+
+  @override
+  Future<List<RecurringRule>> getRecurringRules(String uid) async {
+    final db = await _database();
+    final rows = await db.query(
+      AppDatabase.tableRecurringRules,
+      where: 'uid = ? AND isDeleted = 0',
+      whereArgs: [uid],
+      orderBy: 'nextDueDate ASC',
+    );
+    return rows.map(RecurringRule.fromMap).toList();
+  }
+
+  @override
+  Future<void> upsertRecurringRule(RecurringRule rule) async {
+    final db = await _database();
+    final stamped = rule.copyWith(updatedAt: _nextTimestamp());
+    await db.insert(
+      AppDatabase.tableRecurringRules,
+      _withDirty(stamped.toMap()),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  @override
+  Future<void> deleteRecurringRule({
+    required String uid,
+    required String ruleId,
+  }) async {
+    final db = await _database();
+    await db.update(
+      AppDatabase.tableRecurringRules,
+      {'isDeleted': 1, 'updatedAt': _nextTimestamp(), 'needsSync': 1},
+      where: 'id = ? AND uid = ?',
+      whereArgs: [ruleId, uid],
+    );
+  }
+
+  // ---------------------------------------------------------------------------
   // Incremental Sync (dirty-row tracking + tombstones)
   // ---------------------------------------------------------------------------
 
@@ -407,12 +457,18 @@ class SqliteSpendWiseRepository implements SpendWiseRepository {
       where: 'uid = ? AND (needsSync = 1 OR updatedAt > ?)',
       whereArgs: [uid, sinceMs],
     );
+    final recurringRows = await db.query(
+      AppDatabase.tableRecurringRules,
+      where: 'uid = ? AND (needsSync = 1 OR updatedAt > ?)',
+      whereArgs: [uid, sinceMs],
+    );
 
     return SyncBundle(
       categories: categoryRows.map(CategoryItem.fromMap).toList(),
       transactions: txRows.map(TransactionItem.fromMap).toList(),
       budgets: budgetRows.map(BudgetItem.fromMap).toList(),
       goals: goalRows.map(SavingsGoal.fromMap).toList(),
+      recurringRules: recurringRows.map(RecurringRule.fromMap).toList(),
     );
   }
 
@@ -460,6 +516,15 @@ class SqliteSpendWiseRepository implements SpendWiseRepository {
           whereArgs: [g.id, uid, g.updatedAt],
         );
       }
+      for (final r in bundle.recurringRules) {
+        if (r.uid != uid) continue;
+        await txn.update(
+          AppDatabase.tableRecurringRules,
+          {'needsSync': 0},
+          where: 'id = ? AND uid = ? AND updatedAt <= ?',
+          whereArgs: [r.id, uid, r.updatedAt],
+        );
+      }
     });
   }
 
@@ -498,6 +563,13 @@ class SqliteSpendWiseRepository implements SpendWiseRepository {
       for (final goal in bundle.goals) {
         if (goal.uid != uid) continue;
         if (await _mergeGoalLww(txn, uid: uid, goal: goal)) {
+          appliedCount++;
+        }
+      }
+
+      for (final rule in bundle.recurringRules) {
+        if (rule.uid != uid) continue;
+        if (await _mergeRecurringRuleLww(txn, uid: uid, rule: rule)) {
           appliedCount++;
         }
       }
@@ -797,6 +869,47 @@ class SqliteSpendWiseRepository implements SpendWiseRepository {
     );
     if (goal.updatedAt > _lastTs) {
       _lastTs = goal.updatedAt;
+    }
+    return true;
+  }
+
+  Future<bool> _mergeRecurringRuleLww(
+    Transaction txn, {
+    required String uid,
+    required RecurringRule rule,
+  }) async {
+    final existingRows = await txn.query(
+      AppDatabase.tableRecurringRules,
+      where: 'id = ?',
+      whereArgs: [rule.id],
+      limit: 1,
+    );
+
+    if (existingRows.isNotEmpty) {
+      final existing = RecurringRule.fromMap(existingRows.first);
+      if (existing.uid != uid) return false;
+      if (rule.updatedAt < existing.updatedAt) return false;
+      if (rule.updatedAt == existing.updatedAt &&
+          existing.title == rule.title &&
+          existing.amount == rule.amount &&
+          existing.categoryId == rule.categoryId &&
+          existing.type == rule.type &&
+          existing.frequency == rule.frequency &&
+          existing.nextDueDate.millisecondsSinceEpoch ==
+              rule.nextDueDate.millisecondsSinceEpoch &&
+          existing.isActive == rule.isActive &&
+          existing.isDeleted == rule.isDeleted) {
+        return false;
+      }
+    }
+
+    await txn.insert(
+      AppDatabase.tableRecurringRules,
+      _withDirty(rule.toMap(), dirty: 0),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+    if (rule.updatedAt > _lastTs) {
+      _lastTs = rule.updatedAt;
     }
     return true;
   }

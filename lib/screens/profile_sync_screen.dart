@@ -46,6 +46,9 @@ class ProfileSyncScreen extends StatelessWidget {
   final ValueChanged<bool> onToggleSyncThumbnails;
   final VoidCallback onOpenProUpgrade;
   final VoidCallback? onOpenAiAssistant;
+  final VoidCallback? onOpenBillSplitter;
+  final VoidCallback? onOpenRecurringBills;
+  final VoidCallback? onOpenFinancialHealth;
   final VoidCallback onManageCategories;
   final Future<void> Function() onSyncNow;
   final Future<void> Function() onExportPdf;
@@ -87,6 +90,9 @@ class ProfileSyncScreen extends StatelessWidget {
     required this.onToggleSyncThumbnails,
     required this.onOpenProUpgrade,
     this.onOpenAiAssistant,
+    this.onOpenBillSplitter,
+    this.onOpenRecurringBills,
+    this.onOpenFinancialHealth,
     required this.onManageCategories,
     required this.onSyncNow,
     required this.onExportPdf,
@@ -717,6 +723,33 @@ class ProfileSyncScreen extends StatelessWidget {
             title: Text(l10n.profileManageCategories, style: titleStyle),
             trailing: const Icon(Icons.chevron_right_rounded),
           ),
+          if (onOpenBillSplitter != null) ...[
+            const Divider(indent: 16, endIndent: 16),
+            ListTile(
+              onTap: onOpenBillSplitter,
+              leading: const Icon(Icons.receipt_long_rounded),
+              title: Text(l10n.splitterTitle, style: titleStyle),
+              trailing: const Icon(Icons.chevron_right_rounded),
+            ),
+          ],
+          if (onOpenRecurringBills != null) ...[
+            const Divider(indent: 16, endIndent: 16),
+            ListTile(
+              onTap: onOpenRecurringBills,
+              leading: const Icon(Icons.event_repeat_rounded),
+              title: Text(l10n.recurringTitle, style: titleStyle),
+              trailing: const Icon(Icons.chevron_right_rounded),
+            ),
+          ],
+          if (onOpenFinancialHealth != null) ...[
+            const Divider(indent: 16, endIndent: 16),
+            ListTile(
+              onTap: onOpenFinancialHealth,
+              leading: const Icon(Icons.health_and_safety_rounded),
+              title: Text(l10n.healthTitle, style: titleStyle),
+              trailing: const Icon(Icons.chevron_right_rounded),
+            ),
+          ],
           if (onSendPasswordReset != null && user != null) ...[
             const Divider(indent: 16, endIndent: 16),
             _AsyncAction(

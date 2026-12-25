@@ -22,11 +22,13 @@ import 'manage_categories_screen.dart';
 class BudgetsGoalsScreen extends StatelessWidget {
   final PlanTier planTier;
   final VoidCallback? onOpenProUpgrade;
+  final VoidCallback? onOpenRecurringBills;
 
   const BudgetsGoalsScreen({
     super.key,
     this.planTier = PlanTier.free,
     this.onOpenProUpgrade,
+    this.onOpenRecurringBills,
   });
 
   @override
@@ -211,6 +213,14 @@ class BudgetsGoalsScreen extends StatelessWidget {
                       );
                     },
                   ),
+                  if (onOpenRecurringBills != null) ...[
+                    const SizedBox(height: 16),
+                    OutlinedButton.icon(
+                      onPressed: onOpenRecurringBills,
+                      icon: const Icon(Icons.event_repeat_rounded, size: 18),
+                      label: Text(l10n.recurringTitle),
+                    ),
+                  ],
                 ],
               ),
             ),

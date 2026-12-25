@@ -420,8 +420,10 @@ class _ComparisonTable extends StatelessWidget {
       (l10n.plansFeatCsv, '✓', '✓', '✓'),
       (l10n.plansFeatPdf, '—', '✓', '✓'),
       (l10n.plansFeatGoals, '1', '5', '∞'),
+      (l10n.plansFeatRecurring, '2', '∞', '∞'),
       (l10n.plansFeatAiChat, '3/m', '30/m', '∞'),
       (l10n.plansFeatAiScan, '2/m', '15/m', '∞'),
+      (l10n.plansFeatAnomalyAi, '—', '—', '✓'),
       (l10n.plansFeatAlerts, '—', '✓', '✓'),
       (l10n.plansFeatThumb, '—', '✓', '✓'),
     ];

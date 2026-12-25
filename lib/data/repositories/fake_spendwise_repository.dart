@@ -1,5 +1,6 @@
 import '../../models/budget_item.dart';
 import '../../models/category_item.dart';
+import '../../models/recurring_rule.dart';
 import '../../models/savings_goal.dart';
 import '../../models/transaction_item.dart';
 import '../../models/user_profile.dart';
@@ -14,11 +15,13 @@ class FakeSpendWiseRepository implements SpendWiseRepository {
   final Map<String, TransactionItem> _transactions = {};
   final Map<String, BudgetItem> _budgets = {};
   final Map<String, SavingsGoal> _goals = {};
+  final Map<String, RecurringRule> _recurringRules = {};
 
   final Set<String> _dirtyCategories = {};
   final Set<String> _dirtyTransactions = {};
   final Set<String> _dirtyBudgets = {};
   final Set<String> _dirtyGoals = {};
+  final Set<String> _dirtyRecurringRules = {};
 
   int _clock = 1000;
 
@@ -99,6 +102,15 @@ class FakeSpendWiseRepository implements SpendWiseRepository {
       if (b.uid == uid && !b.isDeleted && b.categoryId == categoryId) {
         _budgets[entry.key] = b.copyWith(isDeleted: true, updatedAt: ts);
         _dirtyBudgets.add(entry.key);
+      }
+    }
+
+    for (final entry in _recurringRules.entries.toList()) {
+      final r = entry.value;
+      if (r.uid == uid && !r.isDeleted && r.categoryId == categoryId) {
+        _recurringRules[entry.key] =
+            r.copyWith(categoryId: otherId, updatedAt: ts);
+        _dirtyRecurringRules.add(entry.key);
       }
     }
   }
@@ -223,6 +235,33 @@ class FakeSpendWiseRepository implements SpendWiseRepository {
   }
 
   @override
+  Future<List<RecurringRule>> getRecurringRules(String uid) async {
+    final list = _recurringRules.values
+        .where((r) => r.uid == uid && !r.isDeleted)
+        .toList()
+      ..sort((a, b) => a.nextDueDate.compareTo(b.nextDueDate));
+    return list;
+  }
+
+  @override
+  Future<void> upsertRecurringRule(RecurringRule rule) async {
+    _recurringRules[rule.id] = rule.copyWith(updatedAt: nextTimestamp());
+    _dirtyRecurringRules.add(rule.id);
+  }
+
+  @override
+  Future<void> deleteRecurringRule({
+    required String uid,
+    required String ruleId,
+  }) async {
+    final existing = _recurringRules[ruleId];
+    if (existing == null || existing.uid != uid) return;
+    _recurringRules[ruleId] =
+        existing.copyWith(isDeleted: true, updatedAt: nextTimestamp());
+    _dirtyRecurringRules.add(ruleId);
+  }
+
+  @override
   Future<SyncBundle> getModifiedSince({
     required String uid,
     required int sinceMs,
@@ -256,6 +295,13 @@ class FakeSpendWiseRepository implements SpendWiseRepository {
                 (_dirtyGoals.contains(g.id) || g.updatedAt > sinceMs),
           )
           .toList(),
+      recurringRules: _recurringRules.values
+          .where(
+            (r) =>
+                r.uid == uid &&
+                (_dirtyRecurringRules.contains(r.id) || r.updatedAt > sinceMs),
+          )
+          .toList(),
     );
   }
 
@@ -286,6 +332,12 @@ class FakeSpendWiseRepository implements SpendWiseRepository {
       final cur = _goals[g.id];
       if (cur != null && cur.uid == uid && cur.updatedAt <= g.updatedAt) {
         _dirtyGoals.remove(g.id);
+      }
+    }
+    for (final r in bundle.recurringRules) {
+      final cur = _recurringRules[r.id];
+      if (cur != null && cur.uid == uid && cur.updatedAt <= r.updatedAt) {
+        _dirtyRecurringRules.remove(r.id);
       }
     }
   }
@@ -497,6 +549,28 @@ class FakeSpendWiseRepository implements SpendWiseRepository {
       }
       _goals[g.id] = g;
       _dirtyGoals.remove(g.id);
+      applied++;
+    }
+
+    for (final r in bundle.recurringRules) {
+      if (r.uid != uid) continue;
+      final local = _recurringRules[r.id];
+      if (local != null && r.updatedAt < local.updatedAt) continue;
+      if (local != null &&
+          r.updatedAt == local.updatedAt &&
+          local.title == r.title &&
+          local.amount == r.amount &&
+          local.categoryId == r.categoryId &&
+          local.type == r.type &&
+          local.frequency == r.frequency &&
+          local.nextDueDate.millisecondsSinceEpoch ==
+              r.nextDueDate.millisecondsSinceEpoch &&
+          local.isActive == r.isActive &&
+          local.isDeleted == r.isDeleted) {
+        continue;
+      }
+      _recurringRules[r.id] = r;
+      _dirtyRecurringRules.remove(r.id);
       applied++;
     }
 

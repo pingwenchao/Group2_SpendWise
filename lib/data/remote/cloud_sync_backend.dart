@@ -32,6 +32,7 @@ class FakeCloudSyncBackend implements CloudSyncBackend {
   final Map<String, Map<String, dynamic>> _transactions = {};
   final Map<String, Map<String, dynamic>> _budgets = {};
   final Map<String, Map<String, dynamic>> _goals = {};
+  final Map<String, Map<String, dynamic>> _recurringRules = {};
 
   @override
   bool get isFirebaseBacked => false;
@@ -47,6 +48,7 @@ class FakeCloudSyncBackend implements CloudSyncBackend {
     final txBucket = _transactions.putIfAbsent(user.uid, () => {});
     final budBucket = _budgets.putIfAbsent(user.uid, () => {});
     final goalBucket = _goals.putIfAbsent(user.uid, () => {});
+    final recBucket = _recurringRules.putIfAbsent(user.uid, () => {});
 
     for (final c in bundle.categories) {
       catBucket[c.id] = c;
@@ -59,6 +61,9 @@ class FakeCloudSyncBackend implements CloudSyncBackend {
     }
     for (final g in bundle.goals) {
       goalBucket[g.id] = g;
+    }
+    for (final r in bundle.recurringRules) {
+      recBucket[r.id] = r;
     }
   }
 
@@ -83,12 +88,17 @@ class FakeCloudSyncBackend implements CloudSyncBackend {
         .where((g) => (g.updatedAt as int) > sinceMs)
         .cast<dynamic>()
         .toList();
+    final recs = (_recurringRules[uid]?.values ?? const [])
+        .where((r) => (r.updatedAt as int) > sinceMs)
+        .cast<dynamic>()
+        .toList();
 
     return SyncBundle(
       categories: cats.cast(),
       transactions: txs.cast(),
       budgets: buds.cast(),
       goals: goals.cast(),
+      recurringRules: recs.cast(),
     );
   }
 

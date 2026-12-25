@@ -15,17 +15,21 @@ import 'data/repositories/spendwise_repository.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'l10n/l10n_extensions.dart';
 import 'models/category_item.dart';
+import 'models/recurring_rule.dart';
 import 'models/transaction_item.dart';
 import 'models/user_profile.dart';
 import 'screens/add_transaction_screen.dart';
 import 'screens/ai_assistant_screen.dart';
 import 'screens/auth_screen.dart';
+import 'screens/bill_splitter_screen.dart';
 import 'screens/budgets_goals_screen.dart';
 import 'screens/dashboard_screen.dart';
+import 'screens/financial_health_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/manage_categories_screen.dart';
 import 'screens/pro_upgrade_screen.dart';
 import 'screens/profile_sync_screen.dart';
+import 'screens/recurring_bills_screen.dart';
 import 'services/ai_advisor_service.dart';
 import 'services/budget_alert_service.dart';
 import 'services/exchange_rate_service.dart';
@@ -640,9 +644,98 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
     );
   }
 
+  Future<void> _openBillSplitter() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (routeCtx) => BillSplitterScreen(
+          onLogMyShare: (amount, note) {
+            Navigator.of(routeCtx).pop();
+            unawaited(
+              _openAddScreen(
+                prefillAmount: amount,
+                prefillNote: note,
+                prefillCategoryName: 'food',
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _runBudgetAlertAfterPaid(TransactionItem saved) async {
+    if (!mounted) return;
+    final financeVm = context.read<FinanceViewModel>();
+    final authVm = context.read<AuthViewModel>();
+    financeVm.setSelectedMonth(saved.monthKey);
+    final afterEvals = _evaluateMonthBudgets(financeVm, saved.monthKey);
+    final beforeEvals = _evaluateMonthBudgets(
+      financeVm,
+      saved.monthKey,
+      overrideTransactions: financeVm.transactions
+          .where((t) => t.monthKey == saved.monthKey && t.id != saved.id)
+          .toList(),
+    );
+    await BudgetAlertService.showNewlyCrossedAlerts(
+      context: context,
+      isPro: authVm.isPro,
+      before: beforeEvals,
+      after: afterEvals,
+    );
+  }
+
+  Future<void> _openRecurringBills() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Consumer<AuthViewModel>(
+          builder: (_, vm, _) => RecurringBillsScreen(
+            planTier: vm.planTier,
+            onOpenPlans: () => unawaited(_openProUpgrade()),
+            onAfterRulePaid: _runBudgetAlertAfterPaid,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _quickPayRecurringRule(RecurringRule rule) async {
+    final l10n = context.l10n;
+    final financeVm = context.read<FinanceViewModel>();
+    try {
+      final saved = await financeVm.markRecurringRulePaid(rule.id);
+      if (!mounted) return;
+      _showSnack(
+        l10n.recurringPaidMsg(
+          rule.title,
+          SpendWiseFormatters.formatMyr(saved.amount),
+        ),
+      );
+      await _runBudgetAlertAfterPaid(saved);
+    } catch (e) {
+      _showSnack('$e');
+    }
+  }
+
+  Future<void> _openFinancialHealth() async {
+    final authVm = context.read<AuthViewModel>();
+    final user = authVm.currentUser ?? widget.user;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => FinancialHealthScreen(
+          user: user,
+          aiService: widget.aiAdvisorService,
+          onOpenPlans: () => unawaited(_openProUpgrade()),
+        ),
+      ),
+    );
+  }
+
   Future<void> _openAddScreen({
     TransactionItem? editing,
     bool autoTriggerCamera = false,
+    double? prefillAmount,
+    String? prefillNote,
+    String? prefillCategoryName,
   }) async {
     final financeVm = context.read<FinanceViewModel>();
     final authVm = context.read<AuthViewModel>();
@@ -655,6 +748,9 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         builder: (_) => AddTransactionScreen(
           initialTransaction: editing,
           autoTriggerCamera: autoTriggerCamera,
+          prefillAmount: prefillAmount,
+          prefillNote: prefillNote,
+          prefillCategoryName: prefillCategoryName,
           onCaptureReceipt: () => _handleReceiptPick(fromCamera: true),
           onPickGallery: () => _handleReceiptPick(fromCamera: false),
           onScanReceipt: (file, thumb, bytes, cats) => _handleScanReceipt(
@@ -1004,6 +1100,10 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         onOpenExport: _openQuickExportSheet,
         onOpenProUpgrade: _openProUpgrade,
         onOpenAiAssistant: _openAiAssistant,
+        onOpenBillSplitter: _openBillSplitter,
+        onOpenRecurringBills: _openRecurringBills,
+        onOpenFinancialHealth: _openFinancialHealth,
+        onQuickPayRecurring: _quickPayRecurringRule,
         onEditTransaction: (tx) => _openAddScreen(editing: tx),
         onPreviewReceipt: (tx) => _openReceiptViewer(
           receiptFile: tx.receiptFile,
@@ -1064,6 +1164,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
       BudgetsGoalsScreen(
         planTier: user.planTier,
         onOpenProUpgrade: _openProUpgrade,
+        onOpenRecurringBills: _openRecurringBills,
       ),
       // Tab 4: Profile & Sync
       ProfileSyncScreen(
@@ -1171,6 +1272,9 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         },
         onOpenProUpgrade: _openProUpgrade,
         onOpenAiAssistant: _openAiAssistant,
+        onOpenBillSplitter: _openBillSplitter,
+        onOpenRecurringBills: _openRecurringBills,
+        onOpenFinancialHealth: _openFinancialHealth,
         onManageCategories: () {
           Navigator.of(context).push(
             MaterialPageRoute<void>(

@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../data/repositories/spendwise_repository.dart';
 import '../models/budget_item.dart';
 import '../models/category_item.dart';
+import '../models/recurring_rule.dart';
 import '../models/savings_goal.dart';
 import '../models/transaction_item.dart';
 import '../services/budget_alert_service.dart';
@@ -32,6 +33,7 @@ class FinanceViewModel extends ChangeNotifier {
   List<TransactionItem> _transactions = const [];
   List<BudgetItem> _allBudgets = const [];
   List<SavingsGoal> _savingsGoals = const [];
+  List<RecurringRule> _recurringRules = const [];
 
   String _searchQuery = '';
   TransactionType? _filterType;
@@ -125,6 +127,17 @@ class FinanceViewModel extends ChangeNotifier {
       List.unmodifiable(budgets.where((b) => !b.isOverall));
 
   List<SavingsGoal> get savingsGoals => List.unmodifiable(_savingsGoals);
+
+  List<RecurringRule> get recurringRules => List.unmodifiable(_recurringRules);
+
+  List<RecurringRule> get upcomingDueRules {
+    final now = _nowProvider();
+    final due = _recurringRules
+        .where((r) => r.isDueWithinDays(now, days: 7))
+        .toList()
+      ..sort((a, b) => a.nextDueDate.compareTo(b.nextDueDate));
+    return List.unmodifiable(due);
+  }
 
   // ---------------------------------------------------------------------------
   // Filter Getters
@@ -335,6 +348,7 @@ class FinanceViewModel extends ChangeNotifier {
     _transactions = const [];
     _allBudgets = const [];
     _savingsGoals = const [];
+    _recurringRules = const [];
     _errorMessage = null;
     _searchQuery = '';
     _filterType = null;
@@ -378,6 +392,7 @@ class FinanceViewModel extends ChangeNotifier {
         _repository.getTransactions(uid),
         _repository.getBudgets(uid),
         _repository.getSavingsGoals(uid),
+        _repository.getRecurringRules(uid),
       ]);
 
       if (_activeUid != uid) return;
@@ -386,12 +401,14 @@ class FinanceViewModel extends ChangeNotifier {
       final loadedTransactions = results[1] as List<TransactionItem>;
       final loadedBudgets = results[2] as List<BudgetItem>;
       final loadedGoals = results[3] as List<SavingsGoal>;
+      final loadedRecurring = results[4] as List<RecurringRule>;
 
       _categories = loadedCategories;
       _categoryById = {for (final c in loadedCategories) c.id: c};
       _transactions = loadedTransactions;
       _allBudgets = loadedBudgets;
       _savingsGoals = loadedGoals;
+      _recurringRules = loadedRecurring;
 
       if (_filterCategoryId != null &&
           !_categoryById.containsKey(_filterCategoryId)) {
@@ -765,6 +782,109 @@ class FinanceViewModel extends ChangeNotifier {
   }
 
   // ---------------------------------------------------------------------------
+  // Recurring Bills & Subscriptions CRUD + Quick Pay
+  // ---------------------------------------------------------------------------
+
+  Future<RecurringRule> saveRecurringRule({
+    String? id,
+    required String title,
+    required double amount,
+    required String categoryId,
+    TransactionType type = TransactionType.expense,
+    required RecurringFrequency frequency,
+    required DateTime nextDueDate,
+    bool isActive = true,
+  }) async {
+    final uid = _requireUid();
+    final trimmed = title.trim();
+    if (trimmed.isEmpty) {
+      throw ArgumentError.value(title, 'title', 'Title cannot be empty.');
+    }
+    if (!amount.isFinite || amount <= 0 || amount > maxTransactionAmount) {
+      throw ArgumentError.value(amount, 'amount', 'Invalid recurring amount.');
+    }
+    final rule = RecurringRule(
+      id: id ?? _uuid.v4(),
+      uid: uid,
+      title: trimmed,
+      amount: (amount * 100).round() / 100.0,
+      categoryId: categoryId,
+      type: type,
+      frequency: frequency,
+      nextDueDate: DateTime(nextDueDate.year, nextDueDate.month, nextDueDate.day, 12, 0),
+      isActive: isActive,
+      updatedAt: _nowProvider().millisecondsSinceEpoch,
+    );
+    await _repository.upsertRecurringRule(rule);
+    await refreshAll();
+    _onDataMutated?.call();
+    return rule;
+  }
+
+  Future<void> toggleRecurringRuleActive(String id, bool isActive) async {
+    final uid = _requireUid();
+    RecurringRule? existing;
+    for (final r in _recurringRules) {
+      if (r.id == id && r.uid == uid) {
+        existing = r;
+        break;
+      }
+    }
+    if (existing == null) return;
+    await _repository.upsertRecurringRule(
+      existing.copyWith(
+        isActive: isActive,
+        updatedAt: _nowProvider().millisecondsSinceEpoch,
+      ),
+    );
+    await refreshAll();
+    _onDataMutated?.call();
+  }
+
+  Future<void> deleteRecurringRule(String id) async {
+    final uid = _requireUid();
+    await _repository.deleteRecurringRule(uid: uid, ruleId: id);
+    await refreshAll();
+    _onDataMutated?.call();
+  }
+
+  Future<TransactionItem> markRecurringRulePaid(String ruleId) async {
+    final uid = _requireUid();
+    RecurringRule? existing;
+    for (final r in _recurringRules) {
+      if (r.id == ruleId && r.uid == uid) {
+        existing = r;
+        break;
+      }
+    }
+    if (existing == null) {
+      throw StateError('Recurring rule $ruleId not found.');
+    }
+
+    final now = _nowProvider();
+    final tx = TransactionItem(
+      id: _uuid.v4(),
+      uid: uid,
+      type: existing.type,
+      amount: existing.amount,
+      categoryId: existing.categoryId,
+      date: now,
+      note: existing.title,
+      updatedAt: now.millisecondsSinceEpoch,
+    );
+    final advanced = existing.copyWith(
+      nextDueDate: existing.frequency.nextDueDateAfter(existing.nextDueDate),
+      updatedAt: now.millisecondsSinceEpoch,
+    );
+
+    await _repository.upsertTransaction(tx);
+    await _repository.upsertRecurringRule(advanced);
+    await refreshAll();
+    _onDataMutated?.call();
+    return tx;
+  }
+
+  // ---------------------------------------------------------------------------
   // Demo Student Data & Reset Tools
   // ---------------------------------------------------------------------------
 
@@ -1025,6 +1145,11 @@ class FinanceViewModel extends ChangeNotifier {
     final currentGoals = await _repository.getSavingsGoals(uid);
     for (final g in currentGoals) {
       await _repository.deleteSavingsGoal(uid: uid, goalId: g.id);
+    }
+
+    final currentRecurring = await _repository.getRecurringRules(uid);
+    for (final r in currentRecurring) {
+      await _repository.deleteRecurringRule(uid: uid, ruleId: r.id);
     }
 
     final currentCategories = await _repository.getCategories(uid);
