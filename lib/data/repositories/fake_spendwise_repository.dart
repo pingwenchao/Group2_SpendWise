@@ -401,6 +401,15 @@ class FakeSpendWiseRepository implements SpendWiseRepository {
                 _dirtyBudgets.add(entry.key);
               }
             }
+            for (final entry in _recurringRules.entries.toList()) {
+              if (entry.value.uid == uid &&
+                  !entry.value.isDeleted &&
+                  entry.value.categoryId == c.id) {
+                _recurringRules[entry.key] =
+                    entry.value.copyWith(categoryId: dup.id, updatedAt: ts);
+                _dirtyRecurringRules.add(entry.key);
+              }
+            }
             tombstonedIncoming = true;
             applied++;
             break;
@@ -423,6 +432,15 @@ class FakeSpendWiseRepository implements SpendWiseRepository {
                 _budgets[entry.key] =
                     entry.value.copyWith(isDeleted: true, updatedAt: ts);
                 _dirtyBudgets.add(entry.key);
+              }
+            }
+            for (final entry in _recurringRules.entries.toList()) {
+              if (entry.value.uid == uid &&
+                  !entry.value.isDeleted &&
+                  entry.value.categoryId == dup.id) {
+                _recurringRules[entry.key] =
+                    entry.value.copyWith(categoryId: c.id, updatedAt: ts);
+                _dirtyRecurringRules.add(entry.key);
               }
             }
           }

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../data/local/prefs_service.dart';
 import '../data/remote/cloud_sync_backend.dart';
 import '../data/repositories/spendwise_repository.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../models/user_profile.dart';
 import '../services/quota_service.dart';
 
@@ -36,6 +37,9 @@ class SyncViewModel extends ChangeNotifier {
   String? _boundUid;
   String? _statusMessage;
   String? _errorMessage;
+  int? _lastSyncChangeCount;
+  String? _syncErrorCode;
+  int? _lastBlockedFreeCount;
 
   SyncViewModel({
     required this._repository,
@@ -64,6 +68,40 @@ class SyncViewModel extends ChangeNotifier {
     }
     final dt = DateTime.fromMillisecondsSinceEpoch(displayMs);
     return DateFormat('dd MMM yyyy, HH:mm').format(dt);
+  }
+
+  String localizedLastSynced(AppLocalizations l10n, String localeCode) {
+    final displayMs =
+        _lastSyncedDisplayMs > 0 ? _lastSyncedDisplayMs : _lastSyncedAtMs;
+    if (displayMs <= 0) {
+      return l10n.syncNever;
+    }
+    final dt = DateTime.fromMillisecondsSinceEpoch(displayMs);
+    if (localeCode.toLowerCase().startsWith('zh')) {
+      final hh = dt.hour.toString().padLeft(2, '0');
+      final mm = dt.minute.toString().padLeft(2, '0');
+      return '${dt.year}年${dt.month}月${dt.day}日 $hh:$mm';
+    }
+    return DateFormat('dd MMM yyyy, HH:mm').format(dt);
+  }
+
+  String? localizedStatusMessage(AppLocalizations l10n) {
+    final count = _lastSyncChangeCount;
+    if (count == null) return _statusMessage;
+    return count == 0 ? l10n.syncUpToDate : l10n.syncChangedCount(count);
+  }
+
+  String? localizedErrorMessage(AppLocalizations l10n) {
+    return switch (_syncErrorCode) {
+      'quota' => l10n.syncFreeQuotaReached(
+          _lastBlockedFreeCount ?? 0,
+          QuotaService.freeMaxCloudSyncTransactions,
+        ),
+      'offline' => l10n.syncOffline,
+      'timeout' => l10n.syncTimeout,
+      'generic' => l10n.syncFailed,
+      _ => _errorMessage,
+    };
   }
 
   void _safeNotify() {
@@ -128,6 +166,9 @@ class SyncViewModel extends ChangeNotifier {
   Future<void> bindUser(UserProfile? user) async {
     _statusMessage = null;
     _errorMessage = null;
+    _lastSyncChangeCount = null;
+    _syncErrorCode = null;
+    _lastBlockedFreeCount = null;
     _autoSyncTimer?.cancel();
     _autoSyncTimer = null;
     _pendingAutoSyncUser = null;
@@ -207,6 +248,7 @@ class SyncViewModel extends ChangeNotifier {
   Future<bool> syncNow({
     required UserProfile user,
     bool silent = false,
+    bool bypassFreeQuota = false,
   }) async {
     if (_isSyncing) return false;
 
@@ -216,12 +258,18 @@ class SyncViewModel extends ChangeNotifier {
     if (!silent) {
       _statusMessage = null;
       _errorMessage = null;
+      _lastSyncChangeCount = null;
+      _syncErrorCode = null;
+      _lastBlockedFreeCount = null;
     }
 
-    if (!user.isPro) {
+    if (!user.isPro && !bypassFreeQuota) {
       final activeTxCount = (await _repository.getTransactions(user.uid)).length;
       if (activeTxCount > QuotaService.freeMaxCloudSyncTransactions) {
         _statusMessage = null;
+        _lastSyncChangeCount = null;
+        _syncErrorCode = 'quota';
+        _lastBlockedFreeCount = activeTxCount;
         _errorMessage =
             'Free cloud sync supports up to ${QuotaService.freeMaxCloudSyncTransactions} active transactions (currently $activeTxCount/${QuotaService.freeMaxCloudSyncTransactions}). Upgrade to Pro for unlimited cloud sync.';
         _safeNotify();
@@ -234,6 +282,7 @@ class SyncViewModel extends ChangeNotifier {
 
     if (!_isOnline) {
       if (!silent) {
+        _syncErrorCode = 'offline';
         _errorMessage =
             'Offline mode: your changes are saved locally and will sync when online.';
         _safeNotify();
@@ -287,16 +336,21 @@ class SyncViewModel extends ChangeNotifier {
       _lastSyncedDisplayMs = nowMs;
       final totalChanges = localDelta.totalCount + appliedCount;
       if (!silent || totalChanges > 0) {
+        _lastSyncChangeCount = totalChanges;
         _statusMessage = totalChanges == 0
             ? 'Already up to date.'
             : 'Synced $totalChanges ${totalChanges == 1 ? 'change' : 'changes'}.';
       }
       _errorMessage = null;
+      _syncErrorCode = null;
+      _lastBlockedFreeCount = null;
       return true;
     } catch (e) {
       debugPrint('SpendWise sync failed (silent=$silent): $e');
       if (!_isDisposed) {
         _statusMessage = null;
+        _lastSyncChangeCount = null;
+        _syncErrorCode = e is TimeoutException ? 'timeout' : null;
         _errorMessage = _cleanError(e);
       }
       return false;

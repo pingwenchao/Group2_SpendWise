@@ -320,117 +320,82 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                     const SizedBox(height: 14),
 
-                    if (widget.onOpenAiAssistant != null) ...[
-                      InkWell(
-                        borderRadius:
-                            BorderRadius.circular(SpendWiseTheme.cardRadius),
-                        onTap: widget.onOpenAiAssistant,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
-                          ),
-                          decoration: SpendWiseTheme.elevatedCard(context),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 38,
-                                height: 38,
-                                decoration: BoxDecoration(
-                                  gradient: SpendWiseTheme.heroGradient,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: const Icon(
-                                  Icons.auto_awesome_rounded,
-                                  color: Color(0xFFFFD572),
-                                  size: 20,
-                                ),
+                    // 2b. Compact 2x2 Student Hub (AI Advisor, Health, Split, Recurring)
+                    if (widget.onOpenAiAssistant != null ||
+                        widget.onOpenFinancialHealth != null ||
+                        widget.onOpenBillSplitter != null ||
+                        widget.onOpenRecurringBills != null) ...[
+                      Builder(
+                        builder: (context) {
+                          final report = widget.onOpenFinancialHealth != null
+                              ? FinancialHealthService.evaluateFromViewModel(
+                                  vm,
+                                  currencyCode:
+                                      SpendWiseFormatters.activeCurrencyCode,
+                                )
+                              : null;
+                          final scoreColor = report == null
+                              ? scheme.primary
+                              : (report.totalScore >= 70
+                                  ? SpendWiseStatus.onTrack.color(context)
+                                  : (report.totalScore >= 50
+                                      ? SpendWiseStatus.nearLimit.color(context)
+                                      : SpendWiseStatus.overBudget
+                                          .color(context)));
+                          final tiles = <Widget>[
+                            if (widget.onOpenAiAssistant != null)
+                              _HubTile(
+                                icon: Icons.auto_awesome_rounded,
+                                color: SpendWiseTheme.brandTeal,
+                                title: l10n.hubAiShort,
+                                subtitle: l10n.aiTitle,
+                                onTap: widget.onOpenAiAssistant!,
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                            if (widget.onOpenFinancialHealth != null &&
+                                report != null)
+                              _HubTile(
+                                icon: Icons.health_and_safety_rounded,
+                                color: scoreColor,
+                                title: l10n.hubHealthShort,
+                                subtitle: '${report.totalScore}/100 · ${report.grade}',
+                                onTap: widget.onOpenFinancialHealth!,
+                              ),
+                            if (widget.onOpenBillSplitter != null)
+                              _HubTile(
+                                icon: Icons.receipt_long_rounded,
+                                color: const Color(CategoryColorPalette.sapphire),
+                                title: l10n.hubSplitShort,
+                                subtitle: 'SC/SST',
+                                onTap: widget.onOpenBillSplitter!,
+                              ),
+                            if (widget.onOpenRecurringBills != null)
+                              _HubTile(
+                                icon: Icons.event_repeat_rounded,
+                                color: const Color(CategoryColorPalette.amber),
+                                title: l10n.hubBillsShort,
+                                subtitle: '${vm.recurringRules.length}',
+                                onTap: widget.onOpenRecurringBills!,
+                              ),
+                          ];
+                          return Column(
+                            children: [
+                              for (int i = 0; i < tiles.length; i += 2) ...[
+                                if (i > 0) const SizedBox(height: 8),
+                                Row(
                                   children: [
-                                    Text(
-                                      l10n.aiHomeCardTitle,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: theme.textTheme.titleSmall?.copyWith(
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                    Text(
-                                      l10n.aiHomeCardSubtitle,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: theme.textTheme.bodySmall?.copyWith(
-                                        color: scheme.onSurfaceVariant,
-                                      ),
+                                    Expanded(child: tiles[i]),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: i + 1 < tiles.length
+                                          ? tiles[i + 1]
+                                          : const SizedBox.shrink(),
                                     ),
                                   ],
                                 ),
-                              ),
-                              Icon(
-                                Icons.chevron_right_rounded,
-                                color: scheme.onSurfaceVariant,
-                              ),
+                              ],
                             ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                    ],
-
-                    if (widget.onOpenBillSplitter != null ||
-                        widget.onOpenRecurringBills != null) ...[
-                      Row(
-                        children: [
-                          if (widget.onOpenBillSplitter != null)
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: widget.onOpenBillSplitter,
-                                style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 10,
-                                  ),
-                                ),
-                                icon: const Icon(
-                                  Icons.receipt_long_rounded,
-                                  size: 18,
-                                ),
-                                label: Text(
-                                  l10n.splitterTitle,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ),
-                          if (widget.onOpenBillSplitter != null &&
-                              widget.onOpenRecurringBills != null)
-                            const SizedBox(width: 8),
-                          if (widget.onOpenRecurringBills != null)
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: widget.onOpenRecurringBills,
-                                style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 10,
-                                  ),
-                                ),
-                                icon: const Icon(
-                                  Icons.event_repeat_rounded,
-                                  size: 18,
-                                ),
-                                label: Text(
-                                  l10n.recurringShortTitle,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ),
-                        ],
+                          );
+                        },
                       ),
                       const SizedBox(height: 12),
                     ],
@@ -507,85 +472,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                    ],
-
-                    if (widget.onOpenFinancialHealth != null) ...[
-                      Builder(
-                        builder: (context) {
-                          final report =
-                              FinancialHealthService.evaluateFromViewModel(
-                            vm,
-                            currencyCode: SpendWiseFormatters.activeCurrencyCode,
-                          );
-                          final scoreColor = report.totalScore >= 70
-                              ? SpendWiseStatus.onTrack.color(context)
-                              : (report.totalScore >= 50
-                                  ? SpendWiseStatus.nearLimit.color(context)
-                                  : SpendWiseStatus.overBudget.color(context));
-                          return InkWell(
-                            borderRadius: BorderRadius.circular(
-                              SpendWiseTheme.cardRadius,
-                            ),
-                            onTap: widget.onOpenFinancialHealth,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 12,
-                              ),
-                              decoration: SpendWiseTheme.elevatedCard(context),
-                              child: Row(
-                                children: [
-                                  CircleAvatar(
-                                    radius: 20,
-                                    backgroundColor:
-                                        scoreColor.withValues(alpha: 0.14),
-                                    child: Text(
-                                      '${report.totalScore}',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        color: scoreColor,
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          '${l10n.healthCardTitle} · ${report.grade}',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: theme.textTheme.titleSmall
-                                              ?.copyWith(
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                        ),
-                                        Text(
-                                          '${l10n.healthProjectedEnd}: ${SpendWiseFormatters.formatMyr(report.forecast.projectedMonthEndExpense)}',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: theme.textTheme.bodySmall
-                                              ?.copyWith(
-                                            color: scheme.onSurfaceVariant,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Icon(
-                                    Icons.chevron_right_rounded,
-                                    color: scheme.onSurfaceVariant,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 14),
                     ],
 
                     // 3. Pro Budget Alert Banner (80%/100%)
@@ -1862,6 +1748,80 @@ class _RecentTransactionRow extends StatelessWidget {
                       ),
                     ),
                 ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HubTile extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _HubTile({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Semantics(
+      button: true,
+      label: '$title $subtitle',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(SpendWiseTheme.cardRadius),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: SpendWiseTheme.elevatedCard(context),
+          child: Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, color: color, size: 18),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

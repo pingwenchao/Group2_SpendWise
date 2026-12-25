@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/l10n_extensions.dart';
+import '../models/currency_config.dart';
 import '../models/recurring_rule.dart';
 import '../models/transaction_item.dart';
 import '../models/user_profile.dart';
@@ -89,7 +90,7 @@ class RecurringBillsScreen extends StatelessWidget {
       body: SafeArea(
         top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 680),
@@ -110,8 +111,21 @@ class RecurringBillsScreen extends StatelessWidget {
                             category: vm.categoryById[rule.categoryId],
                             daysUntilDue: rule.daysUntilDue(now),
                             localeCode: localeCode,
-                            onToggleActive: (active) =>
-                                vm.toggleRecurringRuleActive(rule.id, active),
+                            onToggleActive: (active) async {
+                              try {
+                                await vm.toggleRecurringRuleActive(
+                                  rule.id,
+                                  active,
+                                );
+                              } catch (e) {
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context)
+                                  ..hideCurrentSnackBar()
+                                  ..showSnackBar(
+                                    SnackBar(content: Text('$e')),
+                                  );
+                              }
+                            },
                             onMarkPaid: () async {
                               try {
                                 final saved =
@@ -199,9 +213,11 @@ class RecurringBillsScreen extends StatelessWidget {
     RecurringRule? existing,
   }) async {
     final formKey = GlobalKey<FormState>();
+    final decimals =
+        CurrencyCatalog.byCode(SpendWiseFormatters.activeCurrencyCode).decimals;
     final titleController = TextEditingController(text: existing?.title ?? '');
     final amountController = TextEditingController(
-      text: existing != null ? existing.amount.toStringAsFixed(2) : '',
+      text: existing != null ? existing.amount.toStringAsFixed(decimals) : '',
     );
     TransactionType type = existing?.type ?? TransactionType.expense;
     RecurringFrequency frequency =
@@ -264,20 +280,27 @@ class RecurringBillsScreen extends StatelessWidget {
                     TextFormField(
                       controller: amountController,
                       keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
+                          TextInputType.numberWithOptions(decimal: decimals > 0),
                       inputFormatters: [
                         FilteringTextInputFormatter.allow(
-                          RegExp(r'^\d*\.?\d{0,2}'),
+                          decimals == 0
+                              ? RegExp(r'^\d*')
+                              : RegExp(r'^\d*\.?\d{0,2}'),
                         ),
                       ],
                       decoration: InputDecoration(
-                        labelText: dL10n.addExpenseAmount,
+                        labelText: type == TransactionType.income
+                            ? dL10n.addIncomeAmount
+                            : dL10n.addExpenseAmount,
                         prefixText: prefix,
                       ),
                       validator: (raw) {
                         final val = double.tryParse((raw ?? '').trim());
                         if (val == null || val <= 0) {
                           return dL10n.addAmountHintPositive;
+                        }
+                        if (val > FinanceViewModel.maxTransactionAmount) {
+                          return dL10n.addAmountHintMax;
                         }
                         return null;
                       },
@@ -371,16 +394,25 @@ class RecurringBillsScreen extends StatelessWidget {
     );
 
     if (confirmed == true && categoryId != null) {
-      await vm.saveRecurringRule(
-        id: existing?.id,
-        title: titleController.text.trim(),
-        amount: double.parse(amountController.text.trim()),
-        categoryId: categoryId!,
-        type: type,
-        frequency: frequency,
-        nextDueDate: nextDue,
-        isActive: existing?.isActive ?? true,
-      );
+      try {
+        await vm.saveRecurringRule(
+          id: existing?.id,
+          title: titleController.text.trim(),
+          amount: double.parse(amountController.text.trim()),
+          categoryId: categoryId!,
+          type: type,
+          frequency: frequency,
+          nextDueDate: nextDue,
+          isActive: existing?.isActive ?? true,
+        );
+        HapticFeedback.lightImpact();
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text('$e')));
+        }
+      }
     }
     titleController.dispose();
     amountController.dispose();
@@ -417,7 +449,16 @@ class RecurringBillsScreen extends StatelessWidget {
       },
     );
     if (ok == true) {
-      await vm.deleteRecurringRule(rule.id);
+      try {
+        await vm.deleteRecurringRule(rule.id);
+        HapticFeedback.lightImpact();
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text('$e')));
+        }
+      }
     }
   }
 }

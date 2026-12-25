@@ -330,7 +330,7 @@ void main() {
         context: ctx,
         languageCode: 'zh',
       );
-      expect(zhTop, contains('Food'));
+      expect(zhTop, contains('餐饮'));
       expect(zhTop, contains('RM 250.00'));
     });
 

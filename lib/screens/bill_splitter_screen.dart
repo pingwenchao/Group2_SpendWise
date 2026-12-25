@@ -7,6 +7,7 @@ import '../l10n/l10n_extensions.dart';
 import '../services/bill_splitter_service.dart';
 import '../theme/spendwise_theme.dart';
 import '../utils/formatters.dart';
+import '../viewmodels/finance_viewmodel.dart';
 import '../viewmodels/settings_viewmodel.dart';
 
 /// 100% Free Malaysian Makan Bill Splitter supporting Service Charge 10%,
@@ -71,7 +72,8 @@ class _BillSplitterScreenState extends State<BillSplitterScreen> {
   BillSplitCalculation _compute(BuildContext context) {
     final l10n = context.l10n;
     if (_mode == SplitMode.equal) {
-      final raw = double.tryParse(_equalAmountController.text.trim()) ?? 0.0;
+      final raw = (double.tryParse(_equalAmountController.text.trim()) ?? 0.0)
+          .clamp(0.0, FinanceViewModel.maxTransactionAmount);
       final diners = [
         for (int i = 0; i < _equalCount; i++)
           BillParticipant(
@@ -97,7 +99,9 @@ class _BillSplitterScreenState extends State<BillSplitterScreen> {
           name: p.nameController.text.trim().isNotEmpty
               ? p.nameController.text.trim()
               : l10n.splitterFriendDefault(1),
-          customSubtotal: double.tryParse(p.amountController.text.trim()) ?? 0.0,
+          customSubtotal:
+              (double.tryParse(p.amountController.text.trim()) ?? 0.0)
+                  .clamp(0.0, FinanceViewModel.maxTransactionAmount),
         ),
     ];
     return BillSplitterService.calculate(

@@ -101,6 +101,16 @@ class FirestoreCloudSyncBackend implements CloudSyncBackend {
     }
   }
 
+  Future<QuerySnapshot<Map<String, dynamic>>> _fetchSubcollection(
+    CollectionReference<Map<String, dynamic>> col,
+    int sinceMs,
+  ) {
+    const serverOnly = GetOptions(source: Source.server);
+    final query =
+        sinceMs > 0 ? col.where('updatedAt', isGreaterThan: sinceMs) : col;
+    return query.get(serverOnly).timeout(networkTimeout);
+  }
+
   @override
   Future<SyncBundle> pullChanges({
     required String uid,
@@ -108,28 +118,12 @@ class FirestoreCloudSyncBackend implements CloudSyncBackend {
   }) async {
     final userRef = _userDoc(uid);
 
-    const serverOnly = GetOptions(source: Source.server);
     final snapshots = await Future.wait([
-      userRef
-          .collection(_categoriesSubcollection)
-          .get(serverOnly)
-          .timeout(networkTimeout),
-      userRef
-          .collection(_transactionsSubcollection)
-          .get(serverOnly)
-          .timeout(networkTimeout),
-      userRef
-          .collection(_budgetsSubcollection)
-          .get(serverOnly)
-          .timeout(networkTimeout),
-      userRef
-          .collection(_goalsSubcollection)
-          .get(serverOnly)
-          .timeout(networkTimeout),
-      userRef
-          .collection(_recurringSubcollection)
-          .get(serverOnly)
-          .timeout(networkTimeout),
+      _fetchSubcollection(userRef.collection(_categoriesSubcollection), sinceMs),
+      _fetchSubcollection(userRef.collection(_transactionsSubcollection), sinceMs),
+      _fetchSubcollection(userRef.collection(_budgetsSubcollection), sinceMs),
+      _fetchSubcollection(userRef.collection(_goalsSubcollection), sinceMs),
+      _fetchSubcollection(userRef.collection(_recurringSubcollection), sinceMs),
     ]);
 
     List<T> parseDocs<T>(

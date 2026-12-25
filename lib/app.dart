@@ -404,10 +404,13 @@ class _SpendWiseRootGateState extends State<_SpendWiseRootGate>
     }
 
     if (user == null) {
+      final l10n = context.l10n;
       return AuthScreen(
         isFirebaseBacked: authVm.isFirebaseBacked,
         isLoading: authVm.isLoading,
-        errorMessage: authVm.errorMessage,
+        errorMessage: authVm.errorMessage != null
+            ? localizeAuthError(l10n, authVm.errorMessage!)
+            : null,
         isDarkMode: themeVm.isDarkMode,
         onSignIn: (email, password) =>
             authVm.signIn(email: email, password: password),
@@ -489,25 +492,26 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
       return null;
     }
 
+    final l10n = context.l10n;
     if (result.status == ReceiptCaptureStatus.permissionPermanentlyDenied) {
       _showSnack(
-        result.errorMessage ?? 'Camera permission is permanently denied.',
+        result.errorMessage ?? l10n.receiptCamPermDenied,
         action: SnackBarAction(
-          label: 'Settings',
+          label: l10n.commonSettings,
           onPressed: () {
             unawaited(widget.cameraService.openSettings());
           },
         ),
       );
       return ReceiptAttachmentData(
-        message: result.errorMessage,
+        message: result.errorMessage ?? l10n.receiptCamPermDenied,
         isError: true,
       );
     }
 
     if (!result.isCaptured) {
       return ReceiptAttachmentData(
-        message: result.errorMessage ?? 'Unable to attach receipt image.',
+        message: result.errorMessage ?? l10n.receiptAttachFailed,
         isError: true,
       );
     }
@@ -526,7 +530,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
       thumbBase64: thumbBase64,
       fileSizeBytes: result.fileSizeBytes,
       bytes: result.bytes,
-      message: 'Receipt attached$sizeText',
+      message: l10n.receiptAttachedMsg(sizeText),
       isError: false,
     );
   }
@@ -584,14 +588,14 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
     }
 
     // Do not consume scan quota if no API key is configured.
-    final byok = await quotaService.getUserGeminiApiKey();
+    final byok = await quotaService.getUserGeminiApiKey(uid: user.uid);
     if (!widget.aiAdvisorService.hasEffectiveApiKey(overrideApiKey: byok)) {
       return const ReceiptScanResult(
         errorMessage: AiAdvisorService.noApiKeyCode,
       );
     }
 
-    final allowed = await quotaService.consumeAiScan(user);
+    final allowed = await quotaService.canUseAiScan(user);
     if (!allowed) {
       if (mounted) {
         await showDialog<void>(
@@ -622,23 +626,27 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
     final categoryNames = [
       for (final c in categories) c.name,
     ];
-    return widget.aiAdvisorService.extractReceiptFromImage(
+    final scanned = await widget.aiAdvisorService.extractReceiptFromImage(
       imageBytes: imageBytes,
       categoryNames: categoryNames,
       baseCurrencyCode: settingsVm.currencyCode,
       overrideApiKey: byok,
     );
+    if (scanned.isSuccess) {
+      await quotaService.consumeAiScan(user);
+    }
+    return scanned;
   }
 
   Future<void> _openAiAssistant() async {
-    final authVm = context.read<AuthViewModel>();
-    final user = authVm.currentUser ?? widget.user;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => AiAssistantScreen(
-          user: user,
-          aiService: widget.aiAdvisorService,
-          onOpenPlans: () => unawaited(_openProUpgrade()),
+        builder: (_) => Consumer<AuthViewModel>(
+          builder: (_, vm, _) => AiAssistantScreen(
+            user: vm.currentUser ?? widget.user,
+            aiService: widget.aiAdvisorService,
+            onOpenPlans: () => unawaited(_openProUpgrade()),
+          ),
         ),
       ),
     );
@@ -717,14 +725,14 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
   }
 
   Future<void> _openFinancialHealth() async {
-    final authVm = context.read<AuthViewModel>();
-    final user = authVm.currentUser ?? widget.user;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => FinancialHealthScreen(
-          user: user,
-          aiService: widget.aiAdvisorService,
-          onOpenPlans: () => unawaited(_openProUpgrade()),
+        builder: (_) => Consumer<AuthViewModel>(
+          builder: (_, vm, _) => FinancialHealthScreen(
+            user: vm.currentUser ?? widget.user,
+            aiService: widget.aiAdvisorService,
+            onOpenPlans: () => unawaited(_openProUpgrade()),
+          ),
         ),
       ),
     );
@@ -1017,7 +1025,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         _showSnack(l10n.profilePdfShared);
       }
     } catch (e) {
-      _showSnack('PDF export failed: $e');
+      _showSnack(l10n.exportFailedMsg('PDF', '$e'));
     } finally {
       if (mounted) {
         setState(() => _isExportingPdf = false);
@@ -1042,7 +1050,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         _showSnack(l10n.profileCsvShared);
       }
     } catch (e) {
-      _showSnack('CSV export failed: $e');
+      _showSnack(l10n.exportFailedMsg('CSV', '$e'));
     } finally {
       if (mounted) {
         setState(() => _isExportingCsv = false);
@@ -1051,6 +1059,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
   }
 
   Future<void> _syncNow() async {
+    final l10n = context.l10n;
     final authVm = context.read<AuthViewModel>();
     final syncVm = context.read<SyncViewModel>();
     final financeVm = context.read<FinanceViewModel>();
@@ -1060,7 +1069,8 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
     if (ok && mounted) {
       await financeVm.refreshAll();
     }
-    final msg = syncVm.statusMessage ?? syncVm.errorMessage;
+    final msg = syncVm.localizedStatusMessage(l10n) ??
+        syncVm.localizedErrorMessage(l10n);
     if (msg != null) {
       _showSnack(msg);
     }
@@ -1172,9 +1182,9 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         isFirebaseBacked: authVm.isFirebaseBacked,
         isOnline: syncVm.isOnline,
         isSyncing: syncVm.isSyncing,
-        formattedLastSynced: syncVm.formattedLastSynced,
-        syncStatusMessage: syncVm.statusMessage,
-        syncErrorMessage: syncVm.errorMessage,
+        formattedLastSynced: syncVm.localizedLastSynced(l10n, localeCode),
+        syncStatusMessage: syncVm.localizedStatusMessage(l10n),
+        syncErrorMessage: syncVm.localizedErrorMessage(l10n),
         selectedMonthLabel: SpendWiseFormatters.formatMonthLabel(
           financeVm.selectedMonth,
           localeCode: localeCode,
@@ -1292,7 +1302,11 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         onClearDemoData: () async {
           final currentUser = authVm.currentUser ?? user;
           if (syncVm.isOnline) {
-            await syncVm.syncNow(user: currentUser, silent: true);
+            await syncVm.syncNow(
+              user: currentUser,
+              silent: true,
+              bypassFreeQuota: true,
+            );
             if (!mounted) return;
             await financeVm.refreshAll();
             if (!mounted) return;
@@ -1305,12 +1319,15 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
           for (final fileName in receiptFiles) {
             await widget.cameraService.deleteReceiptFile(fileName);
           }
-          final synced = await syncVm.syncNow(user: currentUser);
+          final synced = await syncVm.syncNow(
+            user: currentUser,
+            bypassFreeQuota: true,
+          );
           _showSnack(
             synced
                 ? l10n.profileAllClearedSynced
                 : l10n.profileAllClearedSyncPending(
-                    syncVm.errorMessage ?? l10n.commonOffline,
+                    syncVm.localizedErrorMessage(l10n) ?? l10n.commonOffline,
                   ),
           );
         },

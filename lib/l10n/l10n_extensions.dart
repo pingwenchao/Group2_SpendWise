@@ -56,3 +56,19 @@ extension PlanTierL10n on PlanTier {
         PlanTier.ultra => l10n.commonUltraBadge,
       };
 }
+
+/// Maps English backend auth error strings to localized ARB messages.
+String localizeAuthError(AppLocalizations l10n, String raw) {
+  final lower = raw.toLowerCase();
+  if (lower.contains('valid email')) return l10n.authErrEmailInvalid;
+  if (lower.contains('no account found')) return l10n.authErrUserNotFound;
+  if (lower.contains('incorrect password')) return l10n.authErrWrongPassword;
+  if (lower.contains('invalid email or password')) {
+    return l10n.authErrInvalidCredential;
+  }
+  if (lower.contains('already registered')) return l10n.authErrEmailInUse;
+  if (lower.contains('too weak')) return l10n.authErrWeakPassword;
+  if (lower.contains('too many attempts')) return l10n.authErrTooManyRequests;
+  if (lower.contains('network error')) return l10n.authErrNetwork;
+  return raw;
+}

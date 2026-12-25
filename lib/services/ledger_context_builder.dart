@@ -259,6 +259,8 @@ class LedgerContextBuilder {
     final q = question.toLowerCase();
     String fmt(double amount) =>
         SpendWiseFormatters.formatMoney(amount, currencyCode: context.currencyCode);
+    String catLabel(String name) =>
+        CategoryItem.localizedDefaultName(name, isZh ? 'zh' : 'en');
     final monthLabel = SpendWiseFormatters.formatMonthLabel(
       context.selectedMonth,
       localeCode: isZh ? 'zh' : 'en',
@@ -320,7 +322,7 @@ class LedgerContextBuilder {
         final diff = b.limit - b.spent;
         if (isZh) {
           final status = diff >= 0 ? '剩余 ${fmt(diff)}' : '超出 ${fmt(-diff)}';
-          final scope = b.scope == 'Overall' ? '月度总预算' : b.scope;
+          final scope = b.scope == 'Overall' ? '月度总预算' : catLabel(b.scope);
           lines.add('• $scope：已用 ${fmt(b.spent)} / ${fmt(b.limit)}（${b.percent}%），$status');
         } else {
           final status =
@@ -340,15 +342,16 @@ class LedgerContextBuilder {
             : 'No expense categories recorded in $monthLabel yet.';
       }
       final top = context.categoryExpenses.first;
+      final topName = catLabel(top.name);
       final lines = <String>[
         isZh
-            ? '$monthLabel支出最多的分类是「${top.name}」，共 ${fmt(top.amount)}（占总支出 ${top.sharePercent}%）。'
+            ? '$monthLabel支出最多的分类是「$topName」，共 ${fmt(top.amount)}（占总支出 ${top.sharePercent}%）。'
             : 'Your top expense category in $monthLabel is ${top.name} at ${fmt(top.amount)} (${top.sharePercent}% of total spending).',
       ];
       if (context.topExpenses.isNotEmpty) {
         lines.add(isZh ? '\n单笔最大支出：' : '\nBiggest individual expenses:');
         for (final tx in context.topExpenses.take(3)) {
-          final label = tx.note.isNotEmpty ? tx.note : tx.category;
+          final label = tx.note.isNotEmpty ? tx.note : catLabel(tx.category);
           lines.add('• ${tx.date} $label：${fmt(tx.amount)}');
         }
       }
@@ -374,9 +377,10 @@ class LedgerContextBuilder {
       }
       if (context.categoryExpenses.isNotEmpty) {
         final top = context.categoryExpenses.first;
+        final topName = catLabel(top.name);
         lines.add(
           isZh
-              ? '\n省钱建议：尝试将「${top.name}」支出减少 15%，本月大约可多存下 ${fmt(top.amount * 0.15)}。'
+              ? '\n省钱建议：尝试将「$topName」支出减少 15%，本月大约可多存下 ${fmt(top.amount * 0.15)}。'
               : '\nTip: Trimming ${top.name} spending by 15% could save about ${fmt(top.amount * 0.15)} this month.',
         );
       }
@@ -386,7 +390,7 @@ class LedgerContextBuilder {
     if (asksSpend) {
       final topPart = context.categoryExpenses.isNotEmpty
           ? (isZh
-              ? '最大支出分类是「${context.categoryExpenses.first.name}」（${fmt(context.categoryExpenses.first.amount)}，${context.categoryExpenses.first.sharePercent}%）。'
+              ? '最大支出分类是「${catLabel(context.categoryExpenses.first.name)}」（${fmt(context.categoryExpenses.first.amount)}，${context.categoryExpenses.first.sharePercent}%）。'
               : 'Top category is ${context.categoryExpenses.first.name} (${fmt(context.categoryExpenses.first.amount)}, ${context.categoryExpenses.first.sharePercent}%).')
           : '';
       return isZh
@@ -397,7 +401,7 @@ class LedgerContextBuilder {
     // Default holistic overview + actionable student saving tip.
     final tipLine = context.categoryExpenses.isNotEmpty
         ? (isZh
-            ? '建议：关注占比最高的「${context.categoryExpenses.first.name}」（${context.categoryExpenses.first.sharePercent}%），适当减少 10% 可多结余 ${fmt(context.categoryExpenses.first.amount * 0.10)}。'
+            ? '建议：关注占比最高的「${catLabel(context.categoryExpenses.first.name)}」（${context.categoryExpenses.first.sharePercent}%），适当减少 10% 可多结余 ${fmt(context.categoryExpenses.first.amount * 0.10)}。'
             : 'Tip: Focus on ${context.categoryExpenses.first.name} (${context.categoryExpenses.first.sharePercent}% of spending) — cutting 10% frees up ${fmt(context.categoryExpenses.first.amount * 0.10)}.')
         : (isZh
             ? '继续保持记账习惯，每周复盘一次预算进度。'

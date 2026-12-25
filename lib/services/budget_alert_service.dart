@@ -117,6 +117,7 @@ abstract final class BudgetAlertService {
           dialogContext,
           AppLocalizations,
         );
+        final lang = Localizations.localeOf(dialogContext).languageCode;
         return AlertDialog(
           scrollable: true,
           title: Text(l10n?.alertDialogTitle ?? 'Budget alert'),
@@ -130,7 +131,7 @@ abstract final class BudgetAlertService {
                   title: Text(
                     e.budget.isOverall && l10n != null
                         ? l10n.budgetsOverallTitle
-                        : e.label,
+                        : CategoryItem.localizedDefaultName(e.label, lang),
                   ),
                   subtitle: Text(
                     l10n != null

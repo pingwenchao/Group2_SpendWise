@@ -67,7 +67,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     final financeVm = context.read<FinanceViewModel>();
     final settingsVm = context.read<SettingsViewModel>();
 
-    final allowed = await quotaService.consumeAiChat(widget.user);
+    final allowed = await quotaService.canUseAiChat(widget.user);
     if (!mounted) return;
     if (!allowed) {
       await _showQuotaExhaustedDialog(l10n);
@@ -91,7 +91,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
       financeVm,
       currencyCode: settingsVm.currencyCode,
     );
-    final byok = await quotaService.getUserGeminiApiKey();
+    final byok = await quotaService.getUserGeminiApiKey(uid: widget.user.uid);
 
     final reply = await widget.aiService.askLedgerQuestion(
       question: question,
@@ -100,6 +100,10 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
       languageCode: lang,
       overrideApiKey: byok,
     );
+
+    if (reply.usedCloudAi) {
+      await quotaService.consumeAiChat(widget.user);
+    }
 
     if (!mounted) return;
     setState(() {
@@ -143,7 +147,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
 
   Future<void> _openApiKeyDialog() async {
     final quotaService = context.read<QuotaService>();
-    final existing = await quotaService.getUserGeminiApiKey();
+    final existing = await quotaService.getUserGeminiApiKey(uid: widget.user.uid);
     if (!mounted) return;
     final controller = TextEditingController(text: existing ?? '');
     bool obscure = true;
@@ -219,14 +223,17 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     if (action == null || !mounted) return;
     final l10n = context.l10n;
     if (action.clear || (action.value?.isEmpty ?? true)) {
-      await quotaService.setUserGeminiApiKey(null);
+      await quotaService.setUserGeminiApiKey(null, uid: widget.user.uid);
       if (mounted) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(l10n.aiByokCleared)));
       }
     } else {
-      await quotaService.setUserGeminiApiKey(action.value);
+      await quotaService.setUserGeminiApiKey(
+        action.value,
+        uid: widget.user.uid,
+      );
       if (mounted) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()

@@ -642,6 +642,12 @@ class SqliteSpendWiseRepository implements SpendWiseRepository {
             where: 'uid = ? AND categoryId = ? AND isDeleted = 0',
             whereArgs: [uid, category.id],
           );
+          await txn.update(
+            AppDatabase.tableRecurringRules,
+            {'categoryId': dup.id, 'updatedAt': ts, 'needsSync': 1},
+            where: 'uid = ? AND categoryId = ? AND isDeleted = 0',
+            whereArgs: [uid, category.id],
+          );
           return true;
         } else {
           // Incoming category wins; move transactions from duplicate local category.
@@ -660,6 +666,12 @@ class SqliteSpendWiseRepository implements SpendWiseRepository {
           await txn.update(
             AppDatabase.tableBudgets,
             {'isDeleted': 1, 'updatedAt': ts, 'needsSync': 1},
+            where: 'uid = ? AND categoryId = ? AND isDeleted = 0',
+            whereArgs: [uid, dup.id],
+          );
+          await txn.update(
+            AppDatabase.tableRecurringRules,
+            {'categoryId': category.id, 'updatedAt': ts, 'needsSync': 1},
             where: 'uid = ? AND categoryId = ? AND isDeleted = 0',
             whereArgs: [uid, dup.id],
           );

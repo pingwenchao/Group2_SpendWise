@@ -16,7 +16,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appTagline => '专为学生打造的智能记账助手';
 
   @override
-  String get appFooterVersion => 'SpendWise v1.3.0 · 离线优先个人财务';
+  String get appFooterVersion => 'SpendWise v1.3.1 · 离线优先个人财务';
 
   @override
   String get navHome => '首页';
@@ -1700,4 +1700,78 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get healthUltraLocked =>
       '深度 AI 异常诊断为 SpendWise Ultra 专属权益（RM 9.90/月）。';
+
+  @override
+  String get syncNever => '尚未同步';
+
+  @override
+  String get syncUpToDate => '已是最新状态。';
+
+  @override
+  String syncChangedCount(int count) {
+    return '已同步 $count 项更改。';
+  }
+
+  @override
+  String get syncTimeout => '同步超时。数据已安全保存在本机，请检查网络后重试。';
+
+  @override
+  String get syncOffline => '当前离线：更改已保存在本机，联网后将自动同步。';
+
+  @override
+  String get syncFailed => '云端同步失败，请稍后重试。';
+
+  @override
+  String syncFreeQuotaReached(int used, int max) {
+    return '免费版云同步最多支持 $max 条有效账单（当前 $used/$max），升级 Pro 可无限同步。';
+  }
+
+  @override
+  String receiptAttachedMsg(String size) {
+    return '已附加小票$size';
+  }
+
+  @override
+  String get receiptAttachFailed => '无法附加小票图片。';
+
+  @override
+  String get receiptCamPermDenied => '相机权限已被永久拒绝。';
+
+  @override
+  String exportFailedMsg(String kind, String error) {
+    return '$kind 导出失败：$error';
+  }
+
+  @override
+  String get authErrInvalidCredential => '邮箱或密码不正确，请检查后重试。';
+
+  @override
+  String get authErrUserNotFound => '未找到该邮箱对应的账户。';
+
+  @override
+  String get authErrWrongPassword => '密码不正确，请重试。';
+
+  @override
+  String get authErrEmailInUse => '该邮箱已注册，请直接登录。';
+
+  @override
+  String get authErrWeakPassword => '密码过于简单，至少需要 6 位字符。';
+
+  @override
+  String get authErrTooManyRequests => '尝试次数过多，请稍候再试。';
+
+  @override
+  String get authErrNetwork => '网络异常，请检查网络连接。';
+
+  @override
+  String get hubAiShort => 'AI 顾问';
+
+  @override
+  String get hubHealthShort => '健康评分';
+
+  @override
+  String get hubSplitShort => 'AA 分账';
+
+  @override
+  String get hubBillsShort => '周期账单';
 }

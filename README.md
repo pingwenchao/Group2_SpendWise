@@ -23,10 +23,23 @@ An offline-first personal finance and receipt tracker for Malaysian university s
   - **Camera Receipts:** On-demand `CAMERA` permission (`permission_handler`), `1280×1280` / quality `75` compression (`image_picker`), private `receipts/` storage with path-traversal protection, gallery/manual/settings fallback, and full-screen `InteractiveViewer` (`1.0x–4.5x`) zoom.
   - **Optional Compact Cloud Thumbnails:** Week 8 `dart:ui` `instantiateImageCodec` progressive resizer (`400 → 320 → 240 → 180`) producing `<150 KB` Base64 thumbnails safe for Firebase's free Spark plan (off by default for privacy).
   - **Text-to-Speech (TTS) Summary:** One-tap accessible monthly financial summary narration (`flutter_tts`) on the Dashboard Hero card with headless/emulator safety.
-- **SpendWise Pro Pack (Business Feature — RM 5.90/month or RM 49.90/year concept):**
-  - Dedicated Free vs. Pro comparison screen (`ProUpgradeScreen`) with billing toggle & honest Academic Demo notice.
-  - Login-triggered & manual **Firebase Cloud Backup & Sync** (`users/{uid}/...`, `updatedAt` delta cursor via `maxUpdatedAt`, `isDeleted` tombstones, chunked `WriteBatch`, strict UID isolation).
-  - Instant **80% / 100% in-app budget alerts** (`BudgetAlertService.showNewlyCrossedAlerts`), one-tap **A4 PDF & CSV export** (`csv 8.1`, `pdf 3.14`, `share_plus 13.3`, with CSV formula-injection protection), and **Savings Goals** (`SavingsGoalCard`) with top-ups.
+- **SpendWise Plans — 3-Tier Membership & Real Quota Engine (RM 0 / RM 5.90 / RM 9.90 concept):**
+  - Dedicated bilingual `Free / Pro / Ultra` comparison screen (`ProUpgradeScreen`) with billing toggle & honest Academic Demo 3-way switcher.
+  - **Free:** Unlimited local SQLite, up to **50** cloud-synced records (`X/50` progress bar), **CSV export**, **1** savings goal, **2** recurring bills, **3** AI chats/mo, **2** AI receipt scans/mo, and Makan Bill Splitter.
+  - **Pro (`RM 5.90/mo` or `RM 49.90/yr`):** Unlimited cloud sync & optional `<150 KB` thumbnails, **5** savings goals, unlimited recurring bills, PDF + CSV export, instant **80% / 100% budget alerts**, **30** AI chats/mo, and **15** AI receipt scans/mo.
+  - **Ultra (`RM 9.90/mo` or `RM 89.90/yr`):** Everything in Pro + unlimited AI chats, unlimited AI receipt scans, unlimited savings goals, and deep **Ultra AI Anomaly Diagnosis**.
+- **Phase 1 — Bilingual i18n (EN/ZH) & Full Multi-Currency (`v1.1.0`):**
+  - Complete English & Simplified Chinese localization (`flutter_localizations` + ARB) across screens, dialogs, sync/auth messages, built-in category search, and TTS summaries.
+  - **8 Currencies** (`MYR`, `CNY`, `USD`, `SGD`, `GBP`, `EUR`, `JPY`, `AUD`) with live/offline FX (`ExchangeRateService`), base currency switching, per-transaction foreign currency conversion (`originalAmount`/`originalCurrency`), UTF-8 BOM CSV export, and ASCII-safe PDF export.
+- **Phase 2 — Gemini 2.5 Flash AI Financial Advisor & Receipt Auto-Fill (`v1.2.0`):**
+  - Exact sen-computed, PII-free ledger context (`LedgerContextBuilder`) with multi-turn Q&A (`AiAssistantScreen`), quick prompts, TTS read-aloud, and automatic **Offline Smart Mode** fallback (never burns cloud quota on offline fallback or errors).
+  - 1-tap **AI Scan & Auto-Fill** on receipt photos inside `AddTransactionScreen` with PNG/WebP/JPEG MIME detection and confirmation dialog.
+  - Supports build-time `GEMINI_API_KEY` GitHub Secret (`--dart-define`) and per-UID in-app BYOK key storage.
+- **Phase 3 — Student Efficiency Tools & SQLite v4 (`v1.3.0`–`v1.3.1`):**
+  - **Makan Bill Splitter** (100% Free): Exact integer-sen Equal/Custom splitting with optional **10% Service Charge** and **6% SST**, Copy/Share, and 1-tap Log My Share.
+  - **Recurring Bills & Subscriptions**: SQLite v4 (`recurring_rules`) + incremental Firestore `users/{uid}/recurring_rules` sync, weekly/monthly cadence, pause toggle, 1-tap Mark Paid, and Dashboard 7-day due banner.
+  - **Financial Health Score (0–100) & Month-End Burn Forecast**: 4-factor breakdown, linear month-end projection, outlier & category spike signals, and Ultra AI Anomaly Diagnosis.
+  - Compact **2×2 Student Hub** on Dashboard and incremental `updatedAt > sinceMs` Firestore pull queries.
 
 ---
 
@@ -70,6 +83,7 @@ Real credentials are **never committed** (`.gitignore` excludes `android/app/goo
    - `GOOGLE_SERVICES_JSON`: contents of `android/app/google-services.json` (used for cloud-enabled Release APK builds).
    - `FIREBASE_APP_ID`: Firebase Android App ID (`1:390499161672:android:...`).
    - `CREDENTIAL_FILE_CONTENT`: Google Cloud Service Account JSON with the `Firebase App Distribution Admin` role (enables automatic upload to the Firebase App Distribution `testers` group on pushes to `main`).
+   - `GEMINI_API_KEY`: optional Google AI Studio Gemini 2.5 Flash API key injected at build time via `--dart-define` (when omitted, users can supply a per-UID BYOK key inside **SpendWise AI** settings or use **Offline Smart Mode**).
    - `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`: optional fixed Release Keystore secrets so every CI APK shares the same signing certificate for seamless in-place upgrades (falls back to debug signing when omitted).
 
 ---
@@ -89,11 +103,15 @@ flutter build apk --release
 
 ## Automated Tests & QA Documentation
 
-The automated suite runs deterministically without live Firebase or hardware (27 tests across 4 files):
+The automated suite runs deterministically without live Firebase or hardware (**84 tests across 8 files**):
 - [`test/contract_test.dart`](test/contract_test.dart) — Frozen model contracts, UUID v5 defaults, atomic category delete, nullable overall budget, thumbnail serialization, and AuthScreen boot check.
-- [`test/mobile_services_test.dart`](test/mobile_services_test.dart) — Camera permissions/compression/path safety, Spark thumbnail decoding, TTS headless safety, and `ReceiptViewerPage`.
+- [`test/sqlite_repository_test.dart`](test/sqlite_repository_test.dart) — Real `sqflite_common_ffi` schema migrations (`v1 → v2/v3/v4`), dirty tracking, custom category dedup, and LWW merge.
+- [`test/mobile_services_test.dart`](test/mobile_services_test.dart) — Camera permissions/compression/path safety, Spark thumbnail decoding, FX conversion, multilingual TTS headless safety, and `ReceiptViewerPage`.
 - [`test/sync_and_isolation_test.dart`](test/sync_and_isolation_test.dart) — Two-device sync, soft-delete tombstones, thumbnail toggle, and strict multi-account isolation.
-- [`test/integration_app_test.dart`](test/integration_app_test.dart) — End-to-end Local Preview sign-in, responsive `NavigationBar`/`NavigationRail` shell, combined Pro 80%/100% alert dialog, Pro sync integration, Dark Mode toggle, and sign-out routing.
+- [`test/integration_app_test.dart`](test/integration_app_test.dart) — End-to-end Local Preview sign-in, responsive `NavigationBar`/`NavigationRail` (incl. landscape), EN/ZH multi-currency Quick Add, auto-sync deletes, combined Pro 80%/100% alert dialog, and Clear Data cloud tombstones.
+- [`test/phase2_tiers_ai_test.dart`](test/phase2_tiers_ai_test.dart) — 3-tier `PlanTier` & `QuotaService` limits/rollover, Free 50-record sync cap, `LedgerContextBuilder`, mocked Gemini 2.5 Flash chat & receipt JSON parser, and EN/ZH narrow-screen overflow tests.
+- [`test/phase3_student_tools_test.dart`](test/phase3_student_tools_test.dart) — `BillSplitterService`, `RecurringRule` quick-pay/sync/quotas, `FinancialHealthService` scoring & anomaly detection, and EN/ZH narrow-screen overflow tests.
+- [`test/audit_polish_test.dart`](test/audit_polish_test.dart) — Regression suite covering Chinese category search, `recurring_rules` dedup migration, per-UID BYOK key isolation, PNG/JPEG MIME detection, offline AI no-quota-burn, `bypassFreeQuota`, cross-account locale reset, and 2×2 Student Hub layout.
 
 QA & research packs:
 - [`docs/functional_test_cases.md`](docs/functional_test_cases.md) — 15 manual functional test cases (`TC-01`–`TC-15`) & defect log.

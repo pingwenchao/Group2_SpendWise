@@ -178,7 +178,7 @@ class QuotaService extends ChangeNotifier {
     final monthKey = _currentMonthKey;
     final chats = await _prefsService.getInt(_aiChatKey(user.uid, monthKey));
     final scans = await _prefsService.getInt(_aiScanKey(user.uid, monthKey));
-    _customApiKey = await _prefsService.getGeminiApiKey();
+    _customApiKey = await _prefsService.getGeminiApiKey(uid: user.uid);
 
     final snapshot = QuotaSnapshot(
       uid: user.uid,
@@ -191,6 +191,22 @@ class QuotaService extends ChangeNotifier {
     _snapshot = snapshot;
     _safeNotify();
     return snapshot;
+  }
+
+  /// Read-only check verifying [user] has remaining monthly AI chat quota.
+  Future<bool> canUseAiChat(UserProfile user) async {
+    final limits = limitsFor(user.planTier);
+    if (limits.monthlyAiChats == null) return true;
+    final used = await _prefsService.getInt(_aiChatKey(user.uid, _currentMonthKey));
+    return used < limits.monthlyAiChats!;
+  }
+
+  /// Read-only check verifying [user] has remaining monthly AI scan quota.
+  Future<bool> canUseAiScan(UserProfile user) async {
+    final limits = limitsFor(user.planTier);
+    if (limits.monthlyAiScans == null) return true;
+    final used = await _prefsService.getInt(_aiScanKey(user.uid, _currentMonthKey));
+    return used < limits.monthlyAiScans!;
   }
 
   /// Consumes one monthly AI chat query for [user]. Returns `false` if the
@@ -231,21 +247,27 @@ class QuotaService extends ChangeNotifier {
     return true;
   }
 
-  Future<String?> getUserGeminiApiKey() async {
-    final key = await _prefsService.getGeminiApiKey();
+  Future<String?> getUserGeminiApiKey({String? uid}) async {
+    final effectiveUid = uid ?? _snapshot?.uid;
+    final key = await _prefsService.getGeminiApiKey(uid: effectiveUid);
     _customApiKey = key;
     return key;
   }
 
-  Future<void> setUserGeminiApiKey(String? key) async {
+  Future<void> setUserGeminiApiKey(String? key, {String? uid}) async {
+    final effectiveUid = uid ?? _snapshot?.uid;
     final trimmed = key?.trim() ?? '';
-    await _prefsService.setGeminiApiKey(trimmed.isEmpty ? null : trimmed);
+    await _prefsService.setGeminiApiKey(
+      trimmed.isEmpty ? null : trimmed,
+      uid: effectiveUid,
+    );
     _customApiKey = trimmed.isEmpty ? null : trimmed;
     _safeNotify();
   }
 
   void clearSnapshot() {
     _snapshot = null;
+    _customApiKey = null;
     _safeNotify();
   }
 
