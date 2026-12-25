@@ -10,26 +10,33 @@ import '../utils/formatters.dart';
 class TierLimits {
   final int? maxCloudSyncTransactions;
   final int? maxSavingsGoals;
+  final int? maxRecurringRules;
   final int? monthlyAiChats;
   final int? monthlyAiScans;
   final bool allowCsvExport;
   final bool allowPdfExport;
   final bool allowBudgetAlerts;
   final bool allowCloudThumbnails;
+  final bool allowUltraAnomalyDiagnosis;
 
   const TierLimits({
     required this.maxCloudSyncTransactions,
     required this.maxSavingsGoals,
+    required this.maxRecurringRules,
     required this.monthlyAiChats,
     required this.monthlyAiScans,
     required this.allowCsvExport,
     required this.allowPdfExport,
     required this.allowBudgetAlerts,
     required this.allowCloudThumbnails,
+    required this.allowUltraAnomalyDiagnosis,
   });
 
   bool canCreateGoal(int currentGoalCount) =>
       maxSavingsGoals == null || currentGoalCount < maxSavingsGoals!;
+
+  bool canCreateRecurringRule(int currentRuleCount) =>
+      maxRecurringRules == null || currentRuleCount < maxRecurringRules!;
 }
 
 /// Snapshot of a user's active tier limits and monthly AI usage counters.
@@ -68,6 +75,9 @@ class QuotaSnapshot {
       limits.maxSavingsGoals == null ||
       currentGoalCount < limits.maxSavingsGoals!;
 
+  bool canCreateRecurringRule(int currentRuleCount) =>
+      limits.canCreateRecurringRule(currentRuleCount);
+
   bool canSyncTransactionCount(int activeTxCount) =>
       limits.maxCloudSyncTransactions == null ||
       activeTxCount <= limits.maxCloudSyncTransactions!;
@@ -87,6 +97,7 @@ class QuotaService extends ChangeNotifier {
   static const int freeMaxCloudSyncTransactions = 50;
   static const int freeMaxGoals = 1;
   static const int proMaxGoals = 5;
+  static const int freeMaxRecurringRules = 2;
   static const int freeMonthlyAiChats = 3;
   static const int proMonthlyAiChats = 30;
   static const int freeMonthlyAiScans = 2;
@@ -112,32 +123,38 @@ class QuotaService extends ChangeNotifier {
         PlanTier.free => const TierLimits(
             maxCloudSyncTransactions: freeMaxCloudSyncTransactions,
             maxSavingsGoals: freeMaxGoals,
+            maxRecurringRules: freeMaxRecurringRules,
             monthlyAiChats: freeMonthlyAiChats,
             monthlyAiScans: freeMonthlyAiScans,
             allowCsvExport: true,
             allowPdfExport: false,
             allowBudgetAlerts: false,
             allowCloudThumbnails: false,
+            allowUltraAnomalyDiagnosis: false,
           ),
         PlanTier.pro => const TierLimits(
             maxCloudSyncTransactions: null,
             maxSavingsGoals: proMaxGoals,
+            maxRecurringRules: null,
             monthlyAiChats: proMonthlyAiChats,
             monthlyAiScans: proMonthlyAiScans,
             allowCsvExport: true,
             allowPdfExport: true,
             allowBudgetAlerts: true,
             allowCloudThumbnails: true,
+            allowUltraAnomalyDiagnosis: false,
           ),
         PlanTier.ultra => const TierLimits(
             maxCloudSyncTransactions: null,
             maxSavingsGoals: null,
+            maxRecurringRules: null,
             monthlyAiChats: null,
             monthlyAiScans: null,
             allowCsvExport: true,
             allowPdfExport: true,
             allowBudgetAlerts: true,
             allowCloudThumbnails: true,
+            allowUltraAnomalyDiagnosis: true,
           ),
       };
 

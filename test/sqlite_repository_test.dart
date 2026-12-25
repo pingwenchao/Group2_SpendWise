@@ -4,6 +4,7 @@ import 'package:spendwise/data/repositories/spendwise_repository.dart';
 import 'package:spendwise/data/repositories/sqlite_spendwise_repository.dart';
 import 'package:spendwise/models/budget_item.dart';
 import 'package:spendwise/models/category_item.dart';
+import 'package:spendwise/models/recurring_rule.dart';
 import 'package:spendwise/models/transaction_item.dart';
 import 'package:spendwise/models/user_profile.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -504,5 +505,80 @@ void main() {
 
     final txAfter = (await env.repo.getTransactions(uid)).single;
     expect(txAfter.categoryId, 'cat_coffee_remote');
+  });
+
+  test(
+      'Schema v3 -> v4 & v1 -> v4 migration adds recurring_rules with CRUD, category reassignment, dirty sync & LWW',
+      () async {
+    final db = await databaseFactoryFfi.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 3,
+        onCreate: (db, version) async {
+          await AppDatabase.onCreateSchema(db, 3);
+        },
+      ),
+    );
+    await AppDatabase.onUpgradeSchema(db, 3, 4);
+    // Idempotent upgrade check.
+    await AppDatabase.onUpgradeSchema(db, 1, 4);
+
+    final repo = SqliteSpendWiseRepository(db: AppDatabase.forTest(db));
+    const uid = 'uid_rec_v4';
+    await repo.seedDefaultCategories(uid);
+
+    await repo.upsertCategory(
+      const CategoryItem(
+        id: 'cat_sub',
+        uid: uid,
+        name: 'Subscriptions',
+        iconCode: CategoryIconCatalog.bills,
+        colorValue: CategoryColorPalette.indigo,
+        isCustom: true,
+        updatedAt: 0,
+      ),
+    );
+
+    await repo.upsertRecurringRule(
+      RecurringRule(
+        id: 'rec_spotify',
+        uid: uid,
+        title: 'Spotify Student',
+        amount: 7.90,
+        categoryId: 'cat_sub',
+        frequency: RecurringFrequency.monthly,
+        nextDueDate: DateTime(2027, 1, 31),
+        updatedAt: 0,
+      ),
+    );
+
+    final loaded = await repo.getRecurringRules(uid);
+    expect(loaded.single.title, 'Spotify Student');
+
+    final dirty = await repo.getModifiedSince(uid: uid, sinceMs: 0);
+    expect(dirty.recurringRules.map((r) => r.id), ['rec_spotify']);
+    await repo.markSynced(uid: uid, bundle: dirty);
+
+    // Deleting custom category reassigns recurring rule to Other and marks dirty.
+    await repo.deleteCustomCategory(uid: uid, categoryId: 'cat_sub');
+    final reassigned = (await repo.getRecurringRules(uid)).single;
+    expect(reassigned.categoryId, CategoryItem.otherCategoryIdFor(uid));
+
+    // LWW merge updates amount when remote timestamp is newer.
+    final applied = await repo.mergeRemoteChanges(
+      uid: uid,
+      bundle: SyncBundle(
+        recurringRules: [
+          reassigned.copyWith(
+            amount: 8.50,
+            updatedAt: reassigned.updatedAt + 500,
+          ),
+        ],
+      ),
+    );
+    expect(applied, 1);
+    expect((await repo.getRecurringRules(uid)).single.amount, 8.50);
+
+    await db.close();
   });
 }

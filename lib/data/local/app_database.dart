@@ -22,13 +22,14 @@ class AppDatabase {
   bool _isTestInstance = false;
 
   static const String databaseName = 'spendwise.db';
-  static const int databaseVersion = 3;
+  static const int databaseVersion = 4;
 
   static const String tableUsers = 'users';
   static const String tableCategories = 'categories';
   static const String tableTransactions = 'transactions';
   static const String tableBudgets = 'budgets';
   static const String tableSavingsGoals = 'savings_goals';
+  static const String tableRecurringRules = 'recurring_rules';
 
   Database? _database;
   Future<Database>? _opening;
@@ -138,6 +139,8 @@ class AppDatabase {
       )
     ''');
 
+    await _createRecurringRulesTable(db);
+
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_cat_uid_sync ON $tableCategories (uid, isDeleted, updatedAt)',
     );
@@ -150,7 +153,32 @@ class AppDatabase {
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_goal_uid_sync ON $tableSavingsGoals (uid, isDeleted, updatedAt)',
     );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_rec_uid_due ON $tableRecurringRules (uid, isDeleted, nextDueDate ASC)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_rec_uid_dirty ON $tableRecurringRules (uid, needsSync, updatedAt)',
+    );
     await _createDirtySyncIndexes(db);
+  }
+
+  static Future<void> _createRecurringRulesTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $tableRecurringRules (
+        id TEXT PRIMARY KEY,
+        uid TEXT NOT NULL,
+        title TEXT NOT NULL,
+        amount REAL NOT NULL,
+        categoryId TEXT NOT NULL,
+        type TEXT NOT NULL DEFAULT 'expense',
+        frequency TEXT NOT NULL DEFAULT 'monthly',
+        nextDueDate INTEGER NOT NULL,
+        isActive INTEGER NOT NULL DEFAULT 1,
+        updatedAt INTEGER NOT NULL,
+        isDeleted INTEGER NOT NULL DEFAULT 0,
+        needsSync INTEGER NOT NULL DEFAULT 1
+      )
+    ''');
   }
 
   /// Migrates legacy SpendWise SQLite databases forward cleanly without data loss.
@@ -196,6 +224,15 @@ class AppDatabase {
           'ALTER TABLE $tableTransactions ADD COLUMN originalCurrency TEXT',
         );
       }
+    }
+    if (oldVersion < 4) {
+      await _createRecurringRulesTable(db);
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_rec_uid_due ON $tableRecurringRules (uid, isDeleted, nextDueDate ASC)',
+      );
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_rec_uid_dirty ON $tableRecurringRules (uid, needsSync, updatedAt)',
+      );
     }
   }
 

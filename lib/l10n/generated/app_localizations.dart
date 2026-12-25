@@ -113,7 +113,7 @@ abstract class AppLocalizations {
   /// No description provided for @appFooterVersion.
   ///
   /// In en, this message translates to:
-  /// **'SpendWise v1.2.0 · Offline-First Personal Finance'**
+  /// **'SpendWise v1.3.0 · Offline-First Personal Finance'**
   String get appFooterVersion;
 
   /// No description provided for @navHome.
@@ -2742,6 +2742,444 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Receipt details applied. Please verify before saving.'**
   String get aiScanApplied;
+
+  /// No description provided for @toolsSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Student Tools'**
+  String get toolsSectionTitle;
+
+  /// No description provided for @plansFeatRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring Bills & Subs'**
+  String get plansFeatRecurring;
+
+  /// No description provided for @plansFeatAnomalyAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Ultra AI Anomaly Diagnosis'**
+  String get plansFeatAnomalyAi;
+
+  /// No description provided for @splitterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Makan Bill Splitter'**
+  String get splitterTitle;
+
+  /// No description provided for @splitterVenueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal / Restaurant (optional)'**
+  String get splitterVenueLabel;
+
+  /// No description provided for @splitterVenueHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Mamak Supper, Kafe UPM'**
+  String get splitterVenueHint;
+
+  /// No description provided for @splitterModeEqual.
+  ///
+  /// In en, this message translates to:
+  /// **'Equal'**
+  String get splitterModeEqual;
+
+  /// No description provided for @splitterModeCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get splitterModeCustom;
+
+  /// No description provided for @splitterSc10.
+  ///
+  /// In en, this message translates to:
+  /// **'Service Charge 10%'**
+  String get splitterSc10;
+
+  /// No description provided for @splitterSst6.
+  ///
+  /// In en, this message translates to:
+  /// **'SST 6%'**
+  String get splitterSst6;
+
+  /// No description provided for @splitterTotalBillLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill Subtotal ({code})'**
+  String splitterTotalBillLabel(String code);
+
+  /// No description provided for @splitterPeopleCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Diners: {count}'**
+  String splitterPeopleCount(int count);
+
+  /// No description provided for @splitterAddPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Person'**
+  String get splitterAddPerson;
+
+  /// No description provided for @splitterMeDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Me'**
+  String get splitterMeDefault;
+
+  /// No description provided for @splitterFriendDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Friend {index}'**
+  String splitterFriendDefault(int index);
+
+  /// No description provided for @splitterSubtotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtotal'**
+  String get splitterSubtotal;
+
+  /// No description provided for @splitterGrandTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Grand Total'**
+  String get splitterGrandTotal;
+
+  /// No description provided for @splitterBreakdownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Per-Person Breakdown'**
+  String get splitterBreakdownTitle;
+
+  /// No description provided for @splitterSelectMyShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap your row to log your share'**
+  String get splitterSelectMyShare;
+
+  /// No description provided for @splitterCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get splitterCopy;
+
+  /// No description provided for @splitterShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get splitterShare;
+
+  /// No description provided for @splitterLogMyShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Log My Share'**
+  String get splitterLogMyShare;
+
+  /// No description provided for @splitterCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Split summary copied to clipboard.'**
+  String get splitterCopied;
+
+  /// No description provided for @splitterNotePrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Split bill'**
+  String get splitterNotePrefix;
+
+  /// No description provided for @splitterZeroWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a bill amount greater than 0 first.'**
+  String get splitterZeroWarning;
+
+  /// No description provided for @recurringTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring Bills'**
+  String get recurringTitle;
+
+  /// No description provided for @recurringShortTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills'**
+  String get recurringShortTitle;
+
+  /// No description provided for @recurringNewBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Bill'**
+  String get recurringNewBtn;
+
+  /// No description provided for @recurringEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Recurring Bill'**
+  String get recurringEditTitle;
+
+  /// No description provided for @recurringNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New Recurring Bill'**
+  String get recurringNewTitle;
+
+  /// No description provided for @recurringTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get recurringTitleLabel;
+
+  /// No description provided for @recurringTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Hostel WiFi, Spotify, Mobile Plan'**
+  String get recurringTitleHint;
+
+  /// No description provided for @recurringTitleEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a title.'**
+  String get recurringTitleEmpty;
+
+  /// No description provided for @recurringFreqLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequency'**
+  String get recurringFreqLabel;
+
+  /// No description provided for @recurringWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get recurringWeekly;
+
+  /// No description provided for @recurringMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get recurringMonthly;
+
+  /// No description provided for @recurringDueDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Next due: {date}'**
+  String recurringDueDateLabel(String date);
+
+  /// No description provided for @recurringEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No recurring bills yet'**
+  String get recurringEmptyTitle;
+
+  /// No description provided for @recurringEmptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Track hostel rent, mobile plans, or subscriptions and mark them paid in one tap.'**
+  String get recurringEmptySubtitle;
+
+  /// No description provided for @recurringDueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today'**
+  String get recurringDueToday;
+
+  /// No description provided for @recurringOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'{days}d overdue'**
+  String recurringOverdue(int days);
+
+  /// No description provided for @recurringDueIn.
+  ///
+  /// In en, this message translates to:
+  /// **'In {days}d'**
+  String recurringDueIn(int days);
+
+  /// No description provided for @recurringPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get recurringPaused;
+
+  /// No description provided for @recurringMarkPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark Paid'**
+  String get recurringMarkPaid;
+
+  /// No description provided for @recurringPaidMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged \"{title}\" ({amount}) and moved to next due date.'**
+  String recurringPaidMsg(String title, String amount);
+
+  /// No description provided for @recurringDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete recurring bill?'**
+  String get recurringDeleteTitle;
+
+  /// No description provided for @recurringDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove \"{title}\" from your recurring schedule?'**
+  String recurringDeleteBody(String title);
+
+  /// No description provided for @recurringLimitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring bill limit reached'**
+  String get recurringLimitTitle;
+
+  /// No description provided for @recurringLimitBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Free plan supports up to {max} recurring bills. Upgrade to Pro or Ultra for unlimited bills.'**
+  String recurringLimitBody(int max);
+
+  /// No description provided for @recurringBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 bill due within 7 days} other{{count} bills due within 7 days}}'**
+  String recurringBannerTitle(int count);
+
+  /// No description provided for @recurringQuickPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay'**
+  String get recurringQuickPay;
+
+  /// No description provided for @healthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial Health'**
+  String get healthTitle;
+
+  /// No description provided for @healthCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Score & Forecast'**
+  String get healthCardTitle;
+
+  /// No description provided for @healthGradeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade {grade}'**
+  String healthGradeLabel(String grade);
+
+  /// No description provided for @healthForecastTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Month-End Burn Forecast'**
+  String get healthForecastTitle;
+
+  /// No description provided for @healthSpentSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent so far'**
+  String get healthSpentSoFar;
+
+  /// No description provided for @healthDailyBurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily burn'**
+  String get healthDailyBurn;
+
+  /// No description provided for @healthProjectedEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Projected end'**
+  String get healthProjectedEnd;
+
+  /// No description provided for @healthDaysLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{days}d left'**
+  String healthDaysLeft(int days);
+
+  /// No description provided for @healthPaceOk.
+  ///
+  /// In en, this message translates to:
+  /// **'On pace'**
+  String get healthPaceOk;
+
+  /// No description provided for @healthPaceOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Over pace'**
+  String get healthPaceOver;
+
+  /// No description provided for @healthBreakdownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'4-Factor Breakdown'**
+  String get healthBreakdownTitle;
+
+  /// No description provided for @healthFactorSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings Rate'**
+  String get healthFactorSavings;
+
+  /// No description provided for @healthFactorBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget Discipline'**
+  String get healthFactorBudget;
+
+  /// No description provided for @healthFactorPace.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending Pace'**
+  String get healthFactorPace;
+
+  /// No description provided for @healthFactorConsistency.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking Habits'**
+  String get healthFactorConsistency;
+
+  /// No description provided for @healthAnomaliesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending Signals'**
+  String get healthAnomaliesTitle;
+
+  /// No description provided for @healthNoAnomalies.
+  ///
+  /// In en, this message translates to:
+  /// **'No unusual spikes detected this month.'**
+  String get healthNoAnomalies;
+
+  /// No description provided for @healthUltraTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ultra AI Anomaly Diagnosis'**
+  String get healthUltraTitle;
+
+  /// No description provided for @healthUltraDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Get a tailored diagnosis of unusual spending spikes and a practical action plan powered by Gemini 2.5 Flash.'**
+  String get healthUltraDesc;
+
+  /// No description provided for @healthUltraBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Run AI Diagnosis'**
+  String get healthUltraBtn;
+
+  /// No description provided for @healthUltraRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnosing...'**
+  String get healthUltraRunning;
+
+  /// No description provided for @healthUltraLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep AI anomaly diagnosis is exclusive to SpendWise Ultra (RM 9.90/mo).'**
+  String get healthUltraLocked;
 }
 
 class _AppLocalizationsDelegate

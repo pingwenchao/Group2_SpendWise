@@ -17,7 +17,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appFooterVersion =>
-      'SpendWise v1.2.0 · Offline-First Personal Finance';
+      'SpendWise v1.3.0 · Offline-First Personal Finance';
 
   @override
   String get navHome => 'Home';
@@ -1519,4 +1519,256 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get aiScanApplied =>
       'Receipt details applied. Please verify before saving.';
+
+  @override
+  String get toolsSectionTitle => 'Student Tools';
+
+  @override
+  String get plansFeatRecurring => 'Recurring Bills & Subs';
+
+  @override
+  String get plansFeatAnomalyAi => 'Ultra AI Anomaly Diagnosis';
+
+  @override
+  String get splitterTitle => 'Makan Bill Splitter';
+
+  @override
+  String get splitterVenueLabel => 'Meal / Restaurant (optional)';
+
+  @override
+  String get splitterVenueHint => 'e.g. Mamak Supper, Kafe UPM';
+
+  @override
+  String get splitterModeEqual => 'Equal';
+
+  @override
+  String get splitterModeCustom => 'Custom';
+
+  @override
+  String get splitterSc10 => 'Service Charge 10%';
+
+  @override
+  String get splitterSst6 => 'SST 6%';
+
+  @override
+  String splitterTotalBillLabel(String code) {
+    return 'Bill Subtotal ($code)';
+  }
+
+  @override
+  String splitterPeopleCount(int count) {
+    return 'Diners: $count';
+  }
+
+  @override
+  String get splitterAddPerson => 'Add Person';
+
+  @override
+  String get splitterMeDefault => 'Me';
+
+  @override
+  String splitterFriendDefault(int index) {
+    return 'Friend $index';
+  }
+
+  @override
+  String get splitterSubtotal => 'Subtotal';
+
+  @override
+  String get splitterGrandTotal => 'Grand Total';
+
+  @override
+  String get splitterBreakdownTitle => 'Per-Person Breakdown';
+
+  @override
+  String get splitterSelectMyShare => 'Tap your row to log your share';
+
+  @override
+  String get splitterCopy => 'Copy';
+
+  @override
+  String get splitterShare => 'Share';
+
+  @override
+  String get splitterLogMyShare => 'Log My Share';
+
+  @override
+  String get splitterCopied => 'Split summary copied to clipboard.';
+
+  @override
+  String get splitterNotePrefix => 'Split bill';
+
+  @override
+  String get splitterZeroWarning => 'Enter a bill amount greater than 0 first.';
+
+  @override
+  String get recurringTitle => 'Recurring Bills';
+
+  @override
+  String get recurringShortTitle => 'Bills';
+
+  @override
+  String get recurringNewBtn => 'Add Bill';
+
+  @override
+  String get recurringEditTitle => 'Edit Recurring Bill';
+
+  @override
+  String get recurringNewTitle => 'New Recurring Bill';
+
+  @override
+  String get recurringTitleLabel => 'Title';
+
+  @override
+  String get recurringTitleHint => 'e.g. Hostel WiFi, Spotify, Mobile Plan';
+
+  @override
+  String get recurringTitleEmpty => 'Please enter a title.';
+
+  @override
+  String get recurringFreqLabel => 'Frequency';
+
+  @override
+  String get recurringWeekly => 'Weekly';
+
+  @override
+  String get recurringMonthly => 'Monthly';
+
+  @override
+  String recurringDueDateLabel(String date) {
+    return 'Next due: $date';
+  }
+
+  @override
+  String get recurringEmptyTitle => 'No recurring bills yet';
+
+  @override
+  String get recurringEmptySubtitle =>
+      'Track hostel rent, mobile plans, or subscriptions and mark them paid in one tap.';
+
+  @override
+  String get recurringDueToday => 'Due today';
+
+  @override
+  String recurringOverdue(int days) {
+    return '${days}d overdue';
+  }
+
+  @override
+  String recurringDueIn(int days) {
+    return 'In ${days}d';
+  }
+
+  @override
+  String get recurringPaused => 'Paused';
+
+  @override
+  String get recurringMarkPaid => 'Mark Paid';
+
+  @override
+  String recurringPaidMsg(String title, String amount) {
+    return 'Logged \"$title\" ($amount) and moved to next due date.';
+  }
+
+  @override
+  String get recurringDeleteTitle => 'Delete recurring bill?';
+
+  @override
+  String recurringDeleteBody(String title) {
+    return 'Remove \"$title\" from your recurring schedule?';
+  }
+
+  @override
+  String get recurringLimitTitle => 'Recurring bill limit reached';
+
+  @override
+  String recurringLimitBody(int max) {
+    return 'Your Free plan supports up to $max recurring bills. Upgrade to Pro or Ultra for unlimited bills.';
+  }
+
+  @override
+  String recurringBannerTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bills due within 7 days',
+      one: '1 bill due within 7 days',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recurringQuickPay => 'Pay';
+
+  @override
+  String get healthTitle => 'Financial Health';
+
+  @override
+  String get healthCardTitle => 'Health Score & Forecast';
+
+  @override
+  String healthGradeLabel(String grade) {
+    return 'Grade $grade';
+  }
+
+  @override
+  String get healthForecastTitle => 'Month-End Burn Forecast';
+
+  @override
+  String get healthSpentSoFar => 'Spent so far';
+
+  @override
+  String get healthDailyBurn => 'Daily burn';
+
+  @override
+  String get healthProjectedEnd => 'Projected end';
+
+  @override
+  String healthDaysLeft(int days) {
+    return '${days}d left';
+  }
+
+  @override
+  String get healthPaceOk => 'On pace';
+
+  @override
+  String get healthPaceOver => 'Over pace';
+
+  @override
+  String get healthBreakdownTitle => '4-Factor Breakdown';
+
+  @override
+  String get healthFactorSavings => 'Savings Rate';
+
+  @override
+  String get healthFactorBudget => 'Budget Discipline';
+
+  @override
+  String get healthFactorPace => 'Spending Pace';
+
+  @override
+  String get healthFactorConsistency => 'Tracking Habits';
+
+  @override
+  String get healthAnomaliesTitle => 'Spending Signals';
+
+  @override
+  String get healthNoAnomalies => 'No unusual spikes detected this month.';
+
+  @override
+  String get healthUltraTitle => 'Ultra AI Anomaly Diagnosis';
+
+  @override
+  String get healthUltraDesc =>
+      'Get a tailored diagnosis of unusual spending spikes and a practical action plan powered by Gemini 2.5 Flash.';
+
+  @override
+  String get healthUltraBtn => 'Run AI Diagnosis';
+
+  @override
+  String get healthUltraRunning => 'Diagnosing...';
+
+  @override
+  String get healthUltraLocked =>
+      'Deep AI anomaly diagnosis is exclusive to SpendWise Ultra (RM 9.90/mo).';
 }

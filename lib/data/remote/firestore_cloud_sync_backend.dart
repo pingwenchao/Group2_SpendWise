@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../models/budget_item.dart';
 import '../../models/category_item.dart';
+import '../../models/recurring_rule.dart';
 import '../../models/savings_goal.dart';
 import '../../models/transaction_item.dart';
 import '../../models/user_profile.dart';
@@ -23,6 +24,7 @@ class FirestoreCloudSyncBackend implements CloudSyncBackend {
   static const String _transactionsSubcollection = 'transactions';
   static const String _budgetsSubcollection = 'budgets';
   static const String _goalsSubcollection = 'savings_goals';
+  static const String _recurringSubcollection = 'recurring_rules';
 
   final FirebaseFirestore _firestore;
 
@@ -46,6 +48,7 @@ class FirestoreCloudSyncBackend implements CloudSyncBackend {
     final transactionsRef = userRef.collection(_transactionsSubcollection);
     final budgetsRef = userRef.collection(_budgetsSubcollection);
     final goalsRef = userRef.collection(_goalsSubcollection);
+    final recurringRef = userRef.collection(_recurringSubcollection);
 
     WriteBatch batch = _firestore.batch();
     int pendingOps = 0;
@@ -88,6 +91,11 @@ class FirestoreCloudSyncBackend implements CloudSyncBackend {
       await addWrite(goalsRef.doc(goal.id), goal.toFirestoreMap());
     }
 
+    for (final rule in bundle.recurringRules) {
+      if (rule.uid != user.uid) continue;
+      await addWrite(recurringRef.doc(rule.id), rule.toFirestoreMap());
+    }
+
     if (pendingOps > 0) {
       await batch.commit().timeout(networkTimeout);
     }
@@ -118,6 +126,10 @@ class FirestoreCloudSyncBackend implements CloudSyncBackend {
           .collection(_goalsSubcollection)
           .get(serverOnly)
           .timeout(networkTimeout),
+      userRef
+          .collection(_recurringSubcollection)
+          .get(serverOnly)
+          .timeout(networkTimeout),
     ]);
 
     List<T> parseDocs<T>(
@@ -144,6 +156,8 @@ class FirestoreCloudSyncBackend implements CloudSyncBackend {
       transactions: parseDocs(snapshots[1], 'transaction', TransactionItem.fromMap),
       budgets: parseDocs(snapshots[2], 'budget', BudgetItem.fromMap),
       goals: parseDocs(snapshots[3], 'savings_goal', SavingsGoal.fromMap),
+      recurringRules:
+          parseDocs(snapshots[4], 'recurring_rule', RecurringRule.fromMap),
     );
   }
 

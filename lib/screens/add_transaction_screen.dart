@@ -61,6 +61,9 @@ class AddTransactionScreen extends StatefulWidget {
     List<CategoryItem> categories,
   )? onScanReceipt;
   final String? aiScanQuotaLabel;
+  final double? prefillAmount;
+  final String? prefillNote;
+  final String? prefillCategoryName;
   final VoidCallback? onSaved;
 
   const AddTransactionScreen({
@@ -74,6 +77,9 @@ class AddTransactionScreen extends StatefulWidget {
     this.onAfterSaveBudgetCheck,
     this.onScanReceipt,
     this.aiScanQuotaLabel,
+    this.prefillAmount,
+    this.prefillNote,
+    this.prefillCategoryName,
     this.onSaved,
   });
 
@@ -126,12 +132,17 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         _customFxRate = tx.amount / tx.originalAmount!;
       }
     } else {
+      final prefill = widget.prefillAmount;
       _amountController = TextEditingController(
-        text: tx != null ? tx.amount.toStringAsFixed(2) : '',
+        text: tx != null
+            ? tx.amount.toStringAsFixed(2)
+            : (prefill != null && prefill > 0 ? prefill.toStringAsFixed(2) : ''),
       );
     }
 
-    _noteController = TextEditingController(text: tx?.note ?? '');
+    _noteController = TextEditingController(
+      text: tx?.note ?? widget.prefillNote ?? '',
+    );
 
     if (widget.autoTriggerCamera && widget.onCaptureReceipt != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -171,8 +182,11 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         categories.any((c) => c.id == _selectedCategoryId)) {
       return _selectedCategoryId;
     }
-    final preferredName =
-        _type == TransactionType.income ? 'allowance' : 'food';
+    final preferredName = (widget.initialTransaction == null &&
+            widget.prefillCategoryName != null &&
+            widget.prefillCategoryName!.trim().isNotEmpty)
+        ? widget.prefillCategoryName!.trim().toLowerCase()
+        : (_type == TransactionType.income ? 'allowance' : 'food');
     for (final cat in categories) {
       if (cat.name.toLowerCase() == preferredName) return cat.id;
     }

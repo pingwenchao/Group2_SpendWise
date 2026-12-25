@@ -1,5 +1,6 @@
 import '../../models/budget_item.dart';
 import '../../models/category_item.dart';
+import '../../models/recurring_rule.dart';
 import '../../models/savings_goal.dart';
 import '../../models/transaction_item.dart';
 import '../../models/user_profile.dart';
@@ -10,25 +11,29 @@ class SyncBundle {
   final List<TransactionItem> transactions;
   final List<BudgetItem> budgets;
   final List<SavingsGoal> goals;
+  final List<RecurringRule> recurringRules;
 
   const SyncBundle({
     this.categories = const [],
     this.transactions = const [],
     this.budgets = const [],
     this.goals = const [],
+    this.recurringRules = const [],
   });
 
   bool get isEmpty =>
       categories.isEmpty &&
       transactions.isEmpty &&
       budgets.isEmpty &&
-      goals.isEmpty;
+      goals.isEmpty &&
+      recurringRules.isEmpty;
 
   int get totalCount =>
       categories.length +
       transactions.length +
       budgets.length +
-      goals.length;
+      goals.length +
+      recurringRules.length;
 
   /// Computes the largest `updatedAt` timestamp across all records in the bundle.
   int maxUpdatedAt(int fallback) {
@@ -44,6 +49,9 @@ class SyncBundle {
     }
     for (final g in goals) {
       if (g.updatedAt > result) result = g.updatedAt;
+    }
+    for (final r in recurringRules) {
+      if (r.updatedAt > result) result = r.updatedAt;
     }
     return result;
   }
@@ -87,12 +95,20 @@ abstract class SpendWiseRepository {
     required String budgetId,
   });
 
-  // Savings Goals (SpendWise Pro)
+  // Savings Goals
   Future<List<SavingsGoal>> getSavingsGoals(String uid);
   Future<void> upsertSavingsGoal(SavingsGoal goal);
   Future<void> deleteSavingsGoal({
     required String uid,
     required String goalId,
+  });
+
+  // Recurring Bills & Subscriptions
+  Future<List<RecurringRule>> getRecurringRules(String uid);
+  Future<void> upsertRecurringRule(RecurringRule rule);
+  Future<void> deleteRecurringRule({
+    required String uid,
+    required String ruleId,
   });
 
   // Incremental Sync

@@ -16,7 +16,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appTagline => '专为学生打造的智能记账助手';
 
   @override
-  String get appFooterVersion => 'SpendWise v1.2.0 · 离线优先个人财务';
+  String get appFooterVersion => 'SpendWise v1.3.0 · 离线优先个人财务';
 
   @override
   String get navHome => '首页';
@@ -1456,4 +1456,248 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aiScanApplied => '已填入识别结果，保存前请再次核对。';
+
+  @override
+  String get toolsSectionTitle => '学生效率工具';
+
+  @override
+  String get plansFeatRecurring => '周期账单与订阅';
+
+  @override
+  String get plansFeatAnomalyAi => 'Ultra AI 异常诊断';
+
+  @override
+  String get splitterTitle => '聚餐 AA 分账';
+
+  @override
+  String get splitterVenueLabel => '餐厅 / 聚餐备注（选填）';
+
+  @override
+  String get splitterVenueHint => '例如：Mamak 宵夜、Kafe UPM';
+
+  @override
+  String get splitterModeEqual => '均分';
+
+  @override
+  String get splitterModeCustom => '按人自定义';
+
+  @override
+  String get splitterSc10 => '服务费 10%';
+
+  @override
+  String get splitterSst6 => 'SST 6%';
+
+  @override
+  String splitterTotalBillLabel(String code) {
+    return '账单小计（$code）';
+  }
+
+  @override
+  String splitterPeopleCount(int count) {
+    return '人数：$count';
+  }
+
+  @override
+  String get splitterAddPerson => '添加成员';
+
+  @override
+  String get splitterMeDefault => '我';
+
+  @override
+  String splitterFriendDefault(int index) {
+    return '朋友 $index';
+  }
+
+  @override
+  String get splitterSubtotal => '小计';
+
+  @override
+  String get splitterGrandTotal => '总计';
+
+  @override
+  String get splitterBreakdownTitle => '每人应付明细';
+
+  @override
+  String get splitterSelectMyShare => '点击选择你自己的那一份';
+
+  @override
+  String get splitterCopy => '复制';
+
+  @override
+  String get splitterShare => '分享';
+
+  @override
+  String get splitterLogMyShare => '记入我的账单';
+
+  @override
+  String get splitterCopied => '已复制 AA 分账明细。';
+
+  @override
+  String get splitterNotePrefix => 'AA分账';
+
+  @override
+  String get splitterZeroWarning => '请先输入大于 0 的账单金额。';
+
+  @override
+  String get recurringTitle => '周期账单与订阅';
+
+  @override
+  String get recurringShortTitle => '周期账单';
+
+  @override
+  String get recurringNewBtn => '添加规则';
+
+  @override
+  String get recurringEditTitle => '编辑周期账单';
+
+  @override
+  String get recurringNewTitle => '新建周期账单';
+
+  @override
+  String get recurringTitleLabel => '名称';
+
+  @override
+  String get recurringTitleHint => '例如：宿舍网费、Spotify、手机话费';
+
+  @override
+  String get recurringTitleEmpty => '请输入名称。';
+
+  @override
+  String get recurringFreqLabel => '周期';
+
+  @override
+  String get recurringWeekly => '每周';
+
+  @override
+  String get recurringMonthly => '每月';
+
+  @override
+  String recurringDueDateLabel(String date) {
+    return '下次到期：$date';
+  }
+
+  @override
+  String get recurringEmptyTitle => '暂无周期账单';
+
+  @override
+  String get recurringEmptySubtitle => '管理房租、话费或视频订阅，到期一键记账并顺延下期。';
+
+  @override
+  String get recurringDueToday => '今天到期';
+
+  @override
+  String recurringOverdue(int days) {
+    return '逾期 $days 天';
+  }
+
+  @override
+  String recurringDueIn(int days) {
+    return '$days 天后到期';
+  }
+
+  @override
+  String get recurringPaused => '已暂停';
+
+  @override
+  String get recurringMarkPaid => '一键记账';
+
+  @override
+  String recurringPaidMsg(String title, String amount) {
+    return '已记录“$title”（$amount），并顺延至下个周期。';
+  }
+
+  @override
+  String get recurringDeleteTitle => '删除周期账单？';
+
+  @override
+  String recurringDeleteBody(String title) {
+    return '确定删除“$title”吗？';
+  }
+
+  @override
+  String get recurringLimitTitle => '周期账单数量已达上限';
+
+  @override
+  String recurringLimitBody(int max) {
+    return '免费版最多可创建 $max 条周期账单，升级 Pro 或 Ultra 可无限添加。';
+  }
+
+  @override
+  String recurringBannerTitle(int count) {
+    return '7 天内有 $count 笔账单待付';
+  }
+
+  @override
+  String get recurringQuickPay => '去记账';
+
+  @override
+  String get healthTitle => '财务健康与预测';
+
+  @override
+  String get healthCardTitle => '健康分与月末预测';
+
+  @override
+  String healthGradeLabel(String grade) {
+    return '评级 $grade';
+  }
+
+  @override
+  String get healthForecastTitle => '月末支出预测';
+
+  @override
+  String get healthSpentSoFar => '当前已花';
+
+  @override
+  String get healthDailyBurn => '日均消耗';
+
+  @override
+  String get healthProjectedEnd => '预计月末';
+
+  @override
+  String healthDaysLeft(int days) {
+    return '剩余 $days 天';
+  }
+
+  @override
+  String get healthPaceOk => '节奏良好';
+
+  @override
+  String get healthPaceOver => '节奏偏快';
+
+  @override
+  String get healthBreakdownTitle => '四维评分拆解';
+
+  @override
+  String get healthFactorSavings => '结余能力';
+
+  @override
+  String get healthFactorBudget => '预算纪律';
+
+  @override
+  String get healthFactorPace => '支出节奏';
+
+  @override
+  String get healthFactorConsistency => '记账习惯';
+
+  @override
+  String get healthAnomaliesTitle => '消费异常信号';
+
+  @override
+  String get healthNoAnomalies => '本月暂未发现明显异常支出波动。';
+
+  @override
+  String get healthUltraTitle => 'Ultra AI 深度异常诊断';
+
+  @override
+  String get healthUltraDesc => '由 Gemini 2.5 Flash 结合异常波动为你生成定制化改善建议。';
+
+  @override
+  String get healthUltraBtn => '开始 AI 诊断';
+
+  @override
+  String get healthUltraRunning => '正在诊断...';
+
+  @override
+  String get healthUltraLocked =>
+      '深度 AI 异常诊断为 SpendWise Ultra 专属权益（RM 9.90/月）。';
 }
