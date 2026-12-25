@@ -30,6 +30,7 @@ import 'screens/manage_categories_screen.dart';
 import 'screens/pro_upgrade_screen.dart';
 import 'screens/profile_sync_screen.dart';
 import 'screens/recurring_bills_screen.dart';
+import 'screens/settings_screen.dart';
 import 'services/ai_advisor_service.dart';
 import 'services/budget_alert_service.dart';
 import 'services/exchange_rate_service.dart';
@@ -1076,6 +1077,209 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
     }
   }
 
+  Future<void> _openSettings({SettingsSubSection? initialSection}) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SettingsScreen(
+          dataBuilder: _buildSettingsData,
+          initialSection: initialSection,
+        ),
+      ),
+    );
+  }
+
+  SettingsViewData _buildSettingsData(BuildContext ctx) {
+    final l10n = ctx.l10n;
+    final localeCode = Localizations.localeOf(ctx).languageCode;
+    final themeVm = ctx.watch<ThemeViewModel>();
+    final settingsVm = ctx.watch<SettingsViewModel>();
+    final authVm = ctx.watch<AuthViewModel>();
+    final financeVm = ctx.watch<FinanceViewModel>();
+    final syncVm = ctx.watch<SyncViewModel>();
+    final quotaService = ctx.watch<QuotaService>();
+    final user = authVm.currentUser ?? widget.user;
+    final quotaSnap = quotaService.currentSnapshot;
+    final hasByok = (quotaService.cachedCustomApiKey ?? '').trim().isNotEmpty;
+
+    return SettingsViewData(
+      user: user,
+      isFirebaseBacked: authVm.isFirebaseBacked,
+      isOnline: syncVm.isOnline,
+      isSyncing: syncVm.isSyncing,
+      formattedLastSynced: syncVm.localizedLastSynced(l10n, localeCode),
+      syncStatusMessage: syncVm.localizedStatusMessage(l10n),
+      syncErrorMessage: syncVm.localizedErrorMessage(l10n),
+      selectedMonthLabel: SpendWiseFormatters.formatMonthLabel(
+        financeVm.selectedMonth,
+        localeCode: localeCode,
+      ),
+      monthEntryCount: financeVm.monthTransactions.length,
+      activeTransactionCount: financeVm.transactions.length,
+      aiUsageSubtitle: quotaSnap != null
+          ? l10n.aiProfileTileSubtitle(
+              quotaSnap.formatChatBadge(),
+              quotaSnap.formatScanBadge(),
+            )
+          : null,
+      isDarkMode: themeVm.isDarkMode,
+      localeCode: settingsVm.localeCode,
+      currencyCode: settingsVm.currencyCode,
+      hasLiveFxRates: settingsVm.hasLiveRates,
+      isRefreshingFxRates: settingsVm.isRefreshingRates,
+      isExportingPdf: _isExportingPdf,
+      isExportingCsv: _isExportingCsv,
+      autoSyncGroupShares: settingsVm.autoSyncGroupShares,
+      hasCustomByokKey: hasByok,
+      onUpdateName: (newName) async {
+        final ok = await authVm.updateDisplayName(newName);
+        if (!mounted) return;
+        final msgL10n = context.l10n;
+        _showSnack(
+          ok
+              ? msgL10n.profileNameUpdated
+              : (authVm.errorMessage ?? msgL10n.commonGenericError),
+        );
+      },
+      onSendEmailVerification: () async {
+        final ok = await authVm.sendEmailVerification();
+        if (!mounted) return;
+        final msgL10n = context.l10n;
+        _showSnack(
+          ok
+              ? (authVm.isFirebaseBacked
+                  ? msgL10n.profileVerifySentCloud
+                  : msgL10n.profileVerifySentLocal)
+              : (authVm.errorMessage ?? msgL10n.commonGenericError),
+        );
+      },
+      onReloadVerification: () async {
+        final ok = await authVm.reloadUser();
+        if (!mounted) return;
+        final msgL10n = context.l10n;
+        if (!ok) {
+          _showSnack(authVm.errorMessage ?? msgL10n.commonGenericError);
+          return;
+        }
+        final verified = authVm.currentUser?.emailVerified ?? false;
+        if (verified) {
+          if (!authVm.isFirebaseBacked) {
+            _showSnack(msgL10n.profileEmailVerified);
+          } else if (authVm.lastCloudMirrorSucceeded) {
+            _showSnack(msgL10n.profileVerifiedSynced);
+          } else {
+            _showSnack(
+              msgL10n.profileVerifiedOffline(
+                authVm.lastCloudMirrorError ?? msgL10n.commonOffline,
+              ),
+            );
+          }
+        } else {
+          _showSnack(msgL10n.profileStillUnverified);
+        }
+      },
+      onSendPasswordReset: () async {
+        final ok = await authVm.sendPasswordReset(user.email);
+        if (!mounted) return;
+        final msgL10n = context.l10n;
+        _showSnack(
+          ok
+              ? (authVm.isFirebaseBacked
+                  ? msgL10n.authResetSentCloud(user.email)
+                  : msgL10n.authResetSentLocal)
+              : (authVm.errorMessage ?? msgL10n.commonGenericError),
+        );
+      },
+      onToggleDarkMode: themeVm.setDarkMode,
+      onChangeLocale: (nextLocale) async {
+        await settingsVm.setLocaleCode(nextLocale);
+        await authVm.setLocaleCode(nextLocale);
+      },
+      onChangeCurrency: (nextCurrency) async {
+        await settingsVm.setCurrencyCode(nextCurrency);
+        await authVm.setCurrencyCode(nextCurrency);
+      },
+      onRefreshFxRates: () async {
+        final ok = await settingsVm.refreshExchangeRates();
+        if (!mounted) return;
+        final msgL10n = context.l10n;
+        _showSnack(ok ? msgL10n.addFxRatesUpdated : msgL10n.addFxRatesFallback);
+      },
+      onToggleSyncThumbnails: (enabled) async {
+        await authVm.setSyncReceiptThumbnails(enabled);
+        if (enabled) {
+          await syncVm.resetSyncCursor(user.uid);
+        }
+      },
+      onToggleAutoSyncGroupShares: (enabled) async {
+        final uid = (authVm.currentUser ?? user).uid;
+        await settingsVm.setAutoSyncGroupShares(uid, enabled);
+      },
+      onLoadByokKey: () {
+        final uid = (authVm.currentUser ?? user).uid;
+        return quotaService.getUserGeminiApiKey(uid: uid);
+      },
+      onSaveByokKey: (key) {
+        final uid = (authVm.currentUser ?? user).uid;
+        return quotaService.setUserGeminiApiKey(key, uid: uid);
+      },
+      onOpenAiAssistant: _openAiAssistant,
+      onOpenRecurringBills: _openRecurringBills,
+      onOpenProUpgrade: _openProUpgrade,
+      onManageCategories: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const ManageCategoriesScreen(),
+          ),
+        );
+      },
+      onSyncNow: _syncNow,
+      onExportPdf: _exportPdf,
+      onExportCsv: _exportCsv,
+      onLoadDemoData: () async {
+        await financeVm.seedDemoStudentData();
+        if (!mounted) return;
+        _showSnack(context.l10n.dashSampleLoaded);
+      },
+      onClearDemoData: () async {
+        final currentUser = authVm.currentUser ?? user;
+        if (syncVm.isOnline) {
+          await syncVm.syncNow(
+            user: currentUser,
+            silent: true,
+            bypassFreeQuota: true,
+          );
+          if (!mounted) return;
+          await financeVm.refreshAll();
+          if (!mounted) return;
+        }
+        final receiptFiles = financeVm.transactions
+            .map((t) => t.receiptFile)
+            .whereType<String>()
+            .toList();
+        await financeVm.clearAllUserData();
+        for (final fileName in receiptFiles) {
+          await widget.cameraService.deleteReceiptFile(fileName);
+        }
+        final synced = await syncVm.syncNow(
+          user: currentUser,
+          bypassFreeQuota: true,
+        );
+        if (!mounted) return;
+        final msgL10n = context.l10n;
+        _showSnack(
+          synced
+              ? msgL10n.profileAllClearedSynced
+              : msgL10n.profileAllClearedSyncPending(
+                  syncVm.localizedErrorMessage(msgL10n) ?? msgL10n.commonOffline,
+                ),
+        );
+      },
+      onSignOut: () {
+        unawaited(authVm.signOut());
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -1113,6 +1317,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         onOpenBillSplitter: _openBillSplitter,
         onOpenRecurringBills: _openRecurringBills,
         onOpenFinancialHealth: _openFinancialHealth,
+        onOpenSettings: _openSettings,
         onQuickPayRecurring: _quickPayRecurringRule,
         onEditTransaction: (tx) => _openAddScreen(editing: tx),
         onPreviewReceipt: (tx) => _openReceiptViewer(
@@ -1285,6 +1490,17 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         onOpenBillSplitter: _openBillSplitter,
         onOpenRecurringBills: _openRecurringBills,
         onOpenFinancialHealth: _openFinancialHealth,
+        onOpenSettings: _openSettings,
+        onOpenSettingsSection: (section) =>
+            _openSettings(initialSection: section),
+        autoSyncGroupShares: settingsVm.autoSyncGroupShares,
+        hasCustomByokKey:
+            (quotaService.cachedCustomApiKey ?? '').trim().isNotEmpty,
+        onToggleAutoSyncGroupShares: (enabled) =>
+            settingsVm.setAutoSyncGroupShares(user.uid, enabled),
+        onLoadByokKey: () => quotaService.getUserGeminiApiKey(uid: user.uid),
+        onSaveByokKey: (key) =>
+            quotaService.setUserGeminiApiKey(key, uid: user.uid),
         onManageCategories: () {
           Navigator.of(context).push(
             MaterialPageRoute<void>(
