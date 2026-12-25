@@ -1013,6 +1013,13 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
           _showSnack(l10n.dashSampleLoaded);
         },
         onClearDemoData: () async {
+          final currentUser = authVm.currentUser ?? user;
+          if (currentUser.isPro && syncVm.isOnline) {
+            await syncVm.syncNow(user: currentUser, silent: true);
+            if (!mounted) return;
+            await financeVm.refreshAll();
+            if (!mounted) return;
+          }
           final receiptFiles = financeVm.transactions
               .map((t) => t.receiptFile)
               .whereType<String>()
@@ -1021,7 +1028,18 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
           for (final fileName in receiptFiles) {
             await widget.cameraService.deleteReceiptFile(fileName);
           }
-          _showSnack(l10n.profileAllCleared);
+          if (!currentUser.isPro) {
+            _showSnack(l10n.profileAllCleared);
+            return;
+          }
+          final synced = await syncVm.syncNow(user: currentUser);
+          _showSnack(
+            synced
+                ? l10n.profileAllClearedSynced
+                : l10n.profileAllClearedSyncPending(
+                    syncVm.errorMessage ?? l10n.commonOffline,
+                  ),
+          );
         },
         onSignOut: () {
           unawaited(authVm.signOut());

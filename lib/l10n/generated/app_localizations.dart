@@ -113,7 +113,7 @@ abstract class AppLocalizations {
   /// No description provided for @appFooterVersion.
   ///
   /// In en, this message translates to:
-  /// **'SpendWise v1.1.1 · Offline-First Personal Finance'**
+  /// **'SpendWise v1.1.2 · Offline-First Personal Finance'**
   String get appFooterVersion;
 
   /// No description provided for @navHome.
@@ -2124,6 +2124,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All account records cleared.'**
   String get profileAllCleared;
+
+  /// No description provided for @profileAllClearedSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'All account records cleared and synced to cloud.'**
+  String get profileAllClearedSynced;
+
+  /// No description provided for @profileAllClearedSyncPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleared locally, but cloud sync failed ({reason}). Tap Sync Now when online.'**
+  String profileAllClearedSyncPending(String reason);
 
   /// No description provided for @profilePdfShared.
   ///

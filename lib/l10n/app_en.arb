@@ -2,7 +2,7 @@
   "@@locale": "en",
   "appName": "SpendWise",
   "appTagline": "Smart money habits for students",
-  "appFooterVersion": "SpendWise v1.1.1 · Offline-First Personal Finance",
+  "appFooterVersion": "SpendWise v1.1.2 · Offline-First Personal Finance",
 
   "navHome": "Home",
   "navHistory": "History",
@@ -505,6 +505,9 @@
   "@profileVerifiedOffline": { "placeholders": { "error": { "type": "String" } } },
   "profileStillUnverified": "Still unverified. Check your inbox or Spam folder, click the link, then tap Refresh.",
   "profileAllCleared": "All account records cleared.",
+  "profileAllClearedSynced": "All account records cleared and synced to cloud.",
+  "profileAllClearedSyncPending": "Cleared locally, but cloud sync failed ({reason}). Tap Sync Now when online.",
+  "@profileAllClearedSyncPending": { "placeholders": { "reason": { "type": "String" } } },
   "profilePdfShared": "Monthly PDF report shared.",
   "profileCsvShared": "Monthly CSV report shared.",
 

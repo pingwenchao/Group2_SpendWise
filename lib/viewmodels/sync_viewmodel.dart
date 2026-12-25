@@ -210,6 +210,9 @@ class SyncViewModel extends ChangeNotifier {
   }) async {
     if (_isSyncing) return false;
 
+    _autoSyncTimer?.cancel();
+    _autoSyncTimer = null;
+
     if (!silent) {
       _statusMessage = null;
       _errorMessage = null;
@@ -285,12 +288,12 @@ class SyncViewModel extends ChangeNotifier {
             ? 'Already up to date.'
             : 'Synced $totalChanges ${totalChanges == 1 ? 'change' : 'changes'}.';
       }
-      if (!silent) {
-        _errorMessage = null;
-      }
+      _errorMessage = null;
       return true;
     } catch (e) {
-      if (!_isDisposed && !silent) {
+      debugPrint('SpendWise sync failed (silent=$silent): $e');
+      if (!_isDisposed) {
+        _statusMessage = null;
         _errorMessage = _cleanError(e);
       }
       return false;

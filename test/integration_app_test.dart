@@ -56,6 +56,22 @@ class _FailingPushCloudBackend extends FakeCloudSyncBackend {
     }
     await super.pushUserProfile(user);
   }
+
+  @override
+  Future<void> pushChanges({
+    required UserProfile user,
+    required SyncBundle bundle,
+    bool includeThumbnails = false,
+  }) async {
+    if (shouldFailPush) {
+      throw Exception('PERMISSION_DENIED');
+    }
+    await super.pushChanges(
+      user: user,
+      bundle: bundle,
+      includeThumbnails: includeThumbnails,
+    );
+  }
 }
 
 class _VerifiableFakeAuthService extends LocalPreviewAuthService {
@@ -911,5 +927,113 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'Landscape ZH overflow on $label');
     }
+  });
+
+  test(
+      'Sync hardening: auto-sync surfaces backend errors and clears them on recovery',
+      () async {
+    final repo = FakeSpendWiseRepository();
+    final cloud = _FailingPushCloudBackend()..shouldFailPush = true;
+    final prefs = PrefsService();
+    const proUser = UserProfile(
+      uid: 'uid_autosync_err',
+      name: 'Error Visibility Student',
+      email: 'err@student.upm.edu.my',
+      planTier: PlanTier.pro,
+      updatedAt: 1,
+    );
+
+    final syncVm = SyncViewModel(
+      repository: repo,
+      backend: cloud,
+      prefsService: prefs,
+      autoSyncDebounce: const Duration(milliseconds: 20),
+    );
+    addTearDown(syncVm.dispose);
+
+    await syncVm.bindUser(proUser);
+    syncVm.scheduleAutoSync(proUser);
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+
+    expect(syncVm.errorMessage, contains('PERMISSION_DENIED'));
+    expect(syncVm.statusMessage, isNull);
+
+    // Recover and ensure stale error clears automatically on silent sync success.
+    cloud.shouldFailPush = false;
+    syncVm.scheduleAutoSync(proUser);
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+
+    expect(syncVm.errorMessage, isNull);
+  });
+
+  test(
+      'Sync hardening: Clear Data pulls cloud-only records first and pushes isDeleted tombstones immediately',
+      () async {
+    final repo = FakeSpendWiseRepository();
+    final cloud = FakeCloudSyncBackend();
+    final prefs = PrefsService();
+    const proUser = UserProfile(
+      uid: 'uid_clear_cloud',
+      name: 'Clear Cloud Student',
+      email: 'clear@student.upm.edu.my',
+      planTier: PlanTier.pro,
+      updatedAt: 1,
+    );
+
+    // Seed 7 transactions that live ONLY in the cloud (not yet in local SQLite).
+    final cloudOnlyTxs = [
+      for (int i = 1; i <= 7; i++)
+        TransactionItem(
+          id: 'tx_cloud_$i',
+          uid: proUser.uid,
+          type: TransactionType.expense,
+          amount: 10.0 * i,
+          categoryId: CategoryItem.defaultIdFor(proUser.uid, 'food'),
+          date: DateTime(2026, 12, i),
+          note: 'Cloud demo bill $i',
+          updatedAt: 100 + i,
+        ),
+    ];
+    await cloud.pushChanges(
+      user: proUser,
+      bundle: SyncBundle(transactions: cloudOnlyTxs),
+    );
+
+    final syncVm = SyncViewModel(
+      repository: repo,
+      backend: cloud,
+      prefsService: prefs,
+    );
+    final financeVm = FinanceViewModel(
+      repository: repo,
+      onDataMutated: () => syncVm.scheduleAutoSync(proUser),
+    );
+    addTearDown(syncVm.dispose);
+    addTearDown(financeVm.dispose);
+
+    await syncVm.bindUser(proUser);
+    await financeVm.bindUser(proUser.uid);
+    expect(financeVm.transactions, isEmpty);
+
+    // Execute the same pull -> clearAllUserData -> syncNow sequence as app.dart.
+    await syncVm.syncNow(user: proUser, silent: true);
+    await financeVm.refreshAll();
+    expect(financeVm.transactions.length, 7);
+
+    await financeVm.clearAllUserData();
+    final pushed = await syncVm.syncNow(user: proUser);
+    expect(pushed, isTrue);
+
+    final remoteAfterClear = await cloud.pullChanges(uid: proUser.uid, sinceMs: 0);
+    expect(remoteAfterClear.transactions.length, 7);
+    expect(
+      remoteAfterClear.transactions.every((t) => t.isDeleted),
+      isTrue,
+    );
+
+    // Subsequent sync must NOT resurrect any deleted record.
+    await syncVm.syncNow(user: proUser, silent: true);
+    await financeVm.refreshAll();
+    expect(financeVm.transactions, isEmpty);
   });
 }

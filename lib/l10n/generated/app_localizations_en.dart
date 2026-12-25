@@ -17,7 +17,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appFooterVersion =>
-      'SpendWise v1.1.1 · Offline-First Personal Finance';
+      'SpendWise v1.1.2 · Offline-First Personal Finance';
 
   @override
   String get navHome => 'Home';
@@ -1173,6 +1173,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileAllCleared => 'All account records cleared.';
+
+  @override
+  String get profileAllClearedSynced =>
+      'All account records cleared and synced to cloud.';
+
+  @override
+  String profileAllClearedSyncPending(String reason) {
+    return 'Cleared locally, but cloud sync failed ($reason). Tap Sync Now when online.';
+  }
 
   @override
   String get profilePdfShared => 'Monthly PDF report shared.';

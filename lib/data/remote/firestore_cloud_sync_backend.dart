@@ -16,7 +16,7 @@ import 'cloud_sync_backend.dart';
 /// malformed document or stalled captive portal never hangs or crashes sync.
 class FirestoreCloudSyncBackend implements CloudSyncBackend {
   static const int maxOpsPerBatch = 450;
-  static const Duration networkTimeout = Duration(seconds: 15);
+  static const Duration networkTimeout = Duration(seconds: 25);
 
   static const String _usersCollection = 'users';
   static const String _categoriesSubcollection = 'categories';
@@ -100,11 +100,24 @@ class FirestoreCloudSyncBackend implements CloudSyncBackend {
   }) async {
     final userRef = _userDoc(uid);
 
+    const serverOnly = GetOptions(source: Source.server);
     final snapshots = await Future.wait([
-      userRef.collection(_categoriesSubcollection).get().timeout(networkTimeout),
-      userRef.collection(_transactionsSubcollection).get().timeout(networkTimeout),
-      userRef.collection(_budgetsSubcollection).get().timeout(networkTimeout),
-      userRef.collection(_goalsSubcollection).get().timeout(networkTimeout),
+      userRef
+          .collection(_categoriesSubcollection)
+          .get(serverOnly)
+          .timeout(networkTimeout),
+      userRef
+          .collection(_transactionsSubcollection)
+          .get(serverOnly)
+          .timeout(networkTimeout),
+      userRef
+          .collection(_budgetsSubcollection)
+          .get(serverOnly)
+          .timeout(networkTimeout),
+      userRef
+          .collection(_goalsSubcollection)
+          .get(serverOnly)
+          .timeout(networkTimeout),
     ]);
 
     List<T> parseDocs<T>(
@@ -136,7 +149,9 @@ class FirestoreCloudSyncBackend implements CloudSyncBackend {
 
   @override
   Future<UserProfile?> pullUserProfile(String uid) async {
-    final snapshot = await _userDoc(uid).get().timeout(networkTimeout);
+    final snapshot = await _userDoc(uid)
+        .get(const GetOptions(source: Source.server))
+        .timeout(networkTimeout);
     final raw = snapshot.data();
     if (!snapshot.exists || raw == null) return null;
     final data = Map<String, dynamic>.from(raw);

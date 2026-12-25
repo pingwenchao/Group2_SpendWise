@@ -16,7 +16,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appTagline => '专为学生打造的智能记账助手';
 
   @override
-  String get appFooterVersion => 'SpendWise v1.1.1 · 离线优先个人财务';
+  String get appFooterVersion => 'SpendWise v1.1.2 · 离线优先个人财务';
 
   @override
   String get navHome => '首页';
@@ -1125,6 +1125,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get profileAllCleared => '已清空该账户的全部记录。';
+
+  @override
+  String get profileAllClearedSynced => '已清空全部记录并同步到云端。';
+
+  @override
+  String profileAllClearedSyncPending(String reason) {
+    return '已清空本地记录，但云端同步失败（$reason），联网后请点击立即同步。';
+  }
 
   @override
   String get profilePdfShared => '月度 PDF 报表已调起分享。';

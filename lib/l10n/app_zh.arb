@@ -2,7 +2,7 @@
   "@@locale": "zh",
   "appName": "SpendWise",
   "appTagline": "专为学生打造的智能记账助手",
-  "appFooterVersion": "SpendWise v1.1.1 · 离线优先个人财务",
+  "appFooterVersion": "SpendWise v1.1.2 · 离线优先个人财务",
 
   "navHome": "首页",
   "navHistory": "账单",
@@ -352,6 +352,8 @@
   "profileVerifiedOffline": "邮箱已在本地验证，但云端同步失败（{error}），联网后将自动重试。",
   "profileStillUnverified": "尚未检测到验证，请打开收件箱或垃圾邮件中的链接后点击刷新。",
   "profileAllCleared": "已清空该账户的全部记录。",
+  "profileAllClearedSynced": "已清空全部记录并同步到云端。",
+  "profileAllClearedSyncPending": "已清空本地记录，但云端同步失败（{reason}），联网后请点击立即同步。",
   "profilePdfShared": "月度 PDF 报表已调起分享。",
   "profileCsvShared": "月度 CSV 报表已调起分享。",
 
