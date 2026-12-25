@@ -22,7 +22,7 @@ class AppDatabase {
   bool _isTestInstance = false;
 
   static const String databaseName = 'spendwise.db';
-  static const int databaseVersion = 4;
+  static const int databaseVersion = 5;
 
   static const String tableUsers = 'users';
   static const String tableCategories = 'categories';
@@ -30,6 +30,8 @@ class AppDatabase {
   static const String tableBudgets = 'budgets';
   static const String tableSavingsGoals = 'savings_goals';
   static const String tableRecurringRules = 'recurring_rules';
+  static const String tableCachedGroups = 'cached_groups';
+  static const String tableCachedSharedExpenses = 'cached_shared_expenses';
 
   Database? _database;
   Future<Database>? _opening;
@@ -140,6 +142,7 @@ class AppDatabase {
     ''');
 
     await _createRecurringRulesTable(db);
+    await _createGroupCacheTables(db);
 
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_cat_uid_sync ON $tableCategories (uid, isDeleted, updatedAt)',
@@ -179,6 +182,31 @@ class AppDatabase {
         needsSync INTEGER NOT NULL DEFAULT 1
       )
     ''');
+  }
+
+  static Future<void> _createGroupCacheTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $tableCachedGroups (
+        uid TEXT NOT NULL,
+        groupId TEXT NOT NULL,
+        payloadJson TEXT NOT NULL,
+        updatedAt INTEGER NOT NULL,
+        PRIMARY KEY (uid, groupId)
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $tableCachedSharedExpenses (
+        uid TEXT NOT NULL,
+        groupId TEXT NOT NULL,
+        expenseId TEXT NOT NULL,
+        payloadJson TEXT NOT NULL,
+        updatedAt INTEGER NOT NULL,
+        PRIMARY KEY (uid, expenseId)
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_cg_exp_uid_group ON $tableCachedSharedExpenses (uid, groupId, updatedAt DESC)',
+    );
   }
 
   /// Migrates legacy SpendWise SQLite databases forward cleanly without data loss.
@@ -233,6 +261,9 @@ class AppDatabase {
       await db.execute(
         'CREATE INDEX IF NOT EXISTS idx_rec_uid_dirty ON $tableRecurringRules (uid, needsSync, updatedAt)',
       );
+    }
+    if (oldVersion < 5) {
+      await _createGroupCacheTables(db);
     }
   }
 

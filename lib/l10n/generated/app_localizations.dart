@@ -113,7 +113,7 @@ abstract class AppLocalizations {
   /// No description provided for @appFooterVersion.
   ///
   /// In en, this message translates to:
-  /// **'SpendWise v1.4.0 · Offline-First Personal Finance'**
+  /// **'SpendWise v1.5.0 · Offline-First Personal Finance'**
   String get appFooterVersion;
 
   /// No description provided for @navHome.
@@ -3420,6 +3420,366 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Split'**
   String get dashQuickSplit;
+
+  /// No description provided for @groupsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Family & Circles'**
+  String get groupsTitle;
+
+  /// No description provided for @groupsCreateBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Group'**
+  String get groupsCreateBtn;
+
+  /// No description provided for @groupsJoinCodeBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Join by Code'**
+  String get groupsJoinCodeBtn;
+
+  /// No description provided for @groupsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No groups yet'**
+  String get groupsEmptyTitle;
+
+  /// No description provided for @groupsEmptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a family/roommate circle or join with a 6-character code to split bills and sync shares in one tap.'**
+  String get groupsEmptySubtitle;
+
+  /// No description provided for @groupsPendingInvites.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending Invites ({count})'**
+  String groupsPendingInvites(int count);
+
+  /// No description provided for @groupsInviteFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Invited by {name}'**
+  String groupsInviteFrom(String name);
+
+  /// No description provided for @groupsAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get groupsAccept;
+
+  /// No description provided for @groupsDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get groupsDecline;
+
+  /// No description provided for @groupsTypeFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Family'**
+  String get groupsTypeFamily;
+
+  /// No description provided for @groupsTypeRoommates.
+  ///
+  /// In en, this message translates to:
+  /// **'Roommates'**
+  String get groupsTypeRoommates;
+
+  /// No description provided for @groupsTypeFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends'**
+  String get groupsTypeFriends;
+
+  /// No description provided for @groupsNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Group Name'**
+  String get groupsNameLabel;
+
+  /// No description provided for @groupsNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g., Block A Housemates'**
+  String get groupsNameHint;
+
+  /// No description provided for @groupsMemberCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} members'**
+  String groupsMemberCount(int count);
+
+  /// No description provided for @groupsUnsyncedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} to sync'**
+  String groupsUnsyncedBadge(int count);
+
+  /// No description provided for @groupsCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite Code'**
+  String get groupsCodeLabel;
+
+  /// No description provided for @groupsCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'6-character code'**
+  String get groupsCodeHint;
+
+  /// No description provided for @groupsCodeCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code copied'**
+  String get groupsCodeCopied;
+
+  /// No description provided for @groupsCodeRegenerated.
+  ///
+  /// In en, this message translates to:
+  /// **'New invite code generated'**
+  String get groupsCodeRegenerated;
+
+  /// No description provided for @groupsCodeLookup.
+  ///
+  /// In en, this message translates to:
+  /// **'Look Up'**
+  String get groupsCodeLookup;
+
+  /// No description provided for @groupsCodeNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No group found for that code.'**
+  String get groupsCodeNotFound;
+
+  /// No description provided for @groupsConfirmJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Join {name}?'**
+  String groupsConfirmJoin(String name);
+
+  /// No description provided for @groupsOwnerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner: {name}'**
+  String groupsOwnerLabel(String name);
+
+  /// No description provided for @groupsJoinBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Join'**
+  String get groupsJoinBtn;
+
+  /// No description provided for @groupsInviteFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite Friend'**
+  String get groupsInviteFriend;
+
+  /// No description provided for @groupsFriendEmailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Registered Email'**
+  String get groupsFriendEmailLabel;
+
+  /// No description provided for @groupsFriendEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'friend@student.upm.edu.my'**
+  String get groupsFriendEmailHint;
+
+  /// No description provided for @groupsFriendNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No SpendWise account found with this email.'**
+  String get groupsFriendNotFound;
+
+  /// No description provided for @groupsFriendFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Found: {name}'**
+  String groupsFriendFound(String name);
+
+  /// No description provided for @groupsSendInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Invite'**
+  String get groupsSendInvite;
+
+  /// No description provided for @groupsInviteSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitation sent! Waiting for them to accept.'**
+  String get groupsInviteSent;
+
+  /// No description provided for @groupsLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave Group'**
+  String get groupsLeave;
+
+  /// No description provided for @groupsLeaveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave \"{name}\"? Your personal synced records will remain safely in your ledger.'**
+  String groupsLeaveConfirm(String name);
+
+  /// No description provided for @groupsSyncBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} share(s) ready to sync'**
+  String groupsSyncBannerTitle(int count);
+
+  /// No description provided for @groupsSyncAllBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'1-Tap Sync'**
+  String get groupsSyncAllBtn;
+
+  /// No description provided for @groupsSyncedResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced {count} item(s) to your personal ledger.'**
+  String groupsSyncedResult(int count);
+
+  /// No description provided for @groupsAlreadySynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get groupsAlreadySynced;
+
+  /// No description provided for @groupsSettlementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settlement Plan'**
+  String get groupsSettlementTitle;
+
+  /// No description provided for @groupsTotalSpend.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Group Spend'**
+  String get groupsTotalSpend;
+
+  /// No description provided for @groupsAllSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'All settled up!'**
+  String get groupsAllSettled;
+
+  /// No description provided for @groupsOwes.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} pays {to}'**
+  String groupsOwes(String from, String to);
+
+  /// No description provided for @groupsSharedExpensesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared Expenses'**
+  String get groupsSharedExpensesTitle;
+
+  /// No description provided for @groupsNoExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'No shared expenses yet. Tap + to add one or send a bill from AA Split.'**
+  String get groupsNoExpenses;
+
+  /// No description provided for @groupsPaidBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by {name}'**
+  String groupsPaidBy(String name);
+
+  /// No description provided for @groupsMyShare.
+  ///
+  /// In en, this message translates to:
+  /// **'My share: {amount}'**
+  String groupsMyShare(String amount);
+
+  /// No description provided for @groupsSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'Settled'**
+  String get groupsSettled;
+
+  /// No description provided for @groupsMarkSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark settled'**
+  String get groupsMarkSettled;
+
+  /// No description provided for @groupsAddExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Expense'**
+  String get groupsAddExpense;
+
+  /// No description provided for @groupsExpenseTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get groupsExpenseTitleLabel;
+
+  /// No description provided for @groupsExpenseAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Amount'**
+  String get groupsExpenseAmountLabel;
+
+  /// No description provided for @groupsSplitAmong.
+  ///
+  /// In en, this message translates to:
+  /// **'Split equally among'**
+  String get groupsSplitAmong;
+
+  /// No description provided for @groupsLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan allows up to {limit} group(s). Upgrade to Pro/Ultra for more.'**
+  String groupsLimitReached(int limit);
+
+  /// No description provided for @groupsMemberLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan allows up to {limit} members per group.'**
+  String groupsMemberLimitReached(int limit);
+
+  /// No description provided for @groupsAlreadyMember.
+  ///
+  /// In en, this message translates to:
+  /// **'This friend is already in the group.'**
+  String get groupsAlreadyMember;
+
+  /// No description provided for @splitterLinkGroupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Link Family / Group (Optional)'**
+  String get splitterLinkGroupTitle;
+
+  /// No description provided for @splitterNoGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Standalone'**
+  String get splitterNoGroup;
+
+  /// No description provided for @splitterSendToGroupBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to Group (1-Tap Sync)'**
+  String get splitterSendToGroupBtn;
+
+  /// No description provided for @splitterSentToGroupMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Published to {name}! Members can sync their share in 1 tap.'**
+  String splitterSentToGroupMsg(String name);
+
+  /// No description provided for @groupsRegenCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Regenerate'**
+  String get groupsRegenCode;
 }
 
 class _AppLocalizationsDelegate

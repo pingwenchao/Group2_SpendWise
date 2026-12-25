@@ -7,9 +7,12 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'data/local/group_cache_store.dart';
 import 'data/local/prefs_service.dart';
 import 'data/remote/auth_service.dart';
 import 'data/remote/cloud_sync_backend.dart';
+import 'data/remote/firestore_group_sync_backend.dart';
+import 'data/remote/group_sync_backend.dart';
 import 'data/repositories/fake_spendwise_repository.dart';
 import 'data/repositories/spendwise_repository.dart';
 import 'l10n/generated/app_localizations.dart';
@@ -24,6 +27,7 @@ import 'screens/auth_screen.dart';
 import 'screens/bill_splitter_screen.dart';
 import 'screens/budgets_goals_screen.dart';
 import 'screens/dashboard_screen.dart';
+import 'screens/family_groups_screen.dart';
 import 'screens/financial_health_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/manage_categories_screen.dart';
@@ -43,6 +47,7 @@ import 'theme/spendwise_theme.dart';
 import 'utils/formatters.dart';
 import 'viewmodels/auth_viewmodel.dart';
 import 'viewmodels/finance_viewmodel.dart';
+import 'viewmodels/group_viewmodel.dart';
 import 'viewmodels/settings_viewmodel.dart';
 import 'viewmodels/sync_viewmodel.dart';
 import 'viewmodels/theme_viewmodel.dart';
@@ -72,6 +77,8 @@ class SpendWiseApp extends StatefulWidget {
   final ReportExportService? exportService;
   final QuotaService? quotaService;
   final AiAdvisorService? aiAdvisorService;
+  final GroupSyncBackend? groupSyncBackend;
+  final GroupCacheStore? groupCacheStore;
 
   const SpendWiseApp({
     super.key,
@@ -88,6 +95,8 @@ class SpendWiseApp extends StatefulWidget {
     this.exportService,
     this.quotaService,
     this.aiAdvisorService,
+    this.groupSyncBackend,
+    this.groupCacheStore,
   });
 
   @override
@@ -110,6 +119,7 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
   late final ReportExportService _exportService;
   late final QuotaService _quotaService;
   late final AiAdvisorService _aiAdvisorService;
+  late final GroupViewModel _groupViewModel;
 
   late final bool _ownsThemeVm;
   late final bool _ownsSettingsVm;
@@ -167,6 +177,15 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
       prefsService: _prefsService,
       onRemoteChangesApplied: () => unawaited(_financeViewModel.refreshAll()),
     );
+    final groupBackend = widget.groupSyncBackend ??
+        (widget.firebaseReady
+            ? FirestoreGroupSyncBackend()
+            : FakeGroupSyncBackend());
+    final groupCache = widget.groupCacheStore ??
+        (widget.firebaseReady
+            ? SqliteGroupCacheStore()
+            : InMemoryGroupCacheStore());
+    _groupViewModel = GroupViewModel(backend: groupBackend, cache: groupCache);
   }
 
   @override
@@ -174,6 +193,7 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
     _authViewModel.dispose();
     _financeViewModel.dispose();
     _syncViewModel.dispose();
+    _groupViewModel.dispose();
     if (_ownsThemeVm) {
       _themeViewModel.dispose();
     }
@@ -204,6 +224,7 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
         ChangeNotifierProvider<SyncViewModel>.value(value: _syncViewModel),
         ChangeNotifierProvider<TtsSummaryService>.value(value: _ttsService),
         ChangeNotifierProvider<QuotaService>.value(value: _quotaService),
+        ChangeNotifierProvider<GroupViewModel>.value(value: _groupViewModel),
       ],
       child: Consumer2<ThemeViewModel, SettingsViewModel>(
         builder: (context, themeVm, settingsVm, _) {
@@ -342,10 +363,12 @@ class _SpendWiseRootGateState extends State<_SpendWiseRootGate>
     final syncVm = context.read<SyncViewModel>();
     final settingsVm = context.read<SettingsViewModel>();
     final quotaService = context.read<QuotaService>();
+    final groupVm = context.read<GroupViewModel>();
     final tts = context.read<TtsSummaryService>();
     unawaited(tts.stop());
     unawaited(financeVm.bindUser(nextUid));
     unawaited(syncVm.bindUser(user));
+    unawaited(groupVm.bindUser(user));
     if (user != null) {
       unawaited(settingsVm.syncFromUserProfile(user));
       unawaited(quotaService.loadForUser(user));
@@ -391,6 +414,16 @@ class _SpendWiseRootGateState extends State<_SpendWiseRootGate>
     if (!mounted) return;
     if (financeVm.activeUid == effectiveUser.uid) {
       await financeVm.refreshAll();
+    }
+    if (!mounted) return;
+    if (settingsVm.autoSyncGroupShares &&
+        financeVm.activeUid == effectiveUser.uid) {
+      final groupVm = context.read<GroupViewModel>();
+      await groupVm.syncAllPendingShares(
+        user: effectiveUser,
+        financeVm: financeVm,
+        settingsVm: settingsVm,
+      );
     }
   }
 
@@ -653,10 +686,31 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
     );
   }
 
+  Future<void> _openFamilyGroups() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Consumer<AuthViewModel>(
+          builder: (_, vm, _) => FamilyGroupsScreen(
+            user: vm.currentUser ?? widget.user,
+            onOpenPlans: () => unawaited(_openProUpgrade()),
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _openBillSplitter() async {
+    final groupVm = context.read<GroupViewModel>();
+    final authVm = context.read<AuthViewModel>();
+    final financeVm = context.read<FinanceViewModel>();
+    final settingsVm = context.read<SettingsViewModel>();
+    final currentUser = authVm.currentUser ?? widget.user;
+
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (routeCtx) => BillSplitterScreen(
+          groups: groupVm.groups,
+          currentUser: currentUser,
           onLogMyShare: (amount, note) {
             Navigator.of(routeCtx).pop();
             unawaited(
@@ -666,6 +720,38 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
                 prefillCategoryName: 'food',
               ),
             );
+          },
+          onPublishToGroup: ({
+            required group,
+            required title,
+            required calculation,
+            required currencyCode,
+            required includeSc10,
+            required includeSst6,
+            required mode,
+          }) async {
+            final sharesMap = <String, double>{
+              for (final s in calculation.shares) s.id: s.total,
+            };
+            await groupVm.addSharedExpense(
+              group: group,
+              paidBy: authVm.currentUser ?? currentUser,
+              title: title,
+              totalAmount: calculation.grandTotal,
+              currencyCode: currencyCode,
+              shareAmountsByUid: sharesMap,
+              includeSc10: includeSc10,
+              includeSst6: includeSst6,
+              splitMode: mode.name,
+            );
+            if (settingsVm.autoSyncGroupShares && mounted) {
+              await groupVm.syncPendingSharesForGroup(
+                groupId: group.id,
+                user: authVm.currentUser ?? currentUser,
+                financeVm: financeVm,
+                settingsVm: settingsVm,
+              );
+            }
           },
         ),
       ),
@@ -1290,9 +1376,11 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
     final financeVm = context.watch<FinanceViewModel>();
     final syncVm = context.watch<SyncViewModel>();
     final quotaService = context.watch<QuotaService>();
+    final groupVm = context.watch<GroupViewModel>();
     final tts = context.watch<TtsSummaryService>();
     final user = authVm.currentUser ?? widget.user;
     final quotaSnap = quotaService.currentSnapshot;
+    final groupBadgeCount = groupVm.totalBadgeCount(user.uid);
 
     final pages = [
       // Tab 0: Dashboard
@@ -1318,6 +1406,8 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         onOpenRecurringBills: _openRecurringBills,
         onOpenFinancialHealth: _openFinancialHealth,
         onOpenSettings: _openSettings,
+        onOpenFamilyGroups: _openFamilyGroups,
+        pendingGroupBadgeCount: groupBadgeCount,
         onQuickPayRecurring: _quickPayRecurringRule,
         onEditTransaction: (tx) => _openAddScreen(editing: tx),
         onPreviewReceipt: (tx) => _openReceiptViewer(
@@ -1493,6 +1583,9 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         onOpenSettings: _openSettings,
         onOpenSettingsSection: (section) =>
             _openSettings(initialSection: section),
+        onOpenFamilyGroups: _openFamilyGroups,
+        groupCount: groupVm.groups.length,
+        pendingGroupBadgeCount: groupBadgeCount,
         autoSyncGroupShares: settingsVm.autoSyncGroupShares,
         hasCustomByokKey:
             (quotaService.cachedCustomApiKey ?? '').trim().isNotEmpty,

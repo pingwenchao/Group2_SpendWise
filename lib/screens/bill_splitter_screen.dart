@@ -4,20 +4,40 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../l10n/l10n_extensions.dart';
+import '../models/group_models.dart';
+import '../models/user_profile.dart';
 import '../services/bill_splitter_service.dart';
 import '../theme/spendwise_theme.dart';
 import '../utils/formatters.dart';
 import '../viewmodels/finance_viewmodel.dart';
 import '../viewmodels/settings_viewmodel.dart';
 
+/// Callback invoked when publishing a calculated AA split to a linked circle.
+typedef PublishSplitToGroupCallback = Future<void> Function({
+  required SpendGroup group,
+  required String title,
+  required BillSplitCalculation calculation,
+  required String currencyCode,
+  required bool includeSc10,
+  required bool includeSst6,
+  required SplitMode mode,
+});
+
 /// 100% Free Malaysian Makan Bill Splitter supporting Service Charge 10%,
-/// SST 6%, Equal/Custom split modes, Copy/Share, and 1-tap Log My Share.
+/// SST 6%, Equal/Custom split modes, Copy/Share, 1-tap Log My Share, and
+/// optional linking to registered Family/Friend groups for 1-tap sync.
 class BillSplitterScreen extends StatefulWidget {
   final void Function(double amount, String note)? onLogMyShare;
+  final List<SpendGroup> groups;
+  final UserProfile? currentUser;
+  final PublishSplitToGroupCallback? onPublishToGroup;
 
   const BillSplitterScreen({
     super.key,
     this.onLogMyShare,
+    this.groups = const [],
+    this.currentUser,
+    this.onPublishToGroup,
   });
 
   @override
@@ -36,6 +56,9 @@ class _BillSplitterScreenState extends State<BillSplitterScreen> {
   String _selectedMyId = 'p_0';
   int _nextId = 3;
   bool _seededNames = false;
+  SpendGroup? _selectedGroup;
+  final Set<String> _selectedMemberUids = {};
+  bool _isPublishing = false;
 
   @override
   void didChangeDependencies() {
@@ -69,20 +92,94 @@ class _BillSplitterScreenState extends State<BillSplitterScreen> {
     }
   }
 
+  void _selectGroup(SpendGroup? group) {
+    setState(() {
+      _selectedGroup = group;
+      _selectedMemberUids.clear();
+      if (group != null) {
+        _selectedMemberUids.addAll(group.members.keys);
+        final myUid = widget.currentUser?.uid;
+        if (myUid != null && _selectedMemberUids.contains(myUid)) {
+          _selectedMyId = myUid;
+        }
+        // Populate custom participant rows with real member names.
+        for (final p in _customParticipants) {
+          p.dispose();
+        }
+        _customParticipants
+          ..clear()
+          ..addAll([
+            for (final m in group.members.values)
+              _EditableParticipant(id: m.uid, name: m.name),
+          ]);
+      } else {
+        final l10n = context.l10n;
+        for (final p in _customParticipants) {
+          p.dispose();
+        }
+        _customParticipants
+          ..clear()
+          ..addAll([
+            _EditableParticipant(id: 'p_0', name: l10n.splitterMeDefault),
+            _EditableParticipant(id: 'p_1', name: l10n.splitterFriendDefault(1)),
+            _EditableParticipant(id: 'p_2', name: l10n.splitterFriendDefault(2)),
+          ]);
+        _selectedMyId = 'p_0';
+      }
+    });
+  }
+
+  Future<void> _publishToGroup(
+    BillSplitCalculation calc,
+    String currency,
+  ) async {
+    final group = _selectedGroup;
+    final publisher = widget.onPublishToGroup;
+    if (group == null || publisher == null || _isPublishing) return;
+    final l10n = context.l10n;
+    if (calc.grandTotal <= 0) {
+      _showSnack(l10n.splitterZeroWarning);
+      return;
+    }
+    setState(() => _isPublishing = true);
+    try {
+      await publisher(
+        group: group,
+        title: _titleController.text.trim(),
+        calculation: calc,
+        currencyCode: currency,
+        includeSc10: _includeSc10,
+        includeSst6: _includeSst6,
+        mode: _mode,
+      );
+      if (!mounted) return;
+      _showSnack(l10n.splitterSentToGroupMsg(group.name));
+    } finally {
+      if (mounted) setState(() => _isPublishing = false);
+    }
+  }
+
   BillSplitCalculation _compute(BuildContext context) {
     final l10n = context.l10n;
+    final linked = _selectedGroup;
     if (_mode == SplitMode.equal) {
       final raw = (double.tryParse(_equalAmountController.text.trim()) ?? 0.0)
           .clamp(0.0, FinanceViewModel.maxTransactionAmount);
-      final diners = [
-        for (int i = 0; i < _equalCount; i++)
-          BillParticipant(
-            id: 'p_$i',
-            name: i == 0
-                ? l10n.splitterMeDefault
-                : l10n.splitterFriendDefault(i),
-          ),
-      ];
+      final diners = linked != null
+          ? [
+              for (final m in linked.members.values)
+                if (_selectedMemberUids.contains(m.uid))
+                  BillParticipant(id: m.uid, name: m.name),
+            ]
+          : [
+              for (int i = 0; i < _equalCount; i++)
+                BillParticipant(
+                  id: 'p_$i',
+                  name: i == 0
+                      ? l10n.splitterMeDefault
+                      : l10n.splitterFriendDefault(i),
+                ),
+            ];
       return BillSplitterService.calculate(
         mode: SplitMode.equal,
         equalSubtotal: raw,
@@ -234,6 +331,68 @@ class _BillSplitterScreenState extends State<BillSplitterScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (widget.groups.isNotEmpty) ...[
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: SpendWiseTheme.elevatedCard(context),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            l10n.splitterLinkGroupTitle,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              ChoiceChip(
+                                label: Text(l10n.splitterNoGroup),
+                                selected: _selectedGroup == null,
+                                onSelected: (_) => _selectGroup(null),
+                              ),
+                              for (final g in widget.groups)
+                                ChoiceChip(
+                                  label: Text(g.name),
+                                  selected: _selectedGroup?.id == g.id,
+                                  onSelected: (_) => _selectGroup(g),
+                                ),
+                            ],
+                          ),
+                          if (_selectedGroup != null) ...[
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                for (final m in _selectedGroup!.members.values)
+                                  FilterChip(
+                                    visualDensity: VisualDensity.compact,
+                                    label: Text(m.name),
+                                    selected:
+                                        _selectedMemberUids.contains(m.uid),
+                                    onSelected: (sel) {
+                                      setState(() {
+                                        if (sel) {
+                                          _selectedMemberUids.add(m.uid);
+                                        } else if (_selectedMemberUids.length >
+                                            1) {
+                                          _selectedMemberUids.remove(m.uid);
+                                        }
+                                      });
+                                    },
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: SpendWiseTheme.elevatedCard(context),
@@ -321,37 +480,39 @@ class _BillSplitterScreenState extends State<BillSplitterScreen> {
                               hintText: '0.00',
                             ),
                           ),
-                          const SizedBox(height: 12),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  l10n.splitterPeopleCount(_equalCount),
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
+                          if (_selectedGroup == null) ...[
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    l10n.splitterPeopleCount(_equalCount),
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              IconButton.outlined(
-                                onPressed: _equalCount > 2
-                                    ? () => setState(() {
-                                          _equalCount--;
-                                          if (validMyId == 'p_$_equalCount') {
-                                            _selectedMyId = 'p_0';
-                                          }
-                                        })
-                                    : null,
-                                icon: const Icon(Icons.remove_rounded),
-                              ),
-                              const SizedBox(width: 8),
-                              IconButton.outlined(
-                                onPressed: _equalCount < 20
-                                    ? () => setState(() => _equalCount++)
-                                    : null,
-                                icon: const Icon(Icons.add_rounded),
-                              ),
-                            ],
-                          ),
+                                IconButton.outlined(
+                                  onPressed: _equalCount > 2
+                                      ? () => setState(() {
+                                            _equalCount--;
+                                            if (validMyId == 'p_$_equalCount') {
+                                              _selectedMyId = 'p_0';
+                                            }
+                                          })
+                                      : null,
+                                  icon: const Icon(Icons.remove_rounded),
+                                ),
+                                const SizedBox(width: 8),
+                                IconButton.outlined(
+                                  onPressed: _equalCount < 20
+                                      ? () => setState(() => _equalCount++)
+                                      : null,
+                                  icon: const Icon(Icons.add_rounded),
+                                ),
+                              ],
+                            ),
+                          ],
                         ],
                       ),
                     )
@@ -549,13 +710,30 @@ class _BillSplitterScreenState extends State<BillSplitterScreen> {
                       ),
                     ],
                   ),
-                  if (widget.onLogMyShare != null) ...[
+                  if (_selectedGroup != null &&
+                      widget.onPublishToGroup != null) ...[
                     const SizedBox(height: 10),
                     FilledButton.icon(
-                      onPressed: () => _logMyShare(calc),
-                      icon: const Icon(Icons.add_task_rounded, size: 20),
-                      label: Text(l10n.splitterLogMyShare),
+                      onPressed: _isPublishing
+                          ? null
+                          : () => _publishToGroup(calc, currency),
+                      icon: const Icon(Icons.group_add_rounded, size: 20),
+                      label: Text(l10n.splitterSendToGroupBtn),
                     ),
+                  ],
+                  if (widget.onLogMyShare != null) ...[
+                    const SizedBox(height: 10),
+                    (_selectedGroup != null && widget.onPublishToGroup != null)
+                        ? OutlinedButton.icon(
+                            onPressed: () => _logMyShare(calc),
+                            icon: const Icon(Icons.add_task_rounded, size: 20),
+                            label: Text(l10n.splitterLogMyShare),
+                          )
+                        : FilledButton.icon(
+                            onPressed: () => _logMyShare(calc),
+                            icon: const Icon(Icons.add_task_rounded, size: 20),
+                            label: Text(l10n.splitterLogMyShare),
+                          ),
                   ],
                 ],
               ),
