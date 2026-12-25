@@ -16,7 +16,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appTagline => '专为学生打造的智能记账助手';
 
   @override
-  String get appFooterVersion => 'SpendWise v1.3.1 · 离线优先个人财务';
+  String get appFooterVersion => 'SpendWise v1.4.0 · 离线优先个人财务助手';
 
   @override
   String get navHome => '首页';
@@ -1774,4 +1774,62 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get hubBillsShort => '周期账单';
+
+  @override
+  String get settingsTitle => '设置中心';
+
+  @override
+  String get settingsCatAccount => '账号与安全';
+
+  @override
+  String get settingsCatAppearance => '外观与地区';
+
+  @override
+  String get settingsCatSync => '账本与云同步';
+
+  @override
+  String get settingsCatAiReports => 'AI 与报表导出';
+
+  @override
+  String get settingsCatDataAbout => '数据管理与关于';
+
+  @override
+  String get settingsAutoSyncGroupTitle => '自动同步群组账单份额';
+
+  @override
+  String get settingsAutoSyncGroupSubtitle =>
+      '开启后，拉取已加入家庭/群组的新分账时自动把你的份额写入个人账本';
+
+  @override
+  String get settingsAiByokTitle => '个人 Gemini API Key';
+
+  @override
+  String get settingsAiByokConfigured => '已在本机保存自定义密钥';
+
+  @override
+  String get settingsAiByokNotSet => '使用默认内置或离线智能模式';
+
+  @override
+  String get settingsAboutTitle => '关于 SpendWise';
+
+  @override
+  String get settingsAboutDesc =>
+      '基于 Flutter、SQLite、Firebase Auth 与 Cloud Firestore 构建的离线优先学生财务助手（UPM SSW3401 第 2 组）。';
+
+  @override
+  String get profileToolsSection => '智能工具箱';
+
+  @override
+  String get profileSettingsSubtitle => '账号安全、外观语言、云同步与报表导出';
+
+  @override
+  String get profileFamilyPlaceholderTitle => '家庭与群组';
+
+  @override
+  String dashHealthPill(int score) {
+    return '健康分 $score/100';
+  }
+
+  @override
+  String get dashQuickSplit => 'AA分账';
 }

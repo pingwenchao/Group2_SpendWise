@@ -21,14 +21,12 @@ import '../widgets/status_badge.dart';
 import '../widgets/transaction_detail_sheet.dart';
 import 'add_transaction_screen.dart';
 
-/// Emerald Fintech Home Dashboard displaying:
+/// Decluttered Emerald Fintech Home Dashboard displaying 5 clean blocks:
 /// 1. Emerald gradient Hero wallet card with month switcher & optional TTS button
-/// 2. 4 circular quick action shortcuts (Expense, Receipt, Budget, Export)
-/// 3. Pro 80%/100% budget alert banner (or soft Pro guidance for Free tier)
-/// 4. 3-tile monthly insights (Daily Avg, Savings Rate, Top Category)
-/// 5. Interactive `fl_chart` Analytics card (Donut Categories w/ Expense/Income
-///    toggle & tap highlight, plus 6-Month grouped BarChart w/ touch tooltips)
-/// 6. Recent Transactions list (up to 6 entries) with detail bottom sheet
+/// 2. 4 circular quick action shortcuts (Expense, Receipt, Split Bill, Budget)
+/// 3. At most 1 smart alert strip (Recurring due OR Budget alert)
+/// 4. Integrated Insights + interactive `fl_chart` Analytics card w/ Health pill
+/// 5. Recent Transactions list (up to 5 entries) with detail bottom sheet
 class DashboardScreen extends StatefulWidget {
   final VoidCallback? onOpenAdd;
   final VoidCallback? onOpenAddWithReceipt;
@@ -40,6 +38,9 @@ class DashboardScreen extends StatefulWidget {
   final VoidCallback? onOpenBillSplitter;
   final VoidCallback? onOpenRecurringBills;
   final VoidCallback? onOpenFinancialHealth;
+  final VoidCallback? onOpenSettings;
+  final VoidCallback? onOpenFamilyGroups;
+  final int pendingGroupBadgeCount;
   final Future<void> Function(RecurringRule rule)? onQuickPayRecurring;
   final VoidCallback? onToggleTheme;
   final VoidCallback? onLoadSampleData;
@@ -63,6 +64,9 @@ class DashboardScreen extends StatefulWidget {
     this.onOpenBillSplitter,
     this.onOpenRecurringBills,
     this.onOpenFinancialHealth,
+    this.onOpenSettings,
+    this.onOpenFamilyGroups,
+    this.pendingGroupBadgeCount = 0,
     this.onQuickPayRecurring,
     this.onToggleTheme,
     this.onLoadSampleData,
@@ -152,7 +156,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       localeCode: localeCode,
     );
     final alerts = vm.alertedBudgets;
-    final recent = vm.recentMonthTransactions;
+    final recent = vm.recentMonthTransactions.take(5).toList(growable: false);
 
     final overallBudget = vm.overallBudget;
     final statusLabel = overallBudget != null
@@ -219,7 +223,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
               onPressed: widget.onOpenAiAssistant,
               icon: const Icon(Icons.auto_awesome_rounded),
             ),
-          if (widget.onToggleTheme != null)
+          if (widget.onOpenFamilyGroups != null)
+            IconButton(
+              tooltip: l10n.profileFamilyPlaceholderTitle,
+              onPressed: widget.onOpenFamilyGroups,
+              icon: widget.pendingGroupBadgeCount > 0
+                  ? Badge.count(
+                      count: widget.pendingGroupBadgeCount,
+                      child: const Icon(Icons.group_rounded),
+                    )
+                  : const Icon(Icons.group_rounded),
+            ),
+          if (widget.onOpenSettings != null)
+            IconButton(
+              tooltip: l10n.settingsTitle,
+              onPressed: widget.onOpenSettings,
+              icon: const Icon(Icons.settings_rounded),
+            )
+          else if (widget.onToggleTheme != null)
             IconButton(
               tooltip: widget.isDarkMode
                   ? l10n.commonLightMode
@@ -315,91 +336,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       onExpense: widget.onOpenAdd,
                       onReceipt:
                           widget.onOpenAddWithReceipt ?? widget.onOpenAdd,
+                      onThird: widget.onOpenBillSplitter ?? widget.onOpenExport,
+                      thirdIsSplit: widget.onOpenBillSplitter != null,
                       onBudget: widget.onOpenBudgets,
-                      onExport: widget.onOpenExport,
                     ),
                     const SizedBox(height: 14),
 
-                    // 2b. Compact 2x2 Student Hub (AI Advisor, Health, Split, Recurring)
-                    if (widget.onOpenAiAssistant != null ||
-                        widget.onOpenFinancialHealth != null ||
-                        widget.onOpenBillSplitter != null ||
-                        widget.onOpenRecurringBills != null) ...[
-                      Builder(
-                        builder: (context) {
-                          final report = widget.onOpenFinancialHealth != null
-                              ? FinancialHealthService.evaluateFromViewModel(
-                                  vm,
-                                  currencyCode:
-                                      SpendWiseFormatters.activeCurrencyCode,
-                                )
-                              : null;
-                          final scoreColor = report == null
-                              ? scheme.primary
-                              : (report.totalScore >= 70
-                                  ? SpendWiseStatus.onTrack.color(context)
-                                  : (report.totalScore >= 50
-                                      ? SpendWiseStatus.nearLimit.color(context)
-                                      : SpendWiseStatus.overBudget
-                                          .color(context)));
-                          final tiles = <Widget>[
-                            if (widget.onOpenAiAssistant != null)
-                              _HubTile(
-                                icon: Icons.auto_awesome_rounded,
-                                color: SpendWiseTheme.brandTeal,
-                                title: l10n.hubAiShort,
-                                subtitle: l10n.aiTitle,
-                                onTap: widget.onOpenAiAssistant!,
-                              ),
-                            if (widget.onOpenFinancialHealth != null &&
-                                report != null)
-                              _HubTile(
-                                icon: Icons.health_and_safety_rounded,
-                                color: scoreColor,
-                                title: l10n.hubHealthShort,
-                                subtitle: '${report.totalScore}/100 · ${report.grade}',
-                                onTap: widget.onOpenFinancialHealth!,
-                              ),
-                            if (widget.onOpenBillSplitter != null)
-                              _HubTile(
-                                icon: Icons.receipt_long_rounded,
-                                color: const Color(CategoryColorPalette.sapphire),
-                                title: l10n.hubSplitShort,
-                                subtitle: 'SC/SST',
-                                onTap: widget.onOpenBillSplitter!,
-                              ),
-                            if (widget.onOpenRecurringBills != null)
-                              _HubTile(
-                                icon: Icons.event_repeat_rounded,
-                                color: const Color(CategoryColorPalette.amber),
-                                title: l10n.hubBillsShort,
-                                subtitle: '${vm.recurringRules.length}',
-                                onTap: widget.onOpenRecurringBills!,
-                              ),
-                          ];
-                          return Column(
-                            children: [
-                              for (int i = 0; i < tiles.length; i += 2) ...[
-                                if (i > 0) const SizedBox(height: 8),
-                                Row(
-                                  children: [
-                                    Expanded(child: tiles[i]),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: i + 1 < tiles.length
-                                          ? tiles[i + 1]
-                                          : const SizedBox.shrink(),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ],
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-
+                    // 3. Single Unified Smart Alert Strip (at most 1 banner)
                     if (vm.upcomingDueRules.isNotEmpty) ...[
                       InkWell(
                         borderRadius:
@@ -471,46 +414,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 12),
-                    ],
-
-                    // 3. Pro Budget Alert Banner (80%/100%)
-                    if (widget.isPro && alerts.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                    ] else if (widget.isPro && alerts.isNotEmpty) ...[
                       _BudgetAlertBanner(
                         alerts: alerts,
                         vm: vm,
                         onTap: widget.onOpenBudgets,
                       ),
-                      const SizedBox(height: 16),
-                    ] else if (!widget.isPro &&
-                        (alerts.isNotEmpty || vm.budgets.isNotEmpty)) ...[
+                      const SizedBox(height: 14),
+                    ] else if (!widget.isPro && alerts.isNotEmpty) ...[
                       _FreeAlertHintCard(
                         alertCount: alerts.length,
                         onUpgrade: widget.onOpenProUpgrade,
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 14),
                     ],
 
-                    // 4. 3-Column Monthly Insights
-                    _MonthlyInsightsRow(
-                      dailyAvg:
-                          SpendWiseFormatters.formatMyr(vm.dailyAverageExpense),
-                      savingsRate: '${vm.savingsRatePercent}%',
-                      savingsRatePositive: vm.savingsRatePercent >= 0,
-                      topCategoryName:
-                          vm.topExpenseCategory?.category.localizedName(l10n) ??
-                              l10n.commonNone,
-                      topCategoryColor:
-                          vm.topExpenseCategory?.category.color ??
-                              scheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(height: 18),
-
-                    // 5. Interactive fl_chart Analytics Card
+                    // 4. Integrated Insights + Interactive fl_chart Analytics Card
                     _buildAnalyticsCard(context, vm, monthLabel),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 16),
 
-                    // 6. Recent Transactions (max 6)
+                    // 5. Recent Transactions (max 5)
                     SectionHeader(
                       title: l10n.dashRecentTransactions,
                       actionLabel:
@@ -598,6 +522,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final report = widget.onOpenFinancialHealth != null
+        ? FinancialHealthService.evaluateFromViewModel(
+            vm,
+            currencyCode: SpendWiseFormatters.activeCurrencyCode,
+          )
+        : null;
+    final scoreColor = report == null
+        ? scheme.primary
+        : (report.totalScore >= 70
+            ? SpendWiseStatus.onTrack.color(context)
+            : (report.totalScore >= 50
+                ? SpendWiseStatus.nearLimit.color(context)
+                : SpendWiseStatus.overBudget.color(context)));
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -611,14 +548,47 @@ class _DashboardScreenState extends State<DashboardScreen> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              Text(
-                l10n.dashAnalyticsTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.2,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      l10n.dashAnalyticsTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                  ),
+                  if (report != null) ...[
+                    const SizedBox(width: 8),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: widget.onOpenFinancialHealth,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: scoreColor.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          l10n.dashHealthPill(report.totalScore),
+                          style: SpendWiseTheme.tabular(
+                            theme.textTheme.labelSmall!.copyWith(
+                              color: scoreColor,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
               _MiniSegmentToggle<_AnalyticsTab>(
                 value: _analyticsTab,
@@ -634,6 +604,41 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 },
               ),
             ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
+              borderRadius: BorderRadius.circular(SpendWiseTheme.controlRadius),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _CompactMetric(
+                    label: l10n.dashDailyAvg,
+                    value: SpendWiseFormatters.formatMyr(vm.dailyAverageExpense),
+                  ),
+                ),
+                Expanded(
+                  child: _CompactMetric(
+                    label: l10n.dashSavingsRate,
+                    value: '${vm.savingsRatePercent}%',
+                    valueColor: vm.savingsRatePercent >= 0
+                        ? SpendWiseStatus.onTrack.color(context)
+                        : SpendWiseStatus.overBudget.color(context),
+                  ),
+                ),
+                Expanded(
+                  child: _CompactMetric(
+                    label: l10n.dashTopCategory,
+                    value: vm.topExpenseCategory?.category.localizedName(l10n) ??
+                        l10n.commonNone,
+                    isNumeric: false,
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 14),
           if (_analyticsTab == _AnalyticsTab.categories)
@@ -1058,14 +1063,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
 class _QuickActionsRow extends StatelessWidget {
   final VoidCallback? onExpense;
   final VoidCallback? onReceipt;
+  final VoidCallback? onThird;
+  final bool thirdIsSplit;
   final VoidCallback? onBudget;
-  final VoidCallback? onExport;
 
   const _QuickActionsRow({
     required this.onExpense,
     required this.onReceipt,
+    required this.onThird,
+    required this.thirdIsSplit,
     required this.onBudget,
-    required this.onExport,
   });
 
   @override
@@ -1093,19 +1100,21 @@ class _QuickActionsRow extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: _QuickActionItem(
-            icon: Icons.pie_chart_rounded,
-            label: l10n.dashQuickBudget,
-            color: const Color(CategoryColorPalette.amber),
-            onTap: onBudget,
+            icon: thirdIsSplit
+                ? Icons.receipt_long_rounded
+                : Icons.ios_share_rounded,
+            label: thirdIsSplit ? l10n.dashQuickSplit : l10n.dashQuickExport,
+            color: const Color(CategoryColorPalette.violet),
+            onTap: onThird,
           ),
         ),
         const SizedBox(width: 8),
         Expanded(
           child: _QuickActionItem(
-            icon: Icons.ios_share_rounded,
-            label: l10n.dashQuickExport,
-            color: const Color(CategoryColorPalette.violet),
-            onTap: onExport,
+            icon: Icons.pie_chart_rounded,
+            label: l10n.dashQuickBudget,
+            color: const Color(CategoryColorPalette.amber),
+            onTap: onBudget,
           ),
         ),
       ],
@@ -1319,132 +1328,59 @@ class _FreeAlertHintCard extends StatelessWidget {
   }
 }
 
-class _MonthlyInsightsRow extends StatelessWidget {
-  final String dailyAvg;
-  final String savingsRate;
-  final bool savingsRatePositive;
-  final String topCategoryName;
-  final Color topCategoryColor;
-
-  const _MonthlyInsightsRow({
-    required this.dailyAvg,
-    required this.savingsRate,
-    required this.savingsRatePositive,
-    required this.topCategoryName,
-    required this.topCategoryColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: _InsightTile(
-              icon: Icons.today_rounded,
-              iconColor: SpendWiseTheme.brandTeal,
-              label: l10n.dashDailyAvg,
-              value: dailyAvg,
-              isNumeric: true,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: _InsightTile(
-              icon: Icons.trending_up_rounded,
-              iconColor: savingsRatePositive
-                  ? SpendWiseStatus.onTrack.color(context)
-                  : SpendWiseStatus.overBudget.color(context),
-              label: l10n.dashSavingsRate,
-              value: savingsRate,
-              isNumeric: true,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: _InsightTile(
-              icon: Icons.local_fire_department_rounded,
-              iconColor: topCategoryColor,
-              label: l10n.dashTopCategory,
-              value: topCategoryName,
-              isNumeric: false,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InsightTile extends StatelessWidget {
-  final IconData icon;
-  final Color iconColor;
+class _CompactMetric extends StatelessWidget {
   final String label;
   final String value;
+  final Color? valueColor;
   final bool isNumeric;
 
-  const _InsightTile({
-    required this.icon,
-    required this.iconColor,
+  const _CompactMetric({
     required this.label,
     required this.value,
-    required this.isNumeric,
+    this.valueColor,
+    this.isNumeric = true,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: SpendWiseTheme.elevatedCard(
-        context,
-        radius: SpendWiseTheme.controlRadius,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Icon(icon, size: 18, color: iconColor),
-          const SizedBox(height: 8),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-              fontWeight: FontWeight.w600,
-            ),
+    final style = theme.textTheme.titleSmall!.copyWith(
+      fontWeight: FontWeight.w800,
+      fontSize: 13,
+      color: valueColor ?? scheme.onSurface,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
           ),
-          const SizedBox(height: 2),
-          if (isNumeric)
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                value,
-                maxLines: 1,
-                style: SpendWiseTheme.tabular(
-                  theme.textTheme.titleSmall!.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            )
-          else
-            Text(
+        ),
+        const SizedBox(height: 2),
+        if (isNumeric)
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
               value,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
+              style: SpendWiseTheme.tabular(style),
             ),
-        ],
-      ),
+          )
+        else
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: style,
+          ),
+      ],
     );
   }
 }
@@ -1757,76 +1693,4 @@ class _RecentTransactionRow extends StatelessWidget {
   }
 }
 
-class _HubTile extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
 
-  const _HubTile({
-    required this.icon,
-    required this.color,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    return Semantics(
-      button: true,
-      label: '$title $subtitle',
-      child: InkWell(
-        borderRadius: BorderRadius.circular(SpendWiseTheme.cardRadius),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: SpendWiseTheme.elevatedCard(context),
-          child: Row(
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, color: color, size: 18),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}

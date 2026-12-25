@@ -2,7 +2,7 @@
   "@@locale": "en",
   "appName": "SpendWise",
   "appTagline": "Smart money habits for students",
-  "appFooterVersion": "SpendWise v1.3.1 · Offline-First Personal Finance",
+  "appFooterVersion": "SpendWise v1.4.0 · Offline-First Personal Finance",
 
   "navHome": "Home",
   "navHistory": "History",
@@ -778,5 +778,25 @@
   "hubAiShort": "AI Advisor",
   "hubHealthShort": "Health Score",
   "hubSplitShort": "Split Bill",
-  "hubBillsShort": "Recurring"
+  "hubBillsShort": "Recurring",
+
+  "settingsTitle": "Settings",
+  "settingsCatAccount": "Account & Security",
+  "settingsCatAppearance": "Appearance & Region",
+  "settingsCatSync": "Ledger & Cloud Sync",
+  "settingsCatAiReports": "AI & Reports",
+  "settingsCatDataAbout": "Data & About",
+  "settingsAutoSyncGroupTitle": "Auto-sync group shares",
+  "settingsAutoSyncGroupSubtitle": "Automatically add your share from accepted family/group splits to your personal ledger",
+  "settingsAiByokTitle": "Gemini API Key (Personal)",
+  "settingsAiByokConfigured": "Custom key saved on this device",
+  "settingsAiByokNotSet": "Using built-in / offline fallback",
+  "settingsAboutTitle": "About SpendWise",
+  "settingsAboutDesc": "Offline-first student finance tracker built with Flutter, SQLite, Firebase Auth & Cloud Firestore (UPM SSW3401 Group 2).",
+  "profileToolsSection": "Smart Tools",
+  "profileSettingsSubtitle": "Account, theme, currency, cloud sync & exports",
+  "profileFamilyPlaceholderTitle": "Family & Circles",
+  "dashHealthPill": "Health {score}/100",
+  "@dashHealthPill": { "placeholders": { "score": { "type": "int" } } },
+  "dashQuickSplit": "Split"
 }

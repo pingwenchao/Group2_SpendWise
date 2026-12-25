@@ -14,6 +14,7 @@ class SettingsViewModel extends ChangeNotifier {
 
   String? _localeCode;
   String _currencyCode = CurrencyCatalog.defaultCode;
+  bool _autoSyncGroupShares = false;
   bool _isRefreshingRates = false;
   bool _isDisposed = false;
   bool _userOverrodeLocale = false;
@@ -30,6 +31,7 @@ class SettingsViewModel extends ChangeNotifier {
   String? get localeCode => _localeCode;
   Locale? get locale => _localeCode == null ? null : Locale(_localeCode!);
   String get currencyCode => _currencyCode;
+  bool get autoSyncGroupShares => _autoSyncGroupShares;
   CurrencyConfig get currencyConfig => CurrencyCatalog.byCode(_currencyCode);
   ExchangeRateService get exchangeRateService => _exchangeRateService;
   bool get isRefreshingRates => _isRefreshingRates;
@@ -117,7 +119,22 @@ class SettingsViewModel extends ChangeNotifier {
     }
     _lastSyncedUid = profile.uid;
 
+    final nextAutoSyncGroup =
+        await _prefsService.getAutoSyncGroupShares(profile.uid);
+    if (nextAutoSyncGroup != _autoSyncGroupShares) {
+      _autoSyncGroupShares = nextAutoSyncGroup;
+      changed = true;
+    }
+
     if (changed) _safeNotify();
+  }
+
+  Future<void> setAutoSyncGroupShares(String uid, bool enabled) async {
+    if (_autoSyncGroupShares != enabled) {
+      _autoSyncGroupShares = enabled;
+      _safeNotify();
+    }
+    await _prefsService.setAutoSyncGroupShares(uid, enabled);
   }
 
   Future<bool> refreshExchangeRates() async {

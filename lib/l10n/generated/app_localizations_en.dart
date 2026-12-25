@@ -17,7 +17,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appFooterVersion =>
-      'SpendWise v1.3.1 · Offline-First Personal Finance';
+      'SpendWise v1.4.0 · Offline-First Personal Finance';
 
   @override
   String get navHome => 'Home';
@@ -1858,4 +1858,63 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hubBillsShort => 'Recurring';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get settingsCatAccount => 'Account & Security';
+
+  @override
+  String get settingsCatAppearance => 'Appearance & Region';
+
+  @override
+  String get settingsCatSync => 'Ledger & Cloud Sync';
+
+  @override
+  String get settingsCatAiReports => 'AI & Reports';
+
+  @override
+  String get settingsCatDataAbout => 'Data & About';
+
+  @override
+  String get settingsAutoSyncGroupTitle => 'Auto-sync group shares';
+
+  @override
+  String get settingsAutoSyncGroupSubtitle =>
+      'Automatically add your share from accepted family/group splits to your personal ledger';
+
+  @override
+  String get settingsAiByokTitle => 'Gemini API Key (Personal)';
+
+  @override
+  String get settingsAiByokConfigured => 'Custom key saved on this device';
+
+  @override
+  String get settingsAiByokNotSet => 'Using built-in / offline fallback';
+
+  @override
+  String get settingsAboutTitle => 'About SpendWise';
+
+  @override
+  String get settingsAboutDesc =>
+      'Offline-first student finance tracker built with Flutter, SQLite, Firebase Auth & Cloud Firestore (UPM SSW3401 Group 2).';
+
+  @override
+  String get profileToolsSection => 'Smart Tools';
+
+  @override
+  String get profileSettingsSubtitle =>
+      'Account, theme, currency, cloud sync & exports';
+
+  @override
+  String get profileFamilyPlaceholderTitle => 'Family & Circles';
+
+  @override
+  String dashHealthPill(int score) {
+    return 'Health $score/100';
+  }
+
+  @override
+  String get dashQuickSplit => 'Split';
 }

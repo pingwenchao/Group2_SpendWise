@@ -113,7 +113,7 @@ abstract class AppLocalizations {
   /// No description provided for @appFooterVersion.
   ///
   /// In en, this message translates to:
-  /// **'SpendWise v1.3.1 · Offline-First Personal Finance'**
+  /// **'SpendWise v1.4.0 · Offline-First Personal Finance'**
   String get appFooterVersion;
 
   /// No description provided for @navHome.
@@ -3312,6 +3312,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recurring'**
   String get hubBillsShort;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// No description provided for @settingsCatAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account & Security'**
+  String get settingsCatAccount;
+
+  /// No description provided for @settingsCatAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance & Region'**
+  String get settingsCatAppearance;
+
+  /// No description provided for @settingsCatSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Ledger & Cloud Sync'**
+  String get settingsCatSync;
+
+  /// No description provided for @settingsCatAiReports.
+  ///
+  /// In en, this message translates to:
+  /// **'AI & Reports'**
+  String get settingsCatAiReports;
+
+  /// No description provided for @settingsCatDataAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Data & About'**
+  String get settingsCatDataAbout;
+
+  /// No description provided for @settingsAutoSyncGroupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-sync group shares'**
+  String get settingsAutoSyncGroupTitle;
+
+  /// No description provided for @settingsAutoSyncGroupSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically add your share from accepted family/group splits to your personal ledger'**
+  String get settingsAutoSyncGroupSubtitle;
+
+  /// No description provided for @settingsAiByokTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gemini API Key (Personal)'**
+  String get settingsAiByokTitle;
+
+  /// No description provided for @settingsAiByokConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom key saved on this device'**
+  String get settingsAiByokConfigured;
+
+  /// No description provided for @settingsAiByokNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Using built-in / offline fallback'**
+  String get settingsAiByokNotSet;
+
+  /// No description provided for @settingsAboutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'About SpendWise'**
+  String get settingsAboutTitle;
+
+  /// No description provided for @settingsAboutDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline-first student finance tracker built with Flutter, SQLite, Firebase Auth & Cloud Firestore (UPM SSW3401 Group 2).'**
+  String get settingsAboutDesc;
+
+  /// No description provided for @profileToolsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart Tools'**
+  String get profileToolsSection;
+
+  /// No description provided for @profileSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account, theme, currency, cloud sync & exports'**
+  String get profileSettingsSubtitle;
+
+  /// No description provided for @profileFamilyPlaceholderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Family & Circles'**
+  String get profileFamilyPlaceholderTitle;
+
+  /// No description provided for @dashHealthPill.
+  ///
+  /// In en, this message translates to:
+  /// **'Health {score}/100'**
+  String dashHealthPill(int score);
+
+  /// No description provided for @dashQuickSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get dashQuickSplit;
 }
 
 class _AppLocalizationsDelegate

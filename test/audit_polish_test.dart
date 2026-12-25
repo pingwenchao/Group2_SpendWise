@@ -387,6 +387,7 @@ void main() {
               onOpenFinancialHealth: () {},
               onOpenBillSplitter: () {},
               onOpenRecurringBills: () {},
+              onOpenSettings: () {},
             ),
           ),
         ),

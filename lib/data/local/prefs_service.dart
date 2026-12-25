@@ -8,6 +8,7 @@ class PrefsService {
   static const String fxRatesJsonKey = 'fx_rates_json';
   static const String fxRatesUpdatedAtKey = 'fx_rates_updated_at';
   static const String geminiApiKeyKey = 'gemini_api_key';
+  static const String _autoSyncGroupSharesPrefix = 'auto_sync_group_shares_';
 
   final SharedPreferences? _prefs;
 
@@ -127,5 +128,18 @@ class PrefsService {
   Future<void> setInt(String key, int value) async {
     final prefs = await _instance();
     await prefs.setInt(key, value);
+  }
+
+  static String _autoSyncGroupSharesKey(String uid) =>
+      '$_autoSyncGroupSharesPrefix${uid.trim()}';
+
+  Future<bool> getAutoSyncGroupShares(String uid) async {
+    final prefs = await _instance();
+    return prefs.getBool(_autoSyncGroupSharesKey(uid)) ?? false;
+  }
+
+  Future<void> setAutoSyncGroupShares(String uid, bool enabled) async {
+    final prefs = await _instance();
+    await prefs.setBool(_autoSyncGroupSharesKey(uid), enabled);
   }
 }
