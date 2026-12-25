@@ -574,4 +574,149 @@ void main() {
       );
     });
   }
+
+  test(
+      'GroupCodePreview stores ownerUid, last-member leave deletes code, and syncDirectoryProfile refreshes name',
+      () async {
+    final backend = FakeGroupSyncBackend(seedDemoDirectory: false);
+    final vm = GroupViewModel(
+      backend: backend,
+      cache: InMemoryGroupCacheStore(),
+    );
+    addTearDown(vm.dispose);
+
+    const owner = UserProfile(
+      uid: 'uid_owner_sec',
+      name: 'Initial Name',
+      email: 'owner@upm.edu.my',
+      planTier: PlanTier.pro,
+      updatedAt: 1,
+    );
+    await vm.bindUser(owner);
+    final g = await vm.createGroup(
+      user: owner,
+      name: 'Solo Group',
+      type: GroupType.friends,
+      currencyCode: 'MYR',
+    );
+    final oldPreview = await vm.previewGroupByCode(g.inviteCode);
+    expect(oldPreview?.ownerUid, owner.uid);
+
+    final regenCode = await vm.regenerateInviteCode(g);
+    final regenPreview = await vm.previewGroupByCode(regenCode);
+    expect(regenPreview?.ownerUid, owner.uid);
+
+    await vm.syncDirectoryProfile(owner.copyWith(name: 'Updated Name'));
+    final lookedUp = await vm.lookupRegisteredFriend('owner@upm.edu.my');
+    expect(lookedUp?.name, 'Updated Name');
+
+    await vm.leaveGroup(groupId: g.id, uid: owner.uid);
+    expect(await vm.previewGroupByCode(regenCode), isNull);
+  });
+
+  testWidgets(
+      'Linked BillSplitterScreen filters unchecked members in Custom mode, hides Add Person, and catches publish error',
+      (tester) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const user = UserProfile(
+      uid: 'u_me',
+      name: 'Ping',
+      email: 'ping@upm.edu.my',
+      planTier: PlanTier.pro,
+      updatedAt: 1,
+    );
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final group = SpendGroup(
+      id: 'g_custom_test',
+      name: 'Makan Gang',
+      type: GroupType.friends,
+      ownerUid: user.uid,
+      currencyCode: 'MYR',
+      inviteCode: 'XYZ789',
+      memberUids: [user.uid, 'u_ali'],
+      members: {
+        user.uid: GroupMember(
+          uid: user.uid,
+          name: 'Ping',
+          email: user.email,
+          role: 'owner',
+          joinedAt: now,
+        ),
+        'u_ali': GroupMember(
+          uid: 'u_ali',
+          name: 'Ali',
+          email: 'ali@upm.edu.my',
+          joinedAt: now,
+        ),
+      },
+      createdAt: now,
+      updatedAt: now,
+    );
+
+    final settingsVm = SettingsViewModel(prefsService: PrefsService());
+    addTearDown(settingsVm.dispose);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: settingsVm,
+        child: MaterialApp(
+          theme: SpendWiseTheme.light(),
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: BillSplitterScreen(
+            groups: [group],
+            currentUser: user,
+            onPublishToGroup: ({
+              required group,
+              required title,
+              required calculation,
+              required currencyCode,
+              required includeSc10,
+              required includeSst6,
+              required mode,
+            }) async {
+              throw Exception('PERMISSION_DENIED');
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Link group and switch to Custom mode.
+    await tester.tap(find.text('Makan Gang'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Custom'));
+    await tester.pumpAndSettle();
+
+    // Add Person must be hidden when linked to a group.
+    expect(find.text('Add Person'), findsNothing);
+
+    // Uncheck Ali -> Ali disappears from custom participant inputs.
+    await tester.tap(find.widgetWithText(FilterChip, 'Ali'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ali'), findsOneWidget); // Only the FilterChip remains
+
+    // Enter amount for Ping and attempt publish -> shows error snackbar cleanly.
+    final amountField = find.widgetWithText(TextField, '0.00').first;
+    await tester.enterText(amountField, '50');
+    await tester.pumpAndSettle();
+    final sendBtn = find.text('Send to Group (1-Tap Sync)');
+    await tester.ensureVisible(sendBtn);
+    await tester.tap(sendBtn);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Could not publish to group. Check your connection or Firestore rules.',
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
 }

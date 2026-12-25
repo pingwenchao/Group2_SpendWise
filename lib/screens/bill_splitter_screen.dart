@@ -154,6 +154,9 @@ class _BillSplitterScreenState extends State<BillSplitterScreen> {
       );
       if (!mounted) return;
       _showSnack(l10n.splitterSentToGroupMsg(group.name));
+    } catch (_) {
+      if (!mounted) return;
+      _showSnack(l10n.groupsPublishFailed);
     } finally {
       if (mounted) setState(() => _isPublishing = false);
     }
@@ -191,15 +194,16 @@ class _BillSplitterScreenState extends State<BillSplitterScreen> {
 
     final diners = [
       for (final p in _customParticipants)
-        BillParticipant(
-          id: p.id,
-          name: p.nameController.text.trim().isNotEmpty
-              ? p.nameController.text.trim()
-              : l10n.splitterFriendDefault(1),
-          customSubtotal:
-              (double.tryParse(p.amountController.text.trim()) ?? 0.0)
-                  .clamp(0.0, FinanceViewModel.maxTransactionAmount),
-        ),
+        if (linked == null || _selectedMemberUids.contains(p.id))
+          BillParticipant(
+            id: p.id,
+            name: p.nameController.text.trim().isNotEmpty
+                ? p.nameController.text.trim()
+                : l10n.splitterFriendDefault(1),
+            customSubtotal:
+                (double.tryParse(p.amountController.text.trim()) ?? 0.0)
+                    .clamp(0.0, FinanceViewModel.maxTransactionAmount),
+          ),
     ];
     return BillSplitterService.calculate(
       mode: SplitMode.custom,
@@ -523,19 +527,25 @@ class _BillSplitterScreenState extends State<BillSplitterScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          for (int i = 0; i < _customParticipants.length; i++) ...[
-                            if (i > 0) const SizedBox(height: 10),
+                          for (final (rowIdx, p) in _customParticipants
+                              .where(
+                                (p) =>
+                                    _selectedGroup == null ||
+                                    _selectedMemberUids.contains(p.id),
+                              )
+                              .indexed) ...[
+                            if (rowIdx > 0) const SizedBox(height: 10),
                             Row(
                               children: [
                                 Expanded(
                                   flex: 5,
                                   child: TextField(
-                                    controller:
-                                        _customParticipants[i].nameController,
+                                    controller: p.nameController,
+                                    readOnly: _selectedGroup != null,
                                     onChanged: (_) => setState(() {}),
                                     decoration: InputDecoration(
                                       isDense: true,
-                                      labelText: '#${i + 1}',
+                                      labelText: '#${rowIdx + 1}',
                                     ),
                                   ),
                                 ),
@@ -543,8 +553,7 @@ class _BillSplitterScreenState extends State<BillSplitterScreen> {
                                 Expanded(
                                   flex: 4,
                                   child: TextField(
-                                    controller:
-                                        _customParticipants[i].amountController,
+                                    controller: p.amountController,
                                     keyboardType:
                                         const TextInputType.numberWithOptions(
                                       decimal: true,
@@ -562,10 +571,13 @@ class _BillSplitterScreenState extends State<BillSplitterScreen> {
                                     ),
                                   ),
                                 ),
-                                if (_customParticipants.length > 2)
+                                if (_selectedGroup == null &&
+                                    _customParticipants.length > 2)
                                   IconButton(
                                     color: scheme.error,
-                                    onPressed: () => _removeCustomPerson(i),
+                                    onPressed: () => _removeCustomPerson(
+                                      _customParticipants.indexOf(p),
+                                    ),
                                     icon: const Icon(
                                       Icons.remove_circle_outline_rounded,
                                       size: 20,
@@ -574,14 +586,16 @@ class _BillSplitterScreenState extends State<BillSplitterScreen> {
                               ],
                             ),
                           ],
-                          const SizedBox(height: 10),
-                          OutlinedButton.icon(
-                            onPressed: _customParticipants.length < 20
-                                ? _addCustomPerson
-                                : null,
-                            icon: const Icon(Icons.person_add_alt_1_rounded),
-                            label: Text(l10n.splitterAddPerson),
-                          ),
+                          if (_selectedGroup == null) ...[
+                            const SizedBox(height: 10),
+                            OutlinedButton.icon(
+                              onPressed: _customParticipants.length < 20
+                                  ? _addCustomPerson
+                                  : null,
+                              icon: const Icon(Icons.person_add_alt_1_rounded),
+                              label: Text(l10n.splitterAddPerson),
+                            ),
+                          ],
                         ],
                       ),
                     ),

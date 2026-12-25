@@ -2,7 +2,7 @@
   "@@locale": "en",
   "appName": "SpendWise",
   "appTagline": "Smart money habits for students",
-  "appFooterVersion": "SpendWise v1.5.0 · Offline-First Personal Finance",
+  "appFooterVersion": "SpendWise v1.5.1 · Offline-First Personal Finance",
 
   "navHome": "Home",
   "navHistory": "History",
@@ -880,5 +880,7 @@
   "splitterSendToGroupBtn": "Send to Group (1-Tap Sync)",
   "splitterSentToGroupMsg": "Published to {name}! Members can sync their share in 1 tap.",
   "@splitterSentToGroupMsg": { "placeholders": { "name": { "type": "String" } } },
-  "groupsRegenCode": "Regenerate"
+  "groupsRegenCode": "Regenerate",
+  "commonCopy": "Copy",
+  "groupsPublishFailed": "Could not publish to group. Check your connection or Firestore rules."
 }

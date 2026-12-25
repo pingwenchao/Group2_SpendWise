@@ -8,6 +8,7 @@ class GroupCodePreview {
   final String groupId;
   final String groupName;
   final GroupType groupType;
+  final String ownerUid;
   final String ownerName;
   final String inviteCode;
 
@@ -15,6 +16,7 @@ class GroupCodePreview {
     required this.groupId,
     required this.groupName,
     required this.groupType,
+    this.ownerUid = '',
     required this.ownerName,
     required this.inviteCode,
   });
@@ -23,6 +25,7 @@ class GroupCodePreview {
         'groupId': groupId,
         'groupName': groupName,
         'groupType': groupType.name,
+        'ownerUid': ownerUid,
         'ownerName': ownerName,
         'inviteCode': inviteCode.toUpperCase(),
       };
@@ -32,6 +35,7 @@ class GroupCodePreview {
       groupId: (map['groupId'] ?? '').toString(),
       groupName: (map['groupName'] ?? '').toString(),
       groupType: GroupType.fromStorage(map['groupType']?.toString()),
+      ownerUid: (map['ownerUid'] ?? '').toString(),
       ownerName: (map['ownerName'] ?? '').toString(),
       inviteCode: (map['inviteCode'] ?? '').toString().toUpperCase(),
     );
@@ -203,6 +207,7 @@ class FakeGroupSyncBackend implements GroupSyncBackend {
       groupId: id,
       groupName: group.name,
       groupType: group.type,
+      ownerUid: owner.uid,
       ownerName: owner.name,
       inviteCode: code,
     );
@@ -227,6 +232,7 @@ class FakeGroupSyncBackend implements GroupSyncBackend {
       groupId: existing.id,
       groupName: existing.name,
       groupType: existing.type,
+      ownerUid: existing.ownerUid,
       ownerName: ownerName,
       inviteCode: next,
     );

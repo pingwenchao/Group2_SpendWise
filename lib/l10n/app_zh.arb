@@ -2,7 +2,7 @@
   "@@locale": "zh",
   "appName": "SpendWise",
   "appTagline": "专为学生打造的智能记账助手",
-  "appFooterVersion": "SpendWise v1.5.0 · 离线优先个人财务助手",
+  "appFooterVersion": "SpendWise v1.5.1 · 离线优先个人财务助手",
 
   "navHome": "首页",
   "navHistory": "账单",
@@ -640,5 +640,7 @@
   "splitterNoGroup": "独立计算",
   "splitterSendToGroupBtn": "发布给群组同步",
   "splitterSentToGroupMsg": "已发布到“{name}”！成员可一键同步各自份额。",
-  "groupsRegenCode": "重置"
+  "groupsRegenCode": "重置",
+  "commonCopy": "复制",
+  "groupsPublishFailed": "发布到群组失败，请检查网络或 Firestore 安全规则。"
 }

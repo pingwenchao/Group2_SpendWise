@@ -17,7 +17,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appFooterVersion =>
-      'SpendWise v1.5.0 · Offline-First Personal Finance';
+      'SpendWise v1.5.1 · Offline-First Personal Finance';
 
   @override
   String get navHome => 'Home';
@@ -2132,4 +2132,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupsRegenCode => 'Regenerate';
+
+  @override
+  String get commonCopy => 'Copy';
+
+  @override
+  String get groupsPublishFailed =>
+      'Could not publish to group. Check your connection or Firestore rules.';
 }

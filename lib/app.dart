@@ -1183,6 +1183,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
     final financeVm = ctx.watch<FinanceViewModel>();
     final syncVm = ctx.watch<SyncViewModel>();
     final quotaService = ctx.watch<QuotaService>();
+    final groupVm = ctx.read<GroupViewModel>();
     final user = authVm.currentUser ?? widget.user;
     final quotaSnap = quotaService.currentSnapshot;
     final hasByok = (quotaService.cachedCustomApiKey ?? '').trim().isNotEmpty;
@@ -1218,6 +1219,9 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
       hasCustomByokKey: hasByok,
       onUpdateName: (newName) async {
         final ok = await authVm.updateDisplayName(newName);
+        if (ok && authVm.currentUser != null) {
+          unawaited(groupVm.syncDirectoryProfile(authVm.currentUser!));
+        }
         if (!mounted) return;
         final msgL10n = context.l10n;
         _showSnack(
@@ -1501,6 +1505,9 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         isExportingCsv: _isExportingCsv,
         onUpdateName: (newName) async {
           final ok = await authVm.updateDisplayName(newName);
+          if (ok && authVm.currentUser != null) {
+            unawaited(groupVm.syncDirectoryProfile(authVm.currentUser!));
+          }
           _showSnack(
             ok
                 ? l10n.profileNameUpdated
