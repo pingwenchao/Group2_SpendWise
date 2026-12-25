@@ -108,6 +108,7 @@ class FirestoreGroupSyncBackend implements GroupSyncBackend {
       groupId: id,
       groupName: group.name,
       groupType: group.type,
+      ownerUid: owner.uid,
       ownerName: owner.name,
       inviteCode: code,
     );
@@ -126,6 +127,7 @@ class FirestoreGroupSyncBackend implements GroupSyncBackend {
       groupId: group.id,
       groupName: group.name,
       groupType: group.type,
+      ownerUid: group.ownerUid,
       ownerName: ownerName,
       inviteCode: nextCode,
     );
@@ -292,7 +294,38 @@ class FirestoreGroupSyncBackend implements GroupSyncBackend {
     required String uid,
   }) async {
     final now = DateTime.now().millisecondsSinceEpoch;
-    await _firestore.collection(_groupsCol).doc(groupId).update({
+    final groupRef = _firestore.collection(_groupsCol).doc(groupId);
+    final snap = await groupRef
+        .get(const GetOptions(source: Source.server))
+        .timeout(networkTimeout);
+    final data = snap.data();
+    if (!snap.exists || data == null) return;
+
+    final rawUids = data['memberUids'];
+    final remaining = rawUids is List
+        ? rawUids
+            .map((e) => e.toString())
+            .where((id) => id.isNotEmpty && id != uid)
+            .toList()
+        : <String>[];
+    final inviteCode = (data['inviteCode'] ?? '').toString().trim().toUpperCase();
+
+    if (remaining.isEmpty) {
+      final batch = _firestore.batch();
+      batch.update(groupRef, {
+        'memberUids': FieldValue.arrayRemove([uid]),
+        'members.$uid': FieldValue.delete(),
+        'isDeleted': true,
+        'updatedAt': now,
+      });
+      if (inviteCode.isNotEmpty) {
+        batch.delete(_firestore.collection(_codesCol).doc(inviteCode));
+      }
+      await batch.commit().timeout(networkTimeout);
+      return;
+    }
+
+    await groupRef.update({
       'memberUids': FieldValue.arrayRemove([uid]),
       'members.$uid': FieldValue.delete(),
       'updatedAt': now,

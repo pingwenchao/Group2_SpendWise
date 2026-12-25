@@ -16,7 +16,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appTagline => '专为学生打造的智能记账助手';
 
   @override
-  String get appFooterVersion => 'SpendWise v1.5.0 · 离线优先个人财务助手';
+  String get appFooterVersion => 'SpendWise v1.5.1 · 离线优先个人财务助手';
 
   @override
   String get navHome => '首页';
@@ -2044,4 +2044,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get groupsRegenCode => '重置';
+
+  @override
+  String get commonCopy => '复制';
+
+  @override
+  String get groupsPublishFailed => '发布到群组失败，请检查网络或 Firestore 安全规则。';
 }

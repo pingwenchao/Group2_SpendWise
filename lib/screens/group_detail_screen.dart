@@ -271,7 +271,7 @@ class GroupDetailScreen extends StatelessWidget {
                                         Icons.copy_rounded,
                                         size: 16,
                                       ),
-                                      label: Text(l10n.profileCopyUid),
+                                      label: Text(l10n.commonCopy),
                                     ),
                                     if (isOwner)
                                       TextButton.icon(

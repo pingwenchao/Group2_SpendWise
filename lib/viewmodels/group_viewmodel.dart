@@ -160,6 +160,16 @@ class GroupViewModel extends ChangeNotifier {
     return _backend.lookupUserByEmail(trimmed);
   }
 
+  /// Refreshes the user's `user_directory/{emailLower}` entry after a display
+  /// name update so friends immediately see the updated name on lookup.
+  Future<void> syncDirectoryProfile(UserProfile user) async {
+    try {
+      await _backend.publishDirectoryUser(user);
+    } catch (e) {
+      debugPrint('Group directory sync failed: $e');
+    }
+  }
+
   Future<SpendGroup> createGroup({
     required UserProfile user,
     required String name,

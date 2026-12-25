@@ -113,7 +113,7 @@ abstract class AppLocalizations {
   /// No description provided for @appFooterVersion.
   ///
   /// In en, this message translates to:
-  /// **'SpendWise v1.5.0 · Offline-First Personal Finance'**
+  /// **'SpendWise v1.5.1 · Offline-First Personal Finance'**
   String get appFooterVersion;
 
   /// No description provided for @navHome.
@@ -3780,6 +3780,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Regenerate'**
   String get groupsRegenCode;
+
+  /// No description provided for @commonCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get commonCopy;
+
+  /// No description provided for @groupsPublishFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not publish to group. Check your connection or Firestore rules.'**
+  String get groupsPublishFailed;
 }
 
 class _AppLocalizationsDelegate
