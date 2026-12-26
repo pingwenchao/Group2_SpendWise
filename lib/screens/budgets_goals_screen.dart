@@ -44,24 +44,42 @@ class BudgetsGoalsScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(l10n.budgetsTitle),
         actions: [
-          TextButton.icon(
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const ManageCategoriesScreen(),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                backgroundColor: SpendWiseTheme.tonalFill(context),
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
+                minimumSize: const Size(48, 36),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                shape: const StadiumBorder(),
+                textStyle: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
                 ),
-              );
-            },
-            icon: const Icon(Icons.category_rounded, size: 18),
-            label: Text(l10n.budgetsCategoriesBtn),
+              ),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const ManageCategoriesScreen(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.category_rounded, size: 16),
+              label: Text(l10n.budgetsCategoriesBtn),
+            ),
           ),
-          const SizedBox(width: 4),
         ],
       ),
       body: SafeArea(
         top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          padding: const EdgeInsets.fromLTRB(
+            SpendWiseTheme.pageHorizontalPadding,
+            8,
+            SpendWiseTheme.pageHorizontalPadding,
+            32,
+          ),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
@@ -1090,10 +1108,10 @@ class _OverallBudgetCard extends StatelessWidget {
           const SizedBox(height: 12),
           LinearProgressIndicator(
             value: progress,
-            minHeight: 10,
+            minHeight: 8,
             borderRadius: BorderRadius.circular(SpendWiseTheme.pillRadius),
             color: statusColor,
-            backgroundColor: statusColor.withValues(alpha: 0.14),
+            backgroundColor: SpendWiseTheme.tonalFill(context),
           ),
           const SizedBox(height: 8),
           Row(
@@ -1220,7 +1238,7 @@ class _CategoryBudgetCard extends StatelessWidget {
             minHeight: 8,
             borderRadius: BorderRadius.circular(SpendWiseTheme.pillRadius),
             color: statusColor,
-            backgroundColor: statusColor.withValues(alpha: 0.14),
+            backgroundColor: SpendWiseTheme.tonalFill(context),
           ),
           const SizedBox(height: 6),
           Row(

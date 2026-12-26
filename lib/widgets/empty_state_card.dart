@@ -32,13 +32,13 @@ class EmptyStateCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 72,
-            height: 72,
+            width: 64,
+            height: 64,
             decoration: BoxDecoration(
-              color: scheme.primaryContainer,
+              color: SpendWiseTheme.tonalFill(context),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 32, color: scheme.onPrimaryContainer),
+            child: Icon(icon, size: 28, color: scheme.primary),
           ),
           const SizedBox(height: 16),
           Text(

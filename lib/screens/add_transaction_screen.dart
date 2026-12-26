@@ -788,7 +788,12 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            padding: const EdgeInsets.fromLTRB(
+              SpendWiseTheme.pageHorizontalPadding,
+              8,
+              SpendWiseTheme.pageHorizontalPadding,
+              32,
+            ),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 640),
@@ -898,9 +903,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                                     onChanged: (_) => setState(() {}),
                                     style: SpendWiseTheme.tabular(
                                       TextStyle(
-                                        fontSize: 36,
+                                        fontSize: 42,
                                         fontWeight: FontWeight.w800,
-                                        letterSpacing: -1.0,
+                                        letterSpacing: -1.4,
                                         color: scheme.onSurface,
                                       ),
                                     ),
@@ -909,10 +914,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                                           entryCfg.decimals == 0 ? '0' : '0.00',
                                       hintStyle: SpendWiseTheme.tabular(
                                         TextStyle(
-                                          fontSize: 36,
+                                          fontSize: 42,
                                           fontWeight: FontWeight.w800,
                                           color: scheme.onSurfaceVariant
-                                              .withValues(alpha: 0.35),
+                                              .withValues(alpha: 0.30),
                                         ),
                                       ),
                                       filled: false,
@@ -1421,6 +1426,7 @@ class _TypePillSwitch extends StatelessWidget {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final thumbColor = isDark ? const Color(0xFF3A3A3C) : Colors.white;
 
     Widget segment(TransactionType type, IconData icon, Color activeColor) {
       final active = selected == type;
@@ -1428,25 +1434,33 @@ class _TypePillSwitch extends StatelessWidget {
         child: Semantics(
           button: true,
           selected: active,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(SpendWiseTheme.pillRadius),
-            onTap: () => onChanged(type),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              if (!active) {
+                HapticFeedback.selectionClick();
+                onChanged(type);
+              }
+            },
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOutCubic,
               constraints: const BoxConstraints(
-                minHeight: SpendWiseTheme.minTouchTarget,
+                minHeight: SpendWiseTheme.minTouchTarget - 4,
               ),
               decoration: BoxDecoration(
-                color: active ? activeColor : Colors.transparent,
-                borderRadius: BorderRadius.circular(SpendWiseTheme.pillRadius),
+                color: active ? thumbColor : Colors.transparent,
+                borderRadius: BorderRadius.circular(11),
+                boxShadow:
+                    active && !isDark ? SpendWiseTheme.thumbShadow : null,
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
                     icon,
-                    size: 18,
-                    color: active ? Colors.white : scheme.onSurfaceVariant,
+                    size: 16,
+                    color: active ? activeColor : scheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: 6),
                   Text(
@@ -1455,8 +1469,10 @@ class _TypePillSwitch extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: active ? Colors.white : scheme.onSurfaceVariant,
+                      fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                      letterSpacing: -0.1,
+                      color:
+                          active ? scheme.onSurface : scheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -1468,10 +1484,10 @@ class _TypePillSwitch extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: isDark ? SpendWiseTheme.darkCard : const Color(0xFFE7EEEC),
-        borderRadius: BorderRadius.circular(SpendWiseTheme.pillRadius),
+        color: SpendWiseTheme.tonalFill(context),
+        borderRadius: BorderRadius.circular(13.5),
       ),
       child: Row(
         children: [

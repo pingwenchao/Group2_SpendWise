@@ -437,16 +437,20 @@ class _BrandHeader extends StatelessWidget {
                   child: Column(
                     children: [
                       Container(
-                        width: 64,
-                        height: 64,
+                        width: 60,
+                        height: 60,
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(20),
+                          color: Colors.white.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            width: 0.8,
+                          ),
                         ),
                         child: const Icon(
                           Icons.account_balance_wallet_rounded,
                           color: Colors.white,
-                          size: 32,
+                          size: 30,
                         ),
                       ),
                       const SizedBox(height: 14),
@@ -557,12 +561,13 @@ class _ModeSwitcher extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final thumbColor = isDark ? const Color(0xFF3A3A3C) : Colors.white;
 
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: theme.inputDecorationTheme.fillColor,
-        borderRadius: BorderRadius.circular(SpendWiseTheme.controlRadius),
+        color: SpendWiseTheme.tonalFill(context),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Stack(
         children: [
@@ -577,11 +582,9 @@ class _ModeSwitcher extends StatelessWidget {
                 heightFactor: 1,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? theme.colorScheme.primaryContainer
-                        : SpendWiseTheme.lightCard,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: isDark ? null : SpendWiseTheme.softCardShadow,
+                    color: thumbColor,
+                    borderRadius: BorderRadius.circular(9.5),
+                    boxShadow: isDark ? null : SpendWiseTheme.thumbShadow,
                   ),
                 ),
               ),
@@ -634,10 +637,10 @@ class _ModeSwitcher extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: isSelected
-                      ? scheme.onPrimaryContainer
+                      ? scheme.onSurface
                       : scheme.onSurfaceVariant,
                   fontSize: 14,
-                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
                 ),
               ),
             ),

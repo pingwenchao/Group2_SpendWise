@@ -5,7 +5,8 @@ import '../theme/spendwise_theme.dart';
 import '../utils/formatters.dart';
 import 'status_badge.dart';
 
-/// Emerald gradient wallet card shown at the top of the Dashboard.
+/// Apple Card / Wise obsidian-emerald gradient wallet card shown at the top
+/// of the Dashboard.
 ///
 /// All amounts arrive already formatted (e.g. `RM 1,245.50`), so this widget
 /// only handles presentation and has no dependency on any ViewModel.
@@ -21,6 +22,11 @@ class HeroBalanceCard extends StatelessWidget {
   final double? budgetProgress;
   final SpendWiseStatus status;
   final String statusLabel;
+
+  /// Optional membership pill (e.g. `PRO` / `ULTRA`) placed cleanly on the card
+  /// instead of crowding the Dashboard AppBar.
+  final String? planBadgeLabel;
+
   final VoidCallback onPreviousMonth;
   final VoidCallback onNextMonth;
 
@@ -39,6 +45,7 @@ class HeroBalanceCard extends StatelessWidget {
     this.budgetProgress,
     required this.status,
     required this.statusLabel,
+    this.planBadgeLabel,
     required this.onPreviousMonth,
     required this.onNextMonth,
     this.onSpeakSummary,
@@ -48,28 +55,56 @@ class HeroBalanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final progress = budgetProgress;
+    final badge = planBadgeLabel?.trim();
 
     return Container(
       decoration: BoxDecoration(
         gradient: SpendWiseTheme.heroGradient,
         borderRadius: BorderRadius.circular(SpendWiseTheme.heroRadius),
-        boxShadow: SpendWiseTheme.softCardShadow,
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.10),
+          width: 0.8,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1F06201A),
+            blurRadius: 24,
+            offset: Offset(0, 10),
+          ),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          const Positioned(top: -56, right: -40, child: _DecorRing(size: 176)),
-          const Positioned(bottom: -72, left: -48, child: _DecorRing(size: 200)),
+          // Subtle top-right specular sheen inspired by metal Apple Card finish.
+          const Positioned(
+            top: -80,
+            right: -60,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      Color(0x18FFFFFF),
+                      Color(0x00FFFFFF),
+                    ],
+                  ),
+                ),
+                child: SizedBox(width: 240, height: 240),
+              ),
+            ),
+          ),
           // Lets button ink ripples paint above the gradient.
           Material(
             type: MaterialType.transparency,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildTopRow(context),
-                  const SizedBox(height: 10),
+                  _buildTopRow(context, badge),
+                  const SizedBox(height: 18),
                   _buildBalance(context),
                   if (progress != null && progress.isFinite) ...[
                     const SizedBox(height: 16),
@@ -78,31 +113,12 @@ class HeroBalanceCard extends StatelessWidget {
                       color: status.onDarkColor,
                     ),
                   ],
-                  const SizedBox(height: 16),
-                  // Keeps both tiles equally tall when one amount shrinks.
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: _GlassTile(
-                            label: context.l10n.commonIncome,
-                            amount: incomeText,
-                            icon: Icons.arrow_downward_rounded,
-                            iconColor: SpendWiseStatus.onTrack.onDarkColor,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _GlassTile(
-                            label: context.l10n.commonExpenses,
-                            amount: expenseText,
-                            icon: Icons.arrow_upward_rounded,
-                            iconColor: const Color(0xFFFDA4AF),
-                          ),
-                        ),
-                      ],
-                    ),
+                  const SizedBox(height: 18),
+                  _UnifiedMetricsStrip(
+                    incomeLabel: context.l10n.commonIncome,
+                    incomeAmount: incomeText,
+                    expenseLabel: context.l10n.commonExpenses,
+                    expenseAmount: expenseText,
                   ),
                 ],
               ),
@@ -113,50 +129,110 @@ class HeroBalanceCard extends StatelessWidget {
     );
   }
 
-  Widget _buildTopRow(BuildContext context) {
+  Widget _buildTopRow(BuildContext context, String? badge) {
     final l10n = context.l10n;
     return Row(
       children: [
-        Expanded(
-          child: Row(
-            children: [
-              IconButton(
-                onPressed: onPreviousMonth,
-                tooltip: l10n.commonPreviousMonth,
-                color: Colors.white,
-                icon: Icon(
-                  Icons.chevron_left_rounded,
-                  semanticLabel: l10n.commonPreviousMonth,
+        Flexible(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.09),
+              borderRadius: BorderRadius.circular(SpendWiseTheme.pillRadius),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  onPressed: onPreviousMonth,
+                  tooltip: l10n.commonPreviousMonth,
+                  color: Colors.white.withValues(alpha: 0.9),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 34,
+                    height: 36,
+                  ),
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size(34, 36),
+                    padding: EdgeInsets.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  icon: Icon(
+                    Icons.chevron_left_rounded,
+                    size: 20,
+                    semanticLabel: l10n.commonPreviousMonth,
+                  ),
                 ),
-              ),
-              Flexible(
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    monthLabel,
-                    maxLines: 2,
-                    textAlign: TextAlign.center,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                Flexible(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: Text(
+                        monthLabel,
+                        maxLines: 1,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.1,
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              IconButton(
-                onPressed: onNextMonth,
-                tooltip: l10n.commonNextMonth,
-                color: Colors.white,
-                icon: Icon(
-                  Icons.chevron_right_rounded,
-                  semanticLabel: l10n.commonNextMonth,
+                IconButton(
+                  onPressed: onNextMonth,
+                  tooltip: l10n.commonNextMonth,
+                  color: Colors.white.withValues(alpha: 0.9),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 34,
+                    height: 36,
+                  ),
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size(34, 36),
+                    padding: EdgeInsets.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  icon: Icon(
+                    Icons.chevron_right_rounded,
+                    size: 20,
+                    semanticLabel: l10n.commonNextMonth,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
+        const SizedBox(width: 8),
+        if (badge != null && badge.isNotEmpty) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.28),
+              borderRadius: BorderRadius.circular(SpendWiseTheme.pillRadius),
+              border: Border.all(
+                color: const Color(0xFFFCD34D).withValues(alpha: 0.35),
+                width: 0.7,
+              ),
+            ),
+            child: Text(
+              badge,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Color(0xFFFCD34D),
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.6,
+              ),
+            ),
+          ),
+          if (onSpeakSummary != null) const SizedBox(width: 6),
+        ],
         if (onSpeakSummary != null)
           _SpeakButton(isSpeaking: isSpeaking, onPressed: onSpeakSummary!),
       ],
@@ -166,7 +242,7 @@ class HeroBalanceCard extends StatelessWidget {
   Widget _buildBalance(BuildContext context) {
     final l10n = context.l10n;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -179,13 +255,14 @@ class HeroBalanceCard extends StatelessWidget {
                 children: [
                   Text(
                     l10n.heroNetBalance,
-                    style: const TextStyle(
-                      color: SpendWiseTheme.mintOnGradient,
-                      fontSize: 13,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.68),
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w600,
+                      letterSpacing: 0.1,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 4),
                   // Shrinks very long amounts instead of cutting digits off.
                   FittedBox(
                     fit: BoxFit.scaleDown,
@@ -204,10 +281,10 @@ class HeroBalanceCard extends StatelessWidget {
                               style: SpendWiseTheme.tabular(
                                 const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 32,
+                                  fontSize: 36,
                                   fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.8,
-                                  height: 1.2,
+                                  letterSpacing: -1.2,
+                                  height: 1.12,
                                 ),
                               ),
                             ),
@@ -218,10 +295,10 @@ class HeroBalanceCard extends StatelessWidget {
                             style: SpendWiseTheme.tabular(
                               const TextStyle(
                                 color: Colors.white,
-                                fontSize: 32,
+                                fontSize: 36,
                                 fontWeight: FontWeight.w800,
-                                letterSpacing: -0.8,
-                                height: 1.2,
+                                letterSpacing: -1.2,
+                                height: 1.12,
                               ),
                             ),
                           ),
@@ -230,7 +307,7 @@ class HeroBalanceCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           StatusBadge.fromBudgetStatus(
             context,
             status,
@@ -238,30 +315,6 @@ class HeroBalanceCard extends StatelessWidget {
             onDark: true,
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Subtle outlined circle that gives the gradient some depth.
-class _DecorRing extends StatelessWidget {
-  final double size;
-
-  const _DecorRing({required this.size});
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.06),
-            width: 22,
-          ),
-        ),
       ),
     );
   }
@@ -281,15 +334,20 @@ class _SpeakButton extends StatelessWidget {
     return IconButton(
       onPressed: onPressed,
       tooltip: label,
+      constraints: const BoxConstraints.tightFor(width: 36, height: 36),
       style: IconButton.styleFrom(
-        minimumSize: const Size.square(SpendWiseTheme.minTouchTarget),
+        minimumSize: const Size(36, 36),
+        maximumSize: const Size(36, 36),
+        padding: EdgeInsets.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         backgroundColor:
-            isSpeaking ? Colors.white : Colors.white.withValues(alpha: 0.14),
+            isSpeaking ? Colors.white : Colors.white.withValues(alpha: 0.12),
         foregroundColor:
             isSpeaking ? SpendWiseTheme.deepEmerald : Colors.white,
       ),
       icon: Icon(
         isSpeaking ? Icons.stop_rounded : Icons.volume_up_rounded,
+        size: 18,
         semanticLabel: label,
       ),
     );
@@ -306,14 +364,14 @@ class _BudgetProgressBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final percent = '${(progress * 100).round()}%';
-    const labelStyle = TextStyle(
-      color: SpendWiseTheme.mintOnGradient,
+    final labelStyle = TextStyle(
+      color: Colors.white.withValues(alpha: 0.72),
       fontSize: 12,
       fontWeight: FontWeight.w600,
     );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 2),
       child: Semantics(
         container: true,
         label: '${l10n.heroMonthlyBudgetUsed} $percent',
@@ -331,11 +389,13 @@ class _BudgetProgressBar extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  // White, because the gradient is lighter on this side.
                   Text(
                     percent,
                     style: SpendWiseTheme.tabular(
-                      labelStyle.copyWith(color: Colors.white),
+                      labelStyle.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],
@@ -345,7 +405,7 @@ class _BudgetProgressBar extends StatelessWidget {
                 value: progress.clamp(0.0, 1.0),
                 minHeight: 6,
                 borderRadius: BorderRadius.circular(SpendWiseTheme.pillRadius),
-                backgroundColor: Colors.white.withValues(alpha: 0.18),
+                backgroundColor: Colors.white.withValues(alpha: 0.14),
                 color: color,
               ),
             ],
@@ -356,14 +416,66 @@ class _BudgetProgressBar extends StatelessWidget {
   }
 }
 
-/// Translucent "glass" tile for the income and expense totals.
-class _GlassTile extends StatelessWidget {
+/// Single unified horizontal metric strip replacing nested glass boxes.
+class _UnifiedMetricsStrip extends StatelessWidget {
+  final String incomeLabel;
+  final String incomeAmount;
+  final String expenseLabel;
+  final String expenseAmount;
+
+  const _UnifiedMetricsStrip({
+    required this.incomeLabel,
+    required this.incomeAmount,
+    required this.expenseLabel,
+    required this.expenseAmount,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            Expanded(
+              child: _MetricColumn(
+                label: incomeLabel,
+                amount: incomeAmount,
+                icon: Icons.arrow_downward_rounded,
+                iconColor: SpendWiseStatus.onTrack.onDarkColor,
+              ),
+            ),
+            Container(
+              width: 0.5,
+              margin: const EdgeInsets.symmetric(horizontal: 12),
+              color: Colors.white.withValues(alpha: 0.16),
+            ),
+            Expanded(
+              child: _MetricColumn(
+                label: expenseLabel,
+                amount: expenseAmount,
+                icon: Icons.arrow_upward_rounded,
+                iconColor: const Color(0xFFFDA4AF),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MetricColumn extends StatelessWidget {
   final String label;
   final String amount;
   final IconData icon;
   final Color iconColor;
 
-  const _GlassTile({
+  const _MetricColumn({
     required this.label,
     required this.amount,
     required this.icon,
@@ -376,56 +488,45 @@ class _GlassTile extends StatelessWidget {
       container: true,
       label: '$label $amount',
       child: ExcludeSemantics(
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            // A dark tint (not white) keeps the text contrast above 4.5:1.
-            color: SpendWiseTheme.deepEmerald.withValues(alpha: 0.42),
-            borderRadius: BorderRadius.circular(SpendWiseTheme.controlRadius),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.14),
-              width: 0.7,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(icon, size: 16, color: iconColor),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: SpendWiseTheme.mintOnGradient,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  amount,
-                  maxLines: 1,
-                  style: SpendWiseTheme.tabular(
-                    const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 14, color: iconColor),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.68),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                amount,
+                maxLines: 1,
+                style: SpendWiseTheme.tabular(
+                  const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
+                  ),
+                ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

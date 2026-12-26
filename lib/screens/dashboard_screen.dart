@@ -16,6 +16,7 @@ import '../utils/formatters.dart';
 import '../viewmodels/finance_viewmodel.dart';
 import '../widgets/empty_state_card.dart';
 import '../widgets/hero_balance_card.dart';
+import '../widgets/ios_components.dart';
 import '../widgets/section_header.dart';
 import '../widgets/status_badge.dart';
 import '../widgets/transaction_detail_sheet.dart';
@@ -165,93 +166,84 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ? l10n.heroExceedsIncome
             : l10n.statusOnTrack);
 
+    final planBadgeLabel = (widget.isPro || widget.planTier != PlanTier.free)
+        ? (widget.planTier == PlanTier.ultra ? PlanTier.ultra : PlanTier.pro)
+            .localizedBadge(l10n)
+        : null;
+
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                gradient: SpendWiseTheme.heroGradient,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(
-                Icons.account_balance_wallet_rounded,
-                color: Colors.white,
-                size: 18,
-              ),
-            ),
-            const SizedBox(width: 10),
-            const Flexible(
-              child: Text(
-                'SpendWise',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            if (widget.isPro || widget.planTier != PlanTier.free) ...[
-              const SizedBox(width: 8),
+        titleSpacing: SpendWiseTheme.pageHorizontalPadding,
+        title: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.15,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                width: 28,
+                height: 28,
                 decoration: BoxDecoration(
-                  gradient: SpendWiseTheme.proBannerGradient,
-                  borderRadius:
-                      BorderRadius.circular(SpendWiseTheme.pillRadius),
+                  gradient: SpendWiseTheme.heroGradient,
+                  borderRadius: BorderRadius.circular(9),
                 ),
+                child: const Icon(
+                  Icons.account_balance_wallet_rounded,
+                  color: Colors.white,
+                  size: 16,
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Flexible(
                 child: Text(
-                  (widget.planTier == PlanTier.ultra
-                          ? PlanTier.ultra
-                          : PlanTier.pro)
-                      .localizedBadge(l10n),
-                  style: const TextStyle(
-                    color: Color(0xFFFCD34D),
-                    fontSize: 10,
+                  'SpendWise',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 20,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: 0.5,
+                    letterSpacing: -0.6,
                   ),
                 ),
               ),
             ],
-          ],
+          ),
         ),
         actions: [
-          if (widget.onOpenAiAssistant != null)
-            IconButton(
+          if (widget.onOpenAiAssistant != null) ...[
+            AppleHeaderIconButton(
+              icon: Icons.auto_awesome_rounded,
               tooltip: l10n.aiTitle,
-              onPressed: widget.onOpenAiAssistant,
-              icon: const Icon(Icons.auto_awesome_rounded),
+              onPressed: widget.onOpenAiAssistant!,
+              iconColor: scheme.primary,
             ),
-          if (widget.onOpenFamilyGroups != null)
-            IconButton(
+            const SizedBox(width: 4),
+          ],
+          if (widget.onOpenFamilyGroups != null) ...[
+            AppleHeaderIconButton(
+              icon: Icons.group_rounded,
               tooltip: l10n.profileFamilyPlaceholderTitle,
-              onPressed: widget.onOpenFamilyGroups,
-              icon: widget.pendingGroupBadgeCount > 0
-                  ? Badge.count(
-                      count: widget.pendingGroupBadgeCount,
-                      child: const Icon(Icons.group_rounded),
-                    )
-                  : const Icon(Icons.group_rounded),
+              badgeCount: widget.pendingGroupBadgeCount,
+              onPressed: widget.onOpenFamilyGroups!,
             ),
+            const SizedBox(width: 4),
+          ],
           if (widget.onOpenSettings != null)
-            IconButton(
+            AppleHeaderIconButton(
+              icon: Icons.settings_rounded,
               tooltip: l10n.settingsTitle,
-              onPressed: widget.onOpenSettings,
-              icon: const Icon(Icons.settings_rounded),
+              onPressed: widget.onOpenSettings!,
             )
           else if (widget.onToggleTheme != null)
-            IconButton(
+            AppleHeaderIconButton(
+              icon: widget.isDarkMode
+                  ? Icons.light_mode_rounded
+                  : Icons.dark_mode_rounded,
               tooltip: widget.isDarkMode
                   ? l10n.commonLightMode
                   : l10n.commonDarkMode,
-              onPressed: widget.onToggleTheme,
-              icon: Icon(
-                widget.isDarkMode
-                    ? Icons.light_mode_rounded
-                    : Icons.dark_mode_rounded,
-              ),
+              onPressed: widget.onToggleTheme!,
             ),
+          const SizedBox(width: 14),
         ],
       ),
       body: SafeArea(
@@ -260,7 +252,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
           onRefresh: vm.refreshAll,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            padding: const EdgeInsets.fromLTRB(
+              SpendWiseTheme.pageHorizontalPadding,
+              8,
+              SpendWiseTheme.pageHorizontalPadding,
+              32,
+            ),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 760),
@@ -306,7 +303,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                       const SizedBox(height: 12),
                     ],
-                    // 1. Emerald Gradient Hero Wallet Card
+                    // 1. Apple Card / Wise Obsidian-Emerald Hero Wallet Card
                     HeroBalanceCard(
                       monthLabel: monthLabel,
                       netBalanceText:
@@ -320,6 +317,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       budgetProgress: vm.overallBudgetProgress,
                       status: vm.overallBudgetStatus,
                       statusLabel: statusLabel,
+                      planBadgeLabel: planBadgeLabel,
                       onPreviousMonth: () {
                         setState(() => _touchedPieIndex = -1);
                         vm.previousMonth();
@@ -331,9 +329,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       onSpeakSummary: widget.onSpeakSummary,
                       isSpeaking: widget.isSpeaking,
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 20),
 
-                    // 2. 4 Circular Quick Action Buttons
+                    // 2. 4 Wise-Style Circular Quick Action Buttons
                     _QuickActionsRow(
                       onExpense: widget.onOpenAdd,
                       onReceipt:
@@ -342,7 +340,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       thirdIsSplit: widget.onOpenBillSplitter != null,
                       onBudget: widget.onOpenBudgets,
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 20),
 
                     // 3. Single Unified Smart Alert Strip (at most 1 banner)
                     if (vm.upcomingDueRules.isNotEmpty) ...[
@@ -434,7 +432,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                     // 4. Integrated Insights + Interactive fl_chart Analytics Card
                     _buildAnalyticsCard(context, vm, monthLabel),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 20),
 
                     // 5. Recent Transactions (max 5)
                     SectionHeader(
@@ -539,7 +537,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 : SpendWiseStatus.overBudget.color(context)));
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: SpendWiseTheme.elevatedCard(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -609,9 +607,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
             decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
+              color: SpendWiseTheme.tonalFill(context).withValues(alpha: 0.65),
               borderRadius: BorderRadius.circular(SpendWiseTheme.controlRadius),
             ),
             child: Row(
@@ -1080,13 +1078,15 @@ class _QuickActionsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
     return Row(
       children: [
         Expanded(
           child: _QuickActionItem(
             icon: Icons.add_rounded,
             label: l10n.dashQuickExpense,
-            color: SpendWiseTheme.brandTeal,
+            color: scheme.primary,
+            isPrimary: true,
             onTap: onExpense,
           ),
         ),
@@ -1095,7 +1095,7 @@ class _QuickActionsRow extends StatelessWidget {
           child: _QuickActionItem(
             icon: Icons.photo_camera_rounded,
             label: l10n.dashQuickReceipt,
-            color: const Color(CategoryColorPalette.sapphire),
+            color: scheme.onSurface,
             onTap: onReceipt,
           ),
         ),
@@ -1106,7 +1106,7 @@ class _QuickActionsRow extends StatelessWidget {
                 ? Icons.receipt_long_rounded
                 : Icons.ios_share_rounded,
             label: thirdIsSplit ? l10n.dashQuickSplit : l10n.dashQuickExport,
-            color: const Color(CategoryColorPalette.violet),
+            color: scheme.onSurface,
             onTap: onThird,
           ),
         ),
@@ -1115,7 +1115,7 @@ class _QuickActionsRow extends StatelessWidget {
           child: _QuickActionItem(
             icon: Icons.pie_chart_rounded,
             label: l10n.dashQuickBudget,
-            color: const Color(CategoryColorPalette.amber),
+            color: scheme.onSurface,
             onTap: onBudget,
           ),
         ),
@@ -1128,45 +1128,80 @@ class _QuickActionItem extends StatelessWidget {
   final IconData icon;
   final String label;
   final Color color;
+  final bool isPrimary;
   final VoidCallback? onTap;
 
   const _QuickActionItem({
     required this.icon,
     required this.label,
     required this.color,
+    this.isPrimary = false,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final scheme = theme.colorScheme;
+    final circleDecoration = isPrimary
+        ? BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+            boxShadow: isDark
+                ? null
+                : [
+                    BoxShadow(
+                      color: color.withValues(alpha: 0.24),
+                      blurRadius: 14,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+          )
+        : BoxDecoration(
+            color: isDark ? SpendWiseTheme.darkCard : SpendWiseTheme.lightCard,
+            shape: BoxShape.circle,
+            border: isDark
+                ? Border.all(color: SpendWiseTheme.darkOutline, width: 0.5)
+                : null,
+            boxShadow: isDark ? null : SpendWiseTheme.softCardShadow,
+          );
+
     return Semantics(
       button: true,
       label: label,
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
+        onTap: onTap == null
+            ? null
+            : () {
+                HapticFeedback.selectionClick();
+                onTap!();
+              },
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.symmetric(vertical: 2),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.13),
-                  shape: BoxShape.circle,
+                width: 54,
+                height: 54,
+                decoration: circleDecoration,
+                child: Icon(
+                  icon,
+                  color: isPrimary ? scheme.onPrimary : color,
+                  size: isPrimary ? 26 : 22,
                 ),
-                child: Icon(icon, color: color, size: 24),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurface,
                 ),
               ),
             ],
@@ -1408,19 +1443,25 @@ class _MiniSegmentToggle<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final thumbColor = isDark ? const Color(0xFF3A3A3C) : Colors.white;
 
     Widget buildBtn(T itemValue, String label) {
       final selected = value == itemValue;
       return Flexible(
         child: InkWell(
-          borderRadius: BorderRadius.circular(SpendWiseTheme.pillRadius),
-          onTap: () => onChanged(itemValue),
+          borderRadius: BorderRadius.circular(9),
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onChanged(itemValue);
+          },
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
             decoration: BoxDecoration(
-              color: selected ? scheme.primary : Colors.transparent,
-              borderRadius: BorderRadius.circular(SpendWiseTheme.pillRadius),
+              color: selected ? thumbColor : Colors.transparent,
+              borderRadius: BorderRadius.circular(9),
+              boxShadow: selected && !isDark ? SpendWiseTheme.thumbShadow : null,
             ),
             child: FittedBox(
               fit: BoxFit.scaleDown,
@@ -1430,8 +1471,8 @@ class _MiniSegmentToggle<T> extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
                 ),
               ),
             ),
@@ -1443,10 +1484,8 @@ class _MiniSegmentToggle<T> extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: isDark
-            ? SpendWiseTheme.darkCanvas
-            : const Color(0xFFEAF0EE),
-        borderRadius: BorderRadius.circular(SpendWiseTheme.pillRadius),
+        color: SpendWiseTheme.tonalFill(context),
+        borderRadius: BorderRadius.circular(11),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
