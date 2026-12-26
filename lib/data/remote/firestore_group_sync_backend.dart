@@ -427,4 +427,132 @@ class FirestoreGroupSyncBackend implements GroupSyncBackend {
       'updatedAt': DateTime.now().millisecondsSinceEpoch,
     }).timeout(networkTimeout);
   }
+
+  @override
+  Stream<List<SpendGroup>> watchGroupsForUser(String uid) {
+    return _firestore
+        .collection(_groupsCol)
+        .where('memberUids', arrayContains: uid)
+        .snapshots()
+        .map((snap) {
+      final result = <SpendGroup>[];
+      for (final doc in snap.docs) {
+        try {
+          final data = Map<String, dynamic>.from(doc.data());
+          data.putIfAbsent('id', () => doc.id);
+          final group = SpendGroup.fromMap(data);
+          if (!group.isDeleted) result.add(group);
+        } catch (e) {
+          debugPrint('Skipped malformed group ${doc.id}: $e');
+        }
+      }
+      result.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+      return result;
+    });
+  }
+
+  @override
+  Stream<List<GroupInvite>> watchIncomingInvites(String uid) {
+    return _firestore
+        .collection(_invitesCol)
+        .where('toUid', isEqualTo: uid)
+        .where('status', isEqualTo: 'pending')
+        .snapshots()
+        .map((snap) {
+      final list = <GroupInvite>[];
+      for (final doc in snap.docs) {
+        try {
+          final data = Map<String, dynamic>.from(doc.data());
+          data.putIfAbsent('id', () => doc.id);
+          list.add(GroupInvite.fromMap(data));
+        } catch (e) {
+          debugPrint('Skipped malformed invite ${doc.id}: $e');
+        }
+      }
+      list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return list;
+    });
+  }
+
+  @override
+  Stream<List<SharedExpense>> watchGroupExpenses(String groupId) {
+    return _firestore
+        .collection(_groupsCol)
+        .doc(groupId)
+        .collection(_expensesSubcol)
+        .snapshots()
+        .map((snap) {
+      final result = <SharedExpense>[];
+      for (final doc in snap.docs) {
+        try {
+          final data = Map<String, dynamic>.from(doc.data());
+          data.putIfAbsent('id', () => doc.id);
+          data.putIfAbsent('groupId', () => groupId);
+          final exp = SharedExpense.fromMap(data);
+          if (!exp.isDeleted) result.add(exp);
+        } catch (e) {
+          debugPrint('Skipped malformed shared expense ${doc.id}: $e');
+        }
+      }
+      result.sort((a, b) => b.date.compareTo(a.date));
+      return result;
+    });
+  }
+
+  @override
+  Future<SpendGroup> updateGroupDetails({
+    required SpendGroup group,
+    required String name,
+    required String currencyCode,
+    double? monthlyBudget,
+    bool clearMonthlyBudget = false,
+  }) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final nextName = name.trim().isNotEmpty ? name.trim() : group.name;
+    final nextBudget = clearMonthlyBudget ? null : monthlyBudget;
+    final updated = group.copyWith(
+      name: nextName,
+      currencyCode: currencyCode,
+      monthlyBudget: nextBudget,
+      clearMonthlyBudget: clearMonthlyBudget,
+      updatedAt: now,
+    );
+    await _firestore
+        .collection(_groupsCol)
+        .doc(group.id)
+        .set(
+          {
+            'name': updated.name,
+            'currencyCode': updated.currencyCode,
+            'monthlyBudget': nextBudget,
+            'updatedAt': now,
+          },
+          SetOptions(merge: true),
+        )
+        .timeout(networkTimeout);
+    return updated;
+  }
+
+  @override
+  Future<void> removeMember({
+    required String groupId,
+    required String targetUid,
+  }) =>
+      leaveGroup(groupId: groupId, uid: targetUid);
+
+  @override
+  Future<void> softDeleteSharedExpense({
+    required String groupId,
+    required String expenseId,
+  }) async {
+    await _firestore
+        .collection(_groupsCol)
+        .doc(groupId)
+        .collection(_expensesSubcol)
+        .doc(expenseId)
+        .update({
+      'isDeleted': true,
+      'updatedAt': DateTime.now().millisecondsSinceEpoch,
+    }).timeout(networkTimeout);
+  }
 }

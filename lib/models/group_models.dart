@@ -95,6 +95,7 @@ class SpendGroup {
   final String ownerUid;
   final String currencyCode;
   final String inviteCode;
+  final double? monthlyBudget;
   final List<String> memberUids;
   final Map<String, GroupMember> members;
   final int createdAt;
@@ -108,6 +109,7 @@ class SpendGroup {
     required this.ownerUid,
     this.currencyCode = CurrencyCatalog.defaultCode,
     required this.inviteCode,
+    this.monthlyBudget,
     required this.memberUids,
     required this.members,
     required this.createdAt,
@@ -120,6 +122,8 @@ class SpendGroup {
     GroupType? type,
     String? currencyCode,
     String? inviteCode,
+    double? monthlyBudget,
+    bool clearMonthlyBudget = false,
     List<String>? memberUids,
     Map<String, GroupMember>? members,
     int? updatedAt,
@@ -134,6 +138,8 @@ class SpendGroup {
           ? CurrencyCatalog.normalizeCode(currencyCode)
           : this.currencyCode,
       inviteCode: inviteCode ?? this.inviteCode,
+      monthlyBudget:
+          clearMonthlyBudget ? null : (monthlyBudget ?? this.monthlyBudget),
       memberUids: memberUids ?? this.memberUids,
       members: members ?? this.members,
       createdAt: createdAt,
@@ -149,6 +155,7 @@ class SpendGroup {
         'ownerUid': ownerUid,
         'currencyCode': CurrencyCatalog.normalizeCode(currencyCode),
         'inviteCode': inviteCode.toUpperCase(),
+        'monthlyBudget': monthlyBudget,
         'memberUids': memberUids,
         'members': {
           for (final entry in members.entries) entry.key: entry.value.toMap(),
@@ -179,6 +186,8 @@ class SpendGroup {
       }
     }
 
+    final rawBudget = map['monthlyBudget'];
+    final parsedBudget = rawBudget == null ? null : parseDouble(rawBudget);
     return SpendGroup(
       id: parseString(map['id']),
       name: parseString(map['name']).trim().isNotEmpty
@@ -189,6 +198,8 @@ class SpendGroup {
       currencyCode:
           CurrencyCatalog.normalizeCode(parseNullableString(map['currencyCode'])),
       inviteCode: parseString(map['inviteCode']).trim().toUpperCase(),
+      monthlyBudget:
+          (parsedBudget != null && parsedBudget > 0) ? parsedBudget : null,
       memberUids: memberUids,
       members: membersMap,
       createdAt: parseEpochMs(map['createdAt']),
@@ -361,6 +372,7 @@ class SharedExpense {
   final int createdAt;
   final int updatedAt;
   final bool isDeleted;
+  final bool isSettlement;
 
   const SharedExpense({
     required this.id,
@@ -380,6 +392,7 @@ class SharedExpense {
     required this.createdAt,
     required this.updatedAt,
     this.isDeleted = false,
+    this.isSettlement = false,
   });
 
   /// Deterministic personal transaction ID ensuring idempotent 1-tap sync.
@@ -398,6 +411,7 @@ class SharedExpense {
     Map<String, SharedExpenseShare>? shares,
     int? updatedAt,
     bool? isDeleted,
+    bool? isSettlement,
   }) {
     return SharedExpense(
       id: id,
@@ -419,6 +433,7 @@ class SharedExpense {
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       isDeleted: isDeleted ?? this.isDeleted,
+      isSettlement: isSettlement ?? this.isSettlement,
     );
   }
 
@@ -442,6 +457,7 @@ class SharedExpense {
         'createdAt': createdAt,
         'updatedAt': updatedAt,
         'isDeleted': isDeleted,
+        'isSettlement': isSettlement,
       };
 
   factory SharedExpense.fromMap(Map<String, dynamic> map) {
@@ -483,6 +499,7 @@ class SharedExpense {
       createdAt: parseEpochMs(map['createdAt']),
       updatedAt: parseEpochMs(map['updatedAt']),
       isDeleted: parseBool(map['isDeleted']),
+      isSettlement: parseBool(map['isSettlement']),
     );
   }
 }
@@ -507,6 +524,22 @@ class SettlementTransfer {
 /// Computes minimal debt-settlement transfers using exact integer sen math.
 class GroupSettlementCalculator {
   const GroupSettlementCalculator._();
+
+  /// Computes total amount paid per member excluding deleted & settlement rows.
+  static Map<String, double> computeMemberPaidTotals(
+    List<SharedExpense> expenses,
+  ) {
+    final senByUid = <String, int>{};
+    for (final exp in expenses) {
+      if (exp.isDeleted || exp.isSettlement) continue;
+      final sen = (exp.totalAmount * 100).round();
+      if (sen <= 0 || exp.paidByUid.isEmpty) continue;
+      senByUid[exp.paidByUid] = (senByUid[exp.paidByUid] ?? 0) + sen;
+    }
+    return {
+      for (final entry in senByUid.entries) entry.key: entry.value / 100.0,
+    };
+  }
 
   static List<SettlementTransfer> computeTransfers(
     List<SharedExpense> expenses,

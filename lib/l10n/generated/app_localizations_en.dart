@@ -17,7 +17,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appFooterVersion =>
-      'SpendWise v1.5.1 · Offline-First Personal Finance';
+      'SpendWise v1.6.0 · Offline-First Personal Finance';
 
   @override
   String get navHome => 'Home';
@@ -2139,4 +2139,72 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get groupsPublishFailed =>
       'Could not publish to group. Check your connection or Firestore rules.';
+
+  @override
+  String get groupsShareCode => 'Share';
+
+  @override
+  String groupsShareInviteText(String name, String code) {
+    return 'Join my SpendWise group \"$name\"! Enter invite code: $code';
+  }
+
+  @override
+  String get groupsEditGroup => 'Edit Group & Budget';
+
+  @override
+  String get groupsMonthlyBudgetLabel => 'Shared Monthly Budget (optional)';
+
+  @override
+  String get groupsMonthlyBudgetHint => 'e.g., 800';
+
+  @override
+  String get groupsMonthlyBudgetTitle => 'Monthly Group Budget';
+
+  @override
+  String get groupsMemberBreakdownTitle => 'Paid by Member';
+
+  @override
+  String get groupsRemoveMemberTitle => 'Remove Member?';
+
+  @override
+  String groupsRemoveMemberConfirm(String name) {
+    return 'Remove \"$name\" from this group?';
+  }
+
+  @override
+  String get groupsSettleNow => 'Settle';
+
+  @override
+  String groupsSettleConfirm(String from, String to, String amount) {
+    return 'Record settlement: $from paid $to $amount?';
+  }
+
+  @override
+  String groupsSettlementRecord(String from, String to) {
+    return 'Settlement: $from → $to';
+  }
+
+  @override
+  String get groupsReminderCopied => 'Reminder copied';
+
+  @override
+  String groupsReminderText(
+    String from,
+    String group,
+    String amount,
+    String to,
+  ) {
+    return 'Hi $from, friendly reminder for SpendWise group \"$group\": please settle $amount to $to.';
+  }
+
+  @override
+  String get groupsDeleteExpenseTitle => 'Delete Shared Expense?';
+
+  @override
+  String groupsDeleteExpenseConfirm(String title) {
+    return 'Delete \"$title\" from this group?';
+  }
+
+  @override
+  String get groupsEditExpense => 'Edit Expense';
 }

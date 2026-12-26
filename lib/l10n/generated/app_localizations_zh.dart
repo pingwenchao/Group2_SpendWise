@@ -16,7 +16,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appTagline => '专为学生打造的智能记账助手';
 
   @override
-  String get appFooterVersion => 'SpendWise v1.5.1 · 离线优先个人财务助手';
+  String get appFooterVersion => 'SpendWise v1.6.0 · 离线优先个人财务助手';
 
   @override
   String get navHome => '首页';
@@ -2050,4 +2050,72 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get groupsPublishFailed => '发布到群组失败，请检查网络或 Firestore 安全规则。';
+
+  @override
+  String get groupsShareCode => '分享';
+
+  @override
+  String groupsShareInviteText(String name, String code) {
+    return '来加入我的 SpendWise 群组“$name”吧！邀请码：$code';
+  }
+
+  @override
+  String get groupsEditGroup => '编辑群组与预算';
+
+  @override
+  String get groupsMonthlyBudgetLabel => '群组共同月预算（可选）';
+
+  @override
+  String get groupsMonthlyBudgetHint => '例如：800';
+
+  @override
+  String get groupsMonthlyBudgetTitle => '群组本月预算';
+
+  @override
+  String get groupsMemberBreakdownTitle => '成员垫付占比';
+
+  @override
+  String get groupsRemoveMemberTitle => '移除成员？';
+
+  @override
+  String groupsRemoveMemberConfirm(String name) {
+    return '确定将“$name”移出该群组吗？';
+  }
+
+  @override
+  String get groupsSettleNow => '一键结清';
+
+  @override
+  String groupsSettleConfirm(String from, String to, String amount) {
+    return '记录结清：$from 已向 $to 转账 $amount？';
+  }
+
+  @override
+  String groupsSettlementRecord(String from, String to) {
+    return '结清记录：$from → $to';
+  }
+
+  @override
+  String get groupsReminderCopied => '已复制催款提醒';
+
+  @override
+  String groupsReminderText(
+    String from,
+    String group,
+    String amount,
+    String to,
+  ) {
+    return 'Hi $from，提醒一下 SpendWise 群组“$group”的账单：请转账 $amount 给 $to。';
+  }
+
+  @override
+  String get groupsDeleteExpenseTitle => '删除共享账单？';
+
+  @override
+  String groupsDeleteExpenseConfirm(String title) {
+    return '确定从群组中删除“$title”吗？';
+  }
+
+  @override
+  String get groupsEditExpense => '编辑共享账单';
 }

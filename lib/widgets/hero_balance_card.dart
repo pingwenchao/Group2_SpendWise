@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/l10n_extensions.dart';
 import '../theme/spendwise_theme.dart';
+import '../utils/formatters.dart';
 import 'status_badge.dart';
 
 /// Emerald gradient wallet card shown at the top of the Dashboard.
@@ -11,6 +12,8 @@ import 'status_badge.dart';
 class HeroBalanceCard extends StatelessWidget {
   final String monthLabel;
   final String netBalanceText;
+  final double? netBalanceValue;
+  final String? currencyCode;
   final String incomeText;
   final String expenseText;
 
@@ -29,6 +32,8 @@ class HeroBalanceCard extends StatelessWidget {
     super.key,
     required this.monthLabel,
     required this.netBalanceText,
+    this.netBalanceValue,
+    this.currencyCode,
     required this.incomeText,
     required this.expenseText,
     this.budgetProgress,
@@ -185,19 +190,41 @@ class HeroBalanceCard extends StatelessWidget {
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
-                    child: Text(
-                      netBalanceText,
-                      maxLines: 1,
-                      style: SpendWiseTheme.tabular(
-                        const TextStyle(
-                          color: Colors.white,
-                          fontSize: 32,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.8,
-                          height: 1.2,
-                        ),
-                      ),
-                    ),
+                    child: netBalanceValue != null
+                        ? TweenAnimationBuilder<double>(
+                            tween: Tween<double>(end: netBalanceValue!),
+                            duration: const Duration(milliseconds: 420),
+                            curve: Curves.easeOutCubic,
+                            builder: (_, animatedVal, _) => Text(
+                              SpendWiseFormatters.formatMoney(
+                                animatedVal,
+                                currencyCode: currencyCode,
+                              ),
+                              maxLines: 1,
+                              style: SpendWiseTheme.tabular(
+                                const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 32,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.8,
+                                  height: 1.2,
+                                ),
+                              ),
+                            ),
+                          )
+                        : Text(
+                            netBalanceText,
+                            maxLines: 1,
+                            style: SpendWiseTheme.tabular(
+                              const TextStyle(
+                                color: Colors.white,
+                                fontSize: 32,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.8,
+                                height: 1.2,
+                              ),
+                            ),
+                          ),
                   ),
                 ],
               ),

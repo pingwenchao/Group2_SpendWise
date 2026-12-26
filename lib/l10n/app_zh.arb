@@ -2,7 +2,7 @@
   "@@locale": "zh",
   "appName": "SpendWise",
   "appTagline": "专为学生打造的智能记账助手",
-  "appFooterVersion": "SpendWise v1.5.1 · 离线优先个人财务助手",
+  "appFooterVersion": "SpendWise v1.6.0 · 离线优先个人财务助手",
 
   "navHome": "首页",
   "navHistory": "账单",
@@ -642,5 +642,22 @@
   "splitterSentToGroupMsg": "已发布到“{name}”！成员可一键同步各自份额。",
   "groupsRegenCode": "重置",
   "commonCopy": "复制",
-  "groupsPublishFailed": "发布到群组失败，请检查网络或 Firestore 安全规则。"
+  "groupsPublishFailed": "发布到群组失败，请检查网络或 Firestore 安全规则。",
+  "groupsShareCode": "分享",
+  "groupsShareInviteText": "来加入我的 SpendWise 群组“{name}”吧！邀请码：{code}",
+  "groupsEditGroup": "编辑群组与预算",
+  "groupsMonthlyBudgetLabel": "群组共同月预算（可选）",
+  "groupsMonthlyBudgetHint": "例如：800",
+  "groupsMonthlyBudgetTitle": "群组本月预算",
+  "groupsMemberBreakdownTitle": "成员垫付占比",
+  "groupsRemoveMemberTitle": "移除成员？",
+  "groupsRemoveMemberConfirm": "确定将“{name}”移出该群组吗？",
+  "groupsSettleNow": "一键结清",
+  "groupsSettleConfirm": "记录结清：{from} 已向 {to} 转账 {amount}？",
+  "groupsSettlementRecord": "结清记录：{from} → {to}",
+  "groupsReminderCopied": "已复制催款提醒",
+  "groupsReminderText": "Hi {from}，提醒一下 SpendWise 群组“{group}”的账单：请转账 {amount} 给 {to}。",
+  "groupsDeleteExpenseTitle": "删除共享账单？",
+  "groupsDeleteExpenseConfirm": "确定从群组中删除“{title}”吗？",
+  "groupsEditExpense": "编辑共享账单"
 }

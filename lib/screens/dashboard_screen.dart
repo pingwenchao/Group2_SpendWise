@@ -311,6 +311,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       monthLabel: monthLabel,
                       netBalanceText:
                           SpendWiseFormatters.formatMyr(vm.netBalance),
+                      netBalanceValue: vm.netBalance,
+                      currencyCode: SpendWiseFormatters.activeCurrencyCode,
                       incomeText:
                           SpendWiseFormatters.formatMyr(vm.totalIncome),
                       expenseText:

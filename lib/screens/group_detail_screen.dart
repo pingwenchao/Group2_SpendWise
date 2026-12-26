@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../l10n/l10n_extensions.dart';
+import '../models/currency_config.dart';
 import '../models/group_models.dart';
 import '../models/user_profile.dart';
 import '../theme/spendwise_theme.dart';
@@ -13,9 +15,14 @@ import '../viewmodels/settings_viewmodel.dart';
 import '../widgets/section_header.dart';
 import '../widgets/status_badge.dart';
 
-/// Detail view for one Family/Roommate/Friend circle showing members,
-/// invite code/email invite, 1-tap personal ledger sync, settlement plan,
-/// and shared expenses.
+/// Detail view for one Family/Roommate/Friend circle showing:
+/// - Member chips (owner can remove non-owner members)
+/// - 6-char invite code (Copy, Share via native sheet, owner Regenerate)
+/// - Pending 1-tap sync banner + inline auto-sync switch
+/// - Shared monthly budget progress bar (when configured)
+/// - Proportional member paid breakdown bar + legend
+/// - Settlement plan with Copy Reminder & 1-tap Settle
+/// - Shared expenses with Edit/Delete (payer or owner)
 class GroupDetailScreen extends StatelessWidget {
   final String groupId;
   final UserProfile user;
@@ -27,6 +34,17 @@ class GroupDetailScreen extends StatelessWidget {
     required this.user,
     this.onOpenPlans,
   });
+
+  static const List<Color> _memberPalette = [
+    SpendWiseTheme.brandTeal,
+    Color(0xFF3B82F6),
+    Color(0xFFF59E0B),
+    Color(0xFF8B5CF6),
+    Color(0xFFEC4899),
+    Color(0xFF14B8A6),
+    Color(0xFFF97316),
+    Color(0xFF6366F1),
+  ];
 
   String _localizeError(BuildContext context, Object e) {
     final l10n = context.l10n;
@@ -84,10 +102,25 @@ class GroupDetailScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _openAddExpenseDialog(
+  Future<void> _openEditGroupDialog(
     BuildContext context,
     SpendGroup group,
   ) async {
+    final groupVm = context.read<GroupViewModel>();
+    await showDialog<SpendGroup>(
+      context: context,
+      builder: (_) => _EditGroupDialog(
+        group: group,
+        groupVm: groupVm,
+      ),
+    );
+  }
+
+  Future<void> _openExpenseDialog(
+    BuildContext context,
+    SpendGroup group, {
+    SharedExpense? editing,
+  }) async {
     final groupVm = context.read<GroupViewModel>();
     await showDialog<SharedExpense>(
       context: context,
@@ -95,8 +128,116 @@ class GroupDetailScreen extends StatelessWidget {
         group: group,
         paidBy: user,
         groupVm: groupVm,
+        editingExpense: editing,
       ),
     );
+  }
+
+  Future<void> _confirmRemoveMember(
+    BuildContext context,
+    SpendGroup group,
+    GroupMember member,
+  ) async {
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dCtx) => AlertDialog(
+        scrollable: true,
+        title: Text(dCtx.l10n.groupsRemoveMemberTitle),
+        content: Text(dCtx.l10n.groupsRemoveMemberConfirm(member.name)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dCtx).pop(false),
+            child: Text(dCtx.l10n.commonCancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dCtx).colorScheme.error,
+              foregroundColor: Theme.of(dCtx).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(dCtx).pop(true),
+            child: Text(l10n.commonDelete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    await context
+        .read<GroupViewModel>()
+        .removeMember(groupId: group.id, targetUid: member.uid);
+  }
+
+  Future<void> _confirmDeleteExpense(
+    BuildContext context,
+    SpendGroup group,
+    SharedExpense exp,
+  ) async {
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dCtx) => AlertDialog(
+        scrollable: true,
+        title: Text(dCtx.l10n.groupsDeleteExpenseTitle),
+        content: Text(dCtx.l10n.groupsDeleteExpenseConfirm(exp.title)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dCtx).pop(false),
+            child: Text(dCtx.l10n.commonCancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dCtx).colorScheme.error,
+              foregroundColor: Theme.of(dCtx).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(dCtx).pop(true),
+            child: Text(l10n.commonDelete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    await context
+        .read<GroupViewModel>()
+        .deleteSharedExpense(groupId: group.id, expenseId: exp.id);
+  }
+
+  Future<void> _confirmSettleTransfer(
+    BuildContext context,
+    SpendGroup group,
+    SettlementTransfer transfer,
+    String formattedAmount,
+  ) async {
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dCtx) => AlertDialog(
+        scrollable: true,
+        title: Text(dCtx.l10n.groupsSettleNow),
+        content: Text(
+          dCtx.l10n.groupsSettleConfirm(
+            transfer.fromName,
+            transfer.toName,
+            formattedAmount,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dCtx).pop(false),
+            child: Text(dCtx.l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dCtx).pop(true),
+            child: Text(l10n.groupsSettleNow),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    await context.read<GroupViewModel>().settleTransfer(
+          group: group,
+          transfer: transfer,
+          label: l10n.groupsSettlementRecord(transfer.fromName, transfer.toName),
+        );
   }
 
   Future<void> _leaveGroup(BuildContext context, SpendGroup group) async {
@@ -150,15 +291,31 @@ class GroupDetailScreen extends StatelessWidget {
     final unsynced = groupVm.pendingSyncCountForGroup(group.id, user.uid);
     final transfers =
         GroupSettlementCalculator.computeTransfers(expenses, group.members);
-    final totalSen = expenses.fold<int>(
-      0,
-      (acc, e) => acc + (e.totalAmount * 100).round(),
-    );
+    final paidTotals =
+        GroupSettlementCalculator.computeMemberPaidTotals(expenses);
+    final totalSen = expenses
+        .where((e) => !e.isDeleted && !e.isSettlement)
+        .fold<int>(0, (acc, e) => acc + (e.totalAmount * 100).round());
+
+    final now = DateTime.now();
+    final monthKey = SpendWiseFormatters.formatMonthKey(now);
+    final monthSpendSen = expenses
+        .where(
+          (e) =>
+              !e.isDeleted &&
+              !e.isSettlement &&
+              SpendWiseFormatters.formatMonthKey(e.date) == monthKey,
+        )
+        .fold<int>(0, (acc, e) => acc + (e.totalAmount * 100).round());
+
     final isOwner = group.ownerUid == user.uid;
     String fmt(double v, [String? cur]) => SpendWiseFormatters.formatMoney(
           v,
           currencyCode: cur ?? group.currencyCode,
         );
+
+    final monthlyBudget = group.monthlyBudget;
+    final hasBudget = monthlyBudget != null && monthlyBudget > 0;
 
     return Scaffold(
       appBar: AppBar(
@@ -171,11 +328,18 @@ class GroupDetailScreen extends StatelessWidget {
           ),
           PopupMenuButton<String>(
             onSelected: (value) {
-              if (value == 'leave') {
+              if (value == 'edit') {
+                _openEditGroupDialog(context, group);
+              } else if (value == 'leave') {
                 _leaveGroup(context, group);
               }
             },
             itemBuilder: (_) => [
+              if (isOwner)
+                PopupMenuItem(
+                  value: 'edit',
+                  child: Text(l10n.groupsEditGroup),
+                ),
               PopupMenuItem(
                 value: 'leave',
                 child: Text(l10n.groupsLeave),
@@ -185,7 +349,7 @@ class GroupDetailScreen extends StatelessWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openAddExpenseDialog(context, group),
+        onPressed: () => _openExpenseDialog(context, group),
         icon: const Icon(Icons.add_rounded),
         label: Text(l10n.groupsAddExpense),
       ),
@@ -223,6 +387,13 @@ class GroupDetailScreen extends StatelessWidget {
                                       size: 16,
                                     ),
                                     label: Text(m.name),
+                                    onDeleted: isOwner && m.uid != user.uid
+                                        ? () => _confirmRemoveMember(
+                                              context,
+                                              group,
+                                              m,
+                                            )
+                                        : null,
                                   ),
                               ],
                             ),
@@ -255,7 +426,8 @@ class GroupDetailScreen extends StatelessWidget {
                                   ],
                                 ),
                                 Wrap(
-                                  spacing: 6,
+                                  spacing: 4,
+                                  runSpacing: 4,
                                   children: [
                                     TextButton.icon(
                                       onPressed: () async {
@@ -272,6 +444,22 @@ class GroupDetailScreen extends StatelessWidget {
                                         size: 16,
                                       ),
                                       label: Text(l10n.commonCopy),
+                                    ),
+                                    TextButton.icon(
+                                      onPressed: () async {
+                                        final text = l10n.groupsShareInviteText(
+                                          group.name,
+                                          group.inviteCode,
+                                        );
+                                        await SharePlus.instance.share(
+                                          ShareParams(text: text),
+                                        );
+                                      },
+                                      icon: const Icon(
+                                        Icons.ios_share_rounded,
+                                        size: 16,
+                                      ),
+                                      label: Text(l10n.groupsShareCode),
                                     ),
                                     if (isOwner)
                                       TextButton.icon(
@@ -361,6 +549,74 @@ class GroupDetailScreen extends StatelessWidget {
                           ),
                         ),
                       ),
+
+                      // Shared Monthly Budget Card
+                      if (hasBudget) ...[
+                        const SizedBox(height: 14),
+                        SectionHeader(title: l10n.groupsMonthlyBudgetTitle),
+                        Builder(
+                          builder: (ctx) {
+                            final spent = monthSpendSen / 100.0;
+                            final ratio = spent / monthlyBudget;
+                            final status = ratio >= 1.0
+                                ? SpendWiseStatus.overBudget
+                                : (ratio >= 0.8
+                                    ? SpendWiseStatus.nearLimit
+                                    : SpendWiseStatus.onTrack);
+                            final tint = status.color(ctx);
+                            return Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: SpendWiseTheme.elevatedCard(ctx),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Wrap(
+                                    alignment: WrapAlignment.spaceBetween,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    spacing: 8,
+                                    runSpacing: 6,
+                                    children: [
+                                      Text(
+                                        '${fmt(spent)} / ${fmt(monthlyBudget)}',
+                                        style: SpendWiseTheme.tabular(
+                                          theme.textTheme.titleSmall!.copyWith(
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ),
+                                      StatusBadge.fromBudgetStatus(ctx, status),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(999),
+                                    child: LinearProgressIndicator(
+                                      value: ratio.clamp(0.0, 1.0),
+                                      minHeight: 8,
+                                      color: tint,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+
+                      // Member Spending Breakdown Bar
+                      if (paidTotals.isNotEmpty && totalSen > 0) ...[
+                        const SizedBox(height: 14),
+                        SectionHeader(title: l10n.groupsMemberBreakdownTitle),
+                        _MemberBreakdownCard(
+                          paidTotals: paidTotals,
+                          total: totalSen / 100.0,
+                          members: group.members,
+                          palette: _memberPalette,
+                          formatAmount: fmt,
+                        ),
+                      ],
+
                       const SizedBox(height: 14),
 
                       // Settlement Plan Card
@@ -409,29 +665,72 @@ class GroupDetailScreen extends StatelessWidget {
                                 Padding(
                                   padding:
                                       const EdgeInsets.symmetric(vertical: 4),
-                                  child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
+                                  child: Wrap(
+                                    alignment: WrapAlignment.spaceBetween,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    spacing: 8,
+                                    runSpacing: 6,
                                     children: [
-                                      Expanded(
-                                        child: Text(
-                                          l10n.groupsOwes(
-                                            tr.fromName,
-                                            tr.toName,
-                                          ),
-                                          style: const TextStyle(
+                                      Text(
+                                        '${l10n.groupsOwes(tr.fromName, tr.toName)} · ${fmt(tr.amount)}',
+                                        style: SpendWiseTheme.tabular(
+                                          TextStyle(
                                             fontWeight: FontWeight.w700,
+                                            color: scheme.onSurface,
                                           ),
                                         ),
                                       ),
-                                      Text(
-                                        fmt(tr.amount),
-                                        style: SpendWiseTheme.tabular(
-                                          TextStyle(
-                                            fontWeight: FontWeight.w800,
-                                            color: scheme.primary,
+                                      Wrap(
+                                        spacing: 4,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        children: [
+                                          IconButton(
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            tooltip: l10n.groupsReminderCopied,
+                                            onPressed: () async {
+                                              final msg =
+                                                  l10n.groupsReminderCopied;
+                                              await Clipboard.setData(
+                                                ClipboardData(
+                                                  text: l10n.groupsReminderText(
+                                                    tr.fromName,
+                                                    group.name,
+                                                    fmt(tr.amount),
+                                                    tr.toName,
+                                                  ),
+                                                ),
+                                              );
+                                              if (context.mounted) {
+                                                _showSnack(context, msg);
+                                              }
+                                            },
+                                            icon: const Icon(
+                                              Icons.copy_rounded,
+                                              size: 18,
+                                            ),
                                           ),
-                                        ),
+                                          FilledButton.tonal(
+                                            style: FilledButton.styleFrom(
+                                              visualDensity:
+                                                  VisualDensity.compact,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 10,
+                                              ),
+                                            ),
+                                            onPressed: () =>
+                                                _confirmSettleTransfer(
+                                              context,
+                                              group,
+                                              tr,
+                                              fmt(tr.amount),
+                                            ),
+                                            child: Text(l10n.groupsSettleNow),
+                                          ),
+                                        ],
                                       ),
                                     ],
                                   ),
@@ -459,6 +758,9 @@ class GroupDetailScreen extends StatelessWidget {
                           _SharedExpenseCard(
                             expense: exp,
                             myUid: user.uid,
+                            canManage:
+                                !exp.isSettlement &&
+                                    (exp.paidByUid == user.uid || isOwner),
                             onToggleSettled: (settled) =>
                                 groupVm.toggleShareSettled(
                               groupId: group.id,
@@ -466,6 +768,13 @@ class GroupDetailScreen extends StatelessWidget {
                               memberUid: user.uid,
                               settled: settled,
                             ),
+                            onEdit: () => _openExpenseDialog(
+                              context,
+                              group,
+                              editing: exp,
+                            ),
+                            onDelete: () =>
+                                _confirmDeleteExpense(context, group, exp),
                           ),
                           const SizedBox(height: 10),
                         ],
@@ -481,15 +790,109 @@ class GroupDetailScreen extends StatelessWidget {
   }
 }
 
+class _MemberBreakdownCard extends StatelessWidget {
+  final Map<String, double> paidTotals;
+  final double total;
+  final Map<String, GroupMember> members;
+  final List<Color> palette;
+  final String Function(double) formatAmount;
+
+  const _MemberBreakdownCard({
+    required this.paidTotals,
+    required this.total,
+    required this.members,
+    required this.palette,
+    required this.formatAmount,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final entries = paidTotals.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: SpendWiseTheme.elevatedCard(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: SizedBox(
+              height: 12,
+              child: Row(
+                children: [
+                  for (int i = 0; i < entries.length; i++)
+                    Expanded(
+                      flex: ((entries[i].value / total) * 1000)
+                          .round()
+                          .clamp(1, 1000),
+                      child: Container(
+                        color: palette[i % palette.length],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
+            children: [
+              for (int i = 0; i < entries.length; i++)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: palette[i % palette.length],
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        '${members[entries[i].key]?.name ?? entries[i].key}: '
+                        '${formatAmount(entries[i].value)} '
+                        '(${((entries[i].value / total) * 100).round()}%)',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SpendWiseTheme.tabular(
+                          theme.textTheme.bodySmall!.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _SharedExpenseCard extends StatelessWidget {
   final SharedExpense expense;
   final String myUid;
+  final bool canManage;
   final ValueChanged<bool> onToggleSettled;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
   const _SharedExpenseCard({
     required this.expense,
     required this.myUid,
+    required this.canManage,
     required this.onToggleSettled,
+    required this.onEdit,
+    required this.onDelete,
   });
 
   @override
@@ -535,48 +938,207 @@ class _SharedExpenseCard extends StatelessWidget {
                 style: SpendWiseTheme.tabular(
                   theme.textTheme.titleSmall!.copyWith(
                     fontWeight: FontWeight.w800,
+                    color: expense.isSettlement
+                        ? SpendWiseStatus.onTrack.color(context)
+                        : null,
                   ),
                 ),
               ),
             ],
           ),
-          if (myShare != null) ...[
+          if (expense.isSettlement) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: StatusBadge(
+                label: l10n.groupsSettled,
+                icon: Icons.verified_rounded,
+                color: SpendWiseStatus.onTrack.color(context),
+              ),
+            ),
+          ] else if (myShare != null || canManage) ...[
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 6,
               crossAxisAlignment: WrapCrossAlignment.center,
+              alignment: WrapAlignment.spaceBetween,
               children: [
-                Text(
-                  l10n.groupsMyShare(fmt(myShare.amount)),
-                  style: SpendWiseTheme.tabular(
-                    theme.textTheme.bodySmall!.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (myShare != null)
+                      Text(
+                        l10n.groupsMyShare(fmt(myShare.amount)),
+                        style: SpendWiseTheme.tabular(
+                          theme.textTheme.bodySmall!.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    if (myShare != null && myShare.syncedToPersonal)
+                      StatusBadge(
+                        label: l10n.groupsAlreadySynced,
+                        icon: Icons.check_circle_rounded,
+                        color: SpendWiseStatus.onTrack.color(context),
+                      ),
+                    if (myShare != null && expense.paidByUid != myUid)
+                      FilterChip(
+                        visualDensity: VisualDensity.compact,
+                        label: Text(
+                          myShare.settled
+                              ? l10n.groupsSettled
+                              : l10n.groupsMarkSettled,
+                        ),
+                        selected: myShare.settled,
+                        onSelected: onToggleSettled,
+                      ),
+                  ],
                 ),
-                if (myShare.syncedToPersonal)
-                  StatusBadge(
-                    label: l10n.groupsAlreadySynced,
-                    icon: Icons.check_circle_rounded,
-                    color: SpendWiseStatus.onTrack.color(context),
-                  ),
-                if (expense.paidByUid != myUid)
-                  FilterChip(
-                    visualDensity: VisualDensity.compact,
-                    label: Text(
-                      myShare.settled
-                          ? l10n.groupsSettled
-                          : l10n.groupsMarkSettled,
-                    ),
-                    selected: myShare.settled,
-                    onSelected: onToggleSettled,
+                if (canManage)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        tooltip: l10n.groupsEditExpense,
+                        onPressed: onEdit,
+                        icon: const Icon(Icons.edit_rounded, size: 18),
+                      ),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        tooltip: l10n.commonDelete,
+                        color: scheme.error,
+                        onPressed: onDelete,
+                        icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                      ),
+                    ],
                   ),
               ],
             ),
           ],
         ],
       ),
+    );
+  }
+}
+
+class _EditGroupDialog extends StatefulWidget {
+  final SpendGroup group;
+  final GroupViewModel groupVm;
+
+  const _EditGroupDialog({
+    required this.group,
+    required this.groupVm,
+  });
+
+  @override
+  State<_EditGroupDialog> createState() => _EditGroupDialogState();
+}
+
+class _EditGroupDialogState extends State<_EditGroupDialog> {
+  late final TextEditingController _nameCtrl =
+      TextEditingController(text: widget.group.name);
+  late final TextEditingController _budgetCtrl = TextEditingController(
+    text: widget.group.monthlyBudget != null
+        ? widget.group.monthlyBudget!.toStringAsFixed(
+            widget.group.currencyCode == 'JPY' ? 0 : 2,
+          )
+        : '',
+  );
+  late String _currency = widget.group.currencyCode;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _budgetCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    final name = _nameCtrl.text.trim();
+    if (name.isEmpty) return;
+    final rawBudget = _budgetCtrl.text.trim();
+    final parsedBudget =
+        rawBudget.isEmpty ? null : double.tryParse(rawBudget);
+    setState(() => _saving = true);
+    final updated = await widget.groupVm.updateGroupDetails(
+      group: widget.group,
+      name: name,
+      currencyCode: _currency,
+      monthlyBudget: (parsedBudget != null && parsedBudget > 0)
+          ? parsedBudget
+          : null,
+      clearMonthlyBudget: parsedBudget == null || parsedBudget <= 0,
+    );
+    if (mounted) Navigator.of(context).pop(updated);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return AlertDialog(
+      scrollable: true,
+      title: Text(l10n.groupsEditGroup),
+      content: SizedBox(
+        width: 340,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: _nameCtrl,
+              enabled: !_saving,
+              maxLength: 36,
+              decoration: InputDecoration(labelText: l10n.groupsNameLabel),
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              initialValue: _currency,
+              decoration: InputDecoration(labelText: l10n.profileBaseCurrency),
+              items: [
+                for (final cfg in CurrencyCatalog.supported)
+                  DropdownMenuItem(value: cfg.code, child: Text(cfg.code)),
+              ],
+              onChanged: _saving
+                  ? null
+                  : (v) {
+                      if (v != null) setState(() => _currency = v);
+                    },
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _budgetCtrl,
+              enabled: !_saving,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+              ],
+              decoration: InputDecoration(
+                labelText: l10n.groupsMonthlyBudgetLabel,
+                hintText: l10n.groupsMonthlyBudgetHint,
+                prefixText:
+                    SpendWiseFormatters.currencyPrefix(currencyCode: _currency),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.of(context).pop(),
+          child: Text(l10n.commonCancel),
+        ),
+        FilledButton(
+          onPressed: _saving ? null : _save,
+          child: Text(l10n.commonSave),
+        ),
+      ],
     );
   }
 }
@@ -724,11 +1286,13 @@ class _AddSharedExpenseDialog extends StatefulWidget {
   final SpendGroup group;
   final UserProfile paidBy;
   final GroupViewModel groupVm;
+  final SharedExpense? editingExpense;
 
   const _AddSharedExpenseDialog({
     required this.group,
     required this.paidBy,
     required this.groupVm,
+    this.editingExpense,
   });
 
   @override
@@ -737,12 +1301,30 @@ class _AddSharedExpenseDialog extends StatefulWidget {
 }
 
 class _AddSharedExpenseDialogState extends State<_AddSharedExpenseDialog> {
-  final _titleCtrl = TextEditingController();
-  final _amountCtrl = TextEditingController();
-  late final Set<String> _selectedUids =
-      widget.group.members.keys.toSet();
+  late final TextEditingController _titleCtrl =
+      TextEditingController(text: widget.editingExpense?.title ?? '');
+  late final TextEditingController _amountCtrl = TextEditingController(
+    text: widget.editingExpense != null
+        ? widget.editingExpense!.totalAmount.toStringAsFixed(
+            widget.group.currencyCode == 'JPY' ? 0 : 2,
+          )
+        : '',
+  );
+  late final Set<String> _selectedUids = widget.editingExpense != null
+      ? widget.editingExpense!.shares.keys
+          .where((id) => widget.group.members.containsKey(id))
+          .toSet()
+      : widget.group.members.keys.toSet();
   bool _saving = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_selectedUids.isEmpty) {
+      _selectedUids.addAll(widget.group.members.keys);
+    }
+  }
 
   @override
   void dispose() {
@@ -773,23 +1355,36 @@ class _AddSharedExpenseDialogState extends State<_AddSharedExpenseDialog> {
         uids[i]: (baseSen + (i < remSen ? 1 : 0)) / 100.0,
     };
 
-    final exp = await widget.groupVm.addSharedExpense(
-      group: widget.group,
-      paidBy: widget.paidBy,
-      title: _titleCtrl.text.trim(),
-      totalAmount: totalSen / 100.0,
-      currencyCode: widget.group.currencyCode,
-      shareAmountsByUid: shares,
-    );
-    if (mounted) Navigator.of(context).pop(exp);
+    final editing = widget.editingExpense;
+    final SharedExpense saved;
+    if (editing != null) {
+      saved = await widget.groupVm.editSharedExpense(
+        existing: editing,
+        group: widget.group,
+        title: _titleCtrl.text.trim(),
+        totalAmount: totalSen / 100.0,
+        shareAmountsByUid: shares,
+      );
+    } else {
+      saved = await widget.groupVm.addSharedExpense(
+        group: widget.group,
+        paidBy: widget.paidBy,
+        title: _titleCtrl.text.trim(),
+        totalAmount: totalSen / 100.0,
+        currencyCode: widget.group.currencyCode,
+        shareAmountsByUid: shares,
+      );
+    }
+    if (mounted) Navigator.of(context).pop(saved);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final isEdit = widget.editingExpense != null;
     return AlertDialog(
       scrollable: true,
-      title: Text(l10n.groupsAddExpense),
+      title: Text(isEdit ? l10n.groupsEditExpense : l10n.groupsAddExpense),
       content: SizedBox(
         width: 340,
         child: Column(
