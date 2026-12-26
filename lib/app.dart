@@ -186,6 +186,19 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
             ? SqliteGroupCacheStore()
             : InMemoryGroupCacheStore());
     _groupViewModel = GroupViewModel(backend: groupBackend, cache: groupCache);
+    _groupViewModel.onExpensesStreamUpdated = (groupId) {
+      final user = _authViewModel.currentUser;
+      if (user != null && _settingsViewModel.autoSyncGroupShares) {
+        unawaited(
+          _groupViewModel.syncPendingSharesForGroup(
+            groupId: groupId,
+            user: user,
+            financeVm: _financeViewModel,
+            settingsVm: _settingsViewModel,
+          ),
+        );
+      }
+    };
   }
 
   @override

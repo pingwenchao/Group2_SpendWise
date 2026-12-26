@@ -40,10 +40,15 @@ An offline-first personal finance and receipt tracker for Malaysian university s
   - **Recurring Bills & Subscriptions**: SQLite v4 (`recurring_rules`) + incremental Firestore `users/{uid}/recurring_rules` sync, weekly/monthly cadence, pause toggle, 1-tap Mark Paid, and Dashboard 7-day due banner.
   - **Financial Health Score (0–100) & Month-End Burn Forecast**: 4-factor breakdown, linear month-end projection, outlier & category spike signals, and Ultra AI Anomaly Diagnosis.
   - Compact **2×2 Student Hub** on Dashboard and incremental `updatedAt > sinceMs` Firestore pull queries.
-- **Phase 4 — Decluttered UI, Hierarchical Settings Hub & Family Groups (`v1.4.0`–`v1.5.0`):**
+- **Phase 4 — Decluttered UI, Hierarchical Settings Hub & Family Groups (`v1.4.0`–`v1.5.1`):**
   - **Streamlined Dashboard & Profile**: Consolidated 8+ stacked cards into 5 clean Dashboard blocks and a compact Profile hub.
   - **2-Level Hierarchical Settings Hub (`SettingsScreen`)**: 5 categorized sub-screens (Account & Security, Appearance & Region, Ledger & Cloud Sync, AI & Reports, Data & About) with live reactivity.
-  - **Family Groups & AA Friend Sync (SQLite v5)**: Create Family/Roommates/Friends circles, invite friends by registered email (`user_directory`) with explicit Accept/Decline consent or join via 6-character code (`group_codes`), minimal sen-level settlement plan, Bill Splitter group publishing, and idempotent 1-tap / auto sync (`split_<expenseId>_<uid>`) with automatic FX conversion.
+  - **Family Groups & AA Friend Sync (SQLite v5)**: Create Family/Roommates/Friends circles, invite friends by registered email (`user_directory`) with explicit Accept/Decline consent or join via 6-character code (`group_codes`), minimal sen-level settlement plan, Bill Splitter group publishing (Equal & Custom), and idempotent 1-tap / auto sync (`split_<expenseId>_<uid>`) with automatic FX conversion.
+- **Phase 5 — Demo Showcase Pack (`v1.6.0`):**
+  - **Real-Time Group Streams**: Cloud Firestore `snapshots()` for live invites, group updates, and shared expenses with instant badge alerts and auto-sync hook.
+  - **Full Group Management & Shared Monthly Budget**: Owner editing of group name/currency/monthly budget, member removal, and payer/owner edit & soft-delete of shared expenses.
+  - **Member Spend Breakdown & 1-Tap Settle**: Proportional member paid bar with legend, native invite-code Share sheet, Copy Reminder message, and 1-tap Settlement record (zeroes out debt without duplicating personal expenses).
+  - **Animated `HeroBalanceCard` & Updated QA Matrix**: Smooth numeric `TweenAnimationBuilder` transition on month/balance updates and `TC-16`–`TC-20` in [`docs/functional_test_cases.md`](docs/functional_test_cases.md).
 
 ---
 
@@ -107,7 +112,7 @@ The automated suite runs deterministically without live Firebase or hardware (**
 - [`test/family_groups_test.dart`](test/family_groups_test.dart) — SQLite v5 migration & cache, settlement calculator, email invite accept/decline, 6-char code join & regeneration, idempotent FX-converted 1-tap & auto sync, Free tier group cap, and EN/ZH overflow checks.
 
 QA & research packs:
-- [`docs/functional_test_cases.md`](docs/functional_test_cases.md) — 15 manual functional test cases (`TC-01`–`TC-15`) & defect log.
+- [`docs/functional_test_cases.md`](docs/functional_test_cases.md) — 20 manual functional test cases (`TC-01`–`TC-20`) & defect log.
 - [`docs/usability_and_market_survey.md`](docs/usability_and_market_survey.md) — ≥5 external user usability study protocol & 5-question Rubric D market survey.
 
 ---

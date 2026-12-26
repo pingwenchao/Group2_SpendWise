@@ -113,7 +113,7 @@ abstract class AppLocalizations {
   /// No description provided for @appFooterVersion.
   ///
   /// In en, this message translates to:
-  /// **'SpendWise v1.5.1 · Offline-First Personal Finance'**
+  /// **'SpendWise v1.6.0 · Offline-First Personal Finance'**
   String get appFooterVersion;
 
   /// No description provided for @navHome.
@@ -3792,6 +3792,113 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not publish to group. Check your connection or Firestore rules.'**
   String get groupsPublishFailed;
+
+  /// No description provided for @groupsShareCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get groupsShareCode;
+
+  /// No description provided for @groupsShareInviteText.
+  ///
+  /// In en, this message translates to:
+  /// **'Join my SpendWise group \"{name}\"! Enter invite code: {code}'**
+  String groupsShareInviteText(String name, String code);
+
+  /// No description provided for @groupsEditGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Group & Budget'**
+  String get groupsEditGroup;
+
+  /// No description provided for @groupsMonthlyBudgetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared Monthly Budget (optional)'**
+  String get groupsMonthlyBudgetLabel;
+
+  /// No description provided for @groupsMonthlyBudgetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g., 800'**
+  String get groupsMonthlyBudgetHint;
+
+  /// No description provided for @groupsMonthlyBudgetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly Group Budget'**
+  String get groupsMonthlyBudgetTitle;
+
+  /// No description provided for @groupsMemberBreakdownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by Member'**
+  String get groupsMemberBreakdownTitle;
+
+  /// No description provided for @groupsRemoveMemberTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Member?'**
+  String get groupsRemoveMemberTitle;
+
+  /// No description provided for @groupsRemoveMemberConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove \"{name}\" from this group?'**
+  String groupsRemoveMemberConfirm(String name);
+
+  /// No description provided for @groupsSettleNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Settle'**
+  String get groupsSettleNow;
+
+  /// No description provided for @groupsSettleConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Record settlement: {from} paid {to} {amount}?'**
+  String groupsSettleConfirm(String from, String to, String amount);
+
+  /// No description provided for @groupsSettlementRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Settlement: {from} → {to}'**
+  String groupsSettlementRecord(String from, String to);
+
+  /// No description provided for @groupsReminderCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder copied'**
+  String get groupsReminderCopied;
+
+  /// No description provided for @groupsReminderText.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi {from}, friendly reminder for SpendWise group \"{group}\": please settle {amount} to {to}.'**
+  String groupsReminderText(
+    String from,
+    String group,
+    String amount,
+    String to,
+  );
+
+  /// No description provided for @groupsDeleteExpenseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Shared Expense?'**
+  String get groupsDeleteExpenseTitle;
+
+  /// No description provided for @groupsDeleteExpenseConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{title}\" from this group?'**
+  String groupsDeleteExpenseConfirm(String title);
+
+  /// No description provided for @groupsEditExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Expense'**
+  String get groupsEditExpense;
 }
 
 class _AppLocalizationsDelegate

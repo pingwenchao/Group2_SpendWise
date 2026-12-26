@@ -2,7 +2,7 @@
   "@@locale": "en",
   "appName": "SpendWise",
   "appTagline": "Smart money habits for students",
-  "appFooterVersion": "SpendWise v1.5.1 · Offline-First Personal Finance",
+  "appFooterVersion": "SpendWise v1.6.0 · Offline-First Personal Finance",
 
   "navHome": "Home",
   "navHistory": "History",
@@ -882,5 +882,51 @@
   "@splitterSentToGroupMsg": { "placeholders": { "name": { "type": "String" } } },
   "groupsRegenCode": "Regenerate",
   "commonCopy": "Copy",
-  "groupsPublishFailed": "Could not publish to group. Check your connection or Firestore rules."
+  "groupsPublishFailed": "Could not publish to group. Check your connection or Firestore rules.",
+  "groupsShareCode": "Share",
+  "groupsShareInviteText": "Join my SpendWise group \"{name}\"! Enter invite code: {code}",
+  "@groupsShareInviteText": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "code": { "type": "String" }
+    }
+  },
+  "groupsEditGroup": "Edit Group & Budget",
+  "groupsMonthlyBudgetLabel": "Shared Monthly Budget (optional)",
+  "groupsMonthlyBudgetHint": "e.g., 800",
+  "groupsMonthlyBudgetTitle": "Monthly Group Budget",
+  "groupsMemberBreakdownTitle": "Paid by Member",
+  "groupsRemoveMemberTitle": "Remove Member?",
+  "groupsRemoveMemberConfirm": "Remove \"{name}\" from this group?",
+  "@groupsRemoveMemberConfirm": { "placeholders": { "name": { "type": "String" } } },
+  "groupsSettleNow": "Settle",
+  "groupsSettleConfirm": "Record settlement: {from} paid {to} {amount}?",
+  "@groupsSettleConfirm": {
+    "placeholders": {
+      "from": { "type": "String" },
+      "to": { "type": "String" },
+      "amount": { "type": "String" }
+    }
+  },
+  "groupsSettlementRecord": "Settlement: {from} → {to}",
+  "@groupsSettlementRecord": {
+    "placeholders": {
+      "from": { "type": "String" },
+      "to": { "type": "String" }
+    }
+  },
+  "groupsReminderCopied": "Reminder copied",
+  "groupsReminderText": "Hi {from}, friendly reminder for SpendWise group \"{group}\": please settle {amount} to {to}.",
+  "@groupsReminderText": {
+    "placeholders": {
+      "from": { "type": "String" },
+      "group": { "type": "String" },
+      "amount": { "type": "String" },
+      "to": { "type": "String" }
+    }
+  },
+  "groupsDeleteExpenseTitle": "Delete Shared Expense?",
+  "groupsDeleteExpenseConfirm": "Delete \"{title}\" from this group?",
+  "@groupsDeleteExpenseConfirm": { "placeholders": { "title": { "type": "String" } } },
+  "groupsEditExpense": "Edit Expense"
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import '../../models/group_models.dart';
@@ -112,6 +113,30 @@ abstract class GroupSyncBackend {
     required String memberUid,
     required String personalTxId,
   });
+
+  Stream<List<SpendGroup>> watchGroupsForUser(String uid);
+
+  Stream<List<GroupInvite>> watchIncomingInvites(String uid);
+
+  Stream<List<SharedExpense>> watchGroupExpenses(String groupId);
+
+  Future<SpendGroup> updateGroupDetails({
+    required SpendGroup group,
+    required String name,
+    required String currencyCode,
+    double? monthlyBudget,
+    bool clearMonthlyBudget = false,
+  });
+
+  Future<void> removeMember({
+    required String groupId,
+    required String targetUid,
+  });
+
+  Future<void> softDeleteSharedExpense({
+    required String groupId,
+    required String expenseId,
+  });
 }
 
 /// In-memory multi-user backend for tests and offline local preview mode.
@@ -124,6 +149,11 @@ class FakeGroupSyncBackend implements GroupSyncBackend {
 
   int _seq = 1;
   final Random _rng = Random(42);
+  final StreamController<void> _changes = StreamController<void>.broadcast();
+
+  void _emitChange() {
+    if (!_changes.isClosed) _changes.add(null);
+  }
 
   FakeGroupSyncBackend({bool seedDemoDirectory = true}) {
     if (seedDemoDirectory) {
@@ -211,6 +241,7 @@ class FakeGroupSyncBackend implements GroupSyncBackend {
       ownerName: owner.name,
       inviteCode: code,
     );
+    _emitChange();
     return group;
   }
 
@@ -236,6 +267,7 @@ class FakeGroupSyncBackend implements GroupSyncBackend {
       ownerName: ownerName,
       inviteCode: next,
     );
+    _emitChange();
     return next;
   }
 
@@ -272,6 +304,7 @@ class FakeGroupSyncBackend implements GroupSyncBackend {
       updatedAt: _nowMs(),
     );
     groups[group.id] = updated;
+    _emitChange();
     return updated;
   }
 
@@ -295,6 +328,7 @@ class FakeGroupSyncBackend implements GroupSyncBackend {
       createdAt: _nowMs(),
     );
     invites[invite.id] = invite;
+    _emitChange();
     return invite;
   }
 
@@ -341,6 +375,7 @@ class FakeGroupSyncBackend implements GroupSyncBackend {
       updatedAt: now,
     );
     groups[group.id] = updated;
+    _emitChange();
     return updated;
   }
 
@@ -363,6 +398,7 @@ class FakeGroupSyncBackend implements GroupSyncBackend {
     if (nextUids.isEmpty) {
       codes.remove(group.inviteCode.toUpperCase());
     }
+    _emitChange();
   }
 
   @override
@@ -392,6 +428,7 @@ class FakeGroupSyncBackend implements GroupSyncBackend {
     if (group != null) {
       groups[expense.groupId] = group.copyWith(updatedAt: now);
     }
+    _emitChange();
   }
 
   @override
@@ -409,6 +446,7 @@ class FakeGroupSyncBackend implements GroupSyncBackend {
       ..[memberUid] = share.copyWith(settled: settled);
     expenses[groupId]![expenseId] =
         exp.copyWith(shares: nextShares, updatedAt: _nowMs());
+    _emitChange();
   }
 
   @override
@@ -429,5 +467,88 @@ class FakeGroupSyncBackend implements GroupSyncBackend {
       );
     expenses[groupId]![expenseId] =
         exp.copyWith(shares: nextShares, updatedAt: _nowMs());
+    _emitChange();
+  }
+
+  @override
+  Stream<List<SpendGroup>> watchGroupsForUser(String uid) async* {
+    yield await fetchGroupsForUser(uid);
+    await for (final _ in _changes.stream) {
+      yield await fetchGroupsForUser(uid);
+    }
+  }
+
+  @override
+  Stream<List<GroupInvite>> watchIncomingInvites(String uid) async* {
+    yield await fetchIncomingInvites(uid);
+    await for (final _ in _changes.stream) {
+      yield await fetchIncomingInvites(uid);
+    }
+  }
+
+  @override
+  Stream<List<SharedExpense>> watchGroupExpenses(String groupId) async* {
+    yield await fetchGroupExpenses(groupId);
+    await for (final _ in _changes.stream) {
+      yield await fetchGroupExpenses(groupId);
+    }
+  }
+
+  @override
+  Future<SpendGroup> updateGroupDetails({
+    required SpendGroup group,
+    required String name,
+    required String currencyCode,
+    double? monthlyBudget,
+    bool clearMonthlyBudget = false,
+  }) async {
+    final existing = groups[group.id] ?? group;
+    final updated = existing.copyWith(
+      name: name.trim().isNotEmpty ? name.trim() : existing.name,
+      currencyCode: currencyCode,
+      monthlyBudget: monthlyBudget,
+      clearMonthlyBudget: clearMonthlyBudget,
+      updatedAt: _nowMs(),
+    );
+    groups[group.id] = updated;
+    final codeKey = updated.inviteCode.toUpperCase();
+    if (codes.containsKey(codeKey)) {
+      codes[codeKey] = GroupCodePreview(
+        groupId: updated.id,
+        groupName: updated.name,
+        groupType: updated.type,
+        ownerUid: updated.ownerUid,
+        ownerName: updated.members[updated.ownerUid]?.name ?? 'Owner',
+        inviteCode: updated.inviteCode,
+      );
+    }
+    _emitChange();
+    return updated;
+  }
+
+  @override
+  Future<void> removeMember({
+    required String groupId,
+    required String targetUid,
+  }) =>
+      leaveGroup(groupId: groupId, uid: targetUid);
+
+  @override
+  Future<void> softDeleteSharedExpense({
+    required String groupId,
+    required String expenseId,
+  }) async {
+    final exp = expenses[groupId]?[expenseId];
+    if (exp == null) return;
+    final now = _nowMs();
+    expenses[groupId]![expenseId] = exp.copyWith(
+      isDeleted: true,
+      updatedAt: now,
+    );
+    final group = groups[groupId];
+    if (group != null) {
+      groups[groupId] = group.copyWith(updatedAt: now);
+    }
+    _emitChange();
   }
 }

@@ -19,6 +19,7 @@ import 'package:spendwise/theme/spendwise_theme.dart';
 import 'package:spendwise/viewmodels/finance_viewmodel.dart';
 import 'package:spendwise/viewmodels/group_viewmodel.dart';
 import 'package:spendwise/viewmodels/settings_viewmodel.dart';
+import 'package:spendwise/widgets/hero_balance_card.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -719,4 +720,275 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  test(
+      'Real-time streams push invites and expenses without calling refresh()',
+      () async {
+    final backend = FakeGroupSyncBackend(seedDemoDirectory: false);
+    final vmA = GroupViewModel(
+      backend: backend,
+      cache: InMemoryGroupCacheStore(),
+    );
+    final vmB = GroupViewModel(
+      backend: backend,
+      cache: InMemoryGroupCacheStore(),
+    );
+    addTearDown(vmA.dispose);
+    addTearDown(vmB.dispose);
+
+    const alice = UserProfile(
+      uid: 'rt_a',
+      name: 'Alice',
+      email: 'alice@rt.upm',
+      planTier: PlanTier.pro,
+      updatedAt: 1,
+    );
+    const bob = UserProfile(
+      uid: 'rt_b',
+      name: 'Bob',
+      email: 'bob@rt.upm',
+      planTier: PlanTier.pro,
+      updatedAt: 1,
+    );
+
+    await vmA.bindUser(alice);
+    await vmB.bindUser(bob);
+
+    final g = await vmA.createGroup(
+      user: alice,
+      name: 'Live House',
+      type: GroupType.roommates,
+      currencyCode: 'MYR',
+    );
+    final bobDir = await vmA.lookupRegisteredFriend('bob@rt.upm');
+    expect(bobDir, isNotNull);
+
+    await vmA.inviteFriendByEmail(
+      group: g,
+      fromUser: alice,
+      toUser: bobDir!,
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(vmB.incomingInvites.length, 1);
+
+    await vmB.respondToInvite(
+      invite: vmB.incomingInvites.single,
+      user: bob,
+      accept: true,
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(vmB.groups.length, 1);
+
+    await vmA.addSharedExpense(
+      group: vmA.groups.single,
+      paidBy: alice,
+      title: 'Wi-Fi',
+      totalAmount: 100.0,
+      currencyCode: 'MYR',
+      shareAmountsByUid: {'rt_a': 50.0, 'rt_b': 50.0},
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(vmB.expensesForGroup(g.id).length, 1);
+    expect(vmB.expensesForGroup(g.id).single.title, 'Wi-Fi');
+  });
+
+  test(
+      'Group management (edit/budget/remove/expense CRUD) and 1-tap settle work accurately',
+      () async {
+    final backend = FakeGroupSyncBackend(seedDemoDirectory: false);
+    final vm = GroupViewModel(
+      backend: backend,
+      cache: InMemoryGroupCacheStore(),
+    );
+    addTearDown(vm.dispose);
+
+    const owner = UserProfile(
+      uid: 'gm_a',
+      name: 'Owner',
+      email: 'owner@gm.upm',
+      planTier: PlanTier.pro,
+      updatedAt: 1,
+    );
+    const member = UserProfile(
+      uid: 'gm_b',
+      name: 'Member',
+      email: 'member@gm.upm',
+      planTier: PlanTier.pro,
+      updatedAt: 1,
+    );
+    await vm.bindUser(owner);
+    final g = await vm.createGroup(
+      user: owner,
+      name: 'Old Name',
+      type: GroupType.family,
+      currencyCode: 'MYR',
+    );
+    await backend.joinGroupByCode(user: member, code: g.inviteCode);
+    await vm.refresh();
+    expect(vm.groups.single.members.length, 2);
+
+    // Update name + monthlyBudget.
+    final updatedGroup = await vm.updateGroupDetails(
+      group: vm.groups.single,
+      name: 'Family 2027',
+      currencyCode: 'MYR',
+      monthlyBudget: 800.0,
+    );
+    expect(updatedGroup.name, 'Family 2027');
+    expect(updatedGroup.monthlyBudget, 800.0);
+
+    // Add -> Edit -> verify paid total -> Settle transfer -> verify 0 debt & no personal sync.
+    final exp = await vm.addSharedExpense(
+      group: updatedGroup,
+      paidBy: owner,
+      title: 'Water',
+      totalAmount: 60.0,
+      currencyCode: 'MYR',
+      shareAmountsByUid: {'gm_a': 30.0, 'gm_b': 30.0},
+    );
+    final edited = await vm.editSharedExpense(
+      existing: exp,
+      group: updatedGroup,
+      title: 'Water + Gas',
+      totalAmount: 100.0,
+      shareAmountsByUid: {'gm_a': 50.0, 'gm_b': 50.0},
+    );
+    expect(edited.title, 'Water + Gas');
+
+    final transfersBefore = GroupSettlementCalculator.computeTransfers(
+      vm.expensesForGroup(g.id),
+      updatedGroup.members,
+    );
+    expect(transfersBefore.single.amount, 50.0);
+
+    await vm.settleTransfer(
+      group: updatedGroup,
+      transfer: transfersBefore.single,
+      label: 'Settlement: Member -> Owner',
+    );
+    final transfersAfter = GroupSettlementCalculator.computeTransfers(
+      vm.expensesForGroup(g.id),
+      updatedGroup.members,
+    );
+    expect(transfersAfter, isEmpty);
+
+    // Settlement must not inflate paid totals or add pending personal sync items.
+    final paidTotals = GroupSettlementCalculator.computeMemberPaidTotals(
+      vm.expensesForGroup(g.id),
+    );
+    expect(paidTotals, {'gm_a': 100.0});
+    expect(vm.pendingSyncCountForGroup(g.id, 'gm_b'), 1); // Only the normal expense, not the settlement
+    expect(vm.pendingSyncCountForGroup(g.id, 'gm_a'), 1);
+
+    // Delete shared expense and remove member.
+    await vm.deleteSharedExpense(groupId: g.id, expenseId: edited.id);
+    expect(
+      vm.expensesForGroup(g.id).where((e) => e.id == edited.id),
+      isEmpty,
+    );
+    await vm.removeMember(groupId: g.id, targetUid: 'gm_b');
+    expect(vm.groups.single.members.length, 1);
+  });
+
+  testWidgets('HeroBalanceCard animates netBalanceValue smoothly',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SpendWiseTheme.light(),
+        locale: const Locale('en'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: Scaffold(
+          body: HeroBalanceCard(
+            monthLabel: 'Dec 2026',
+            netBalanceText: 'RM 1,250.50',
+            netBalanceValue: 1250.50,
+            currencyCode: 'MYR',
+            incomeText: 'RM 2,000.00',
+            expenseText: 'RM 749.50',
+            status: SpendWiseStatus.onTrack,
+            statusLabel: 'On Track',
+            onPreviousMonth: () {},
+            onNextMonth: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('RM 1,250.50'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final lang in ['en', 'zh']) {
+    testWidgets(
+        'Upgraded GroupDetailScreen (budget, breakdown, settle, CRUD) has no overflow ($lang @ 360x780 @ 1.3x)',
+        (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      const user = UserProfile(
+        uid: 'u_gd_v16',
+        name: 'Ping',
+        email: 'ping@upm.edu.my',
+        planTier: PlanTier.pro,
+        updatedAt: 1,
+      );
+      final backend = FakeGroupSyncBackend(seedDemoDirectory: true);
+      final groupVm = GroupViewModel(
+        backend: backend,
+        cache: InMemoryGroupCacheStore(),
+      );
+      final financeVm = FinanceViewModel(repository: FakeSpendWiseRepository());
+      final settingsVm = SettingsViewModel(prefsService: PrefsService());
+      addTearDown(groupVm.dispose);
+      addTearDown(financeVm.dispose);
+      addTearDown(settingsVm.dispose);
+
+      await financeVm.bindUser(user.uid);
+      await groupVm.bindUser(user);
+      final g = await groupVm.createGroup(
+        user: user,
+        name: 'Showcase House',
+        type: GroupType.roommates,
+        currencyCode: 'MYR',
+      );
+      final updated = await groupVm.updateGroupDetails(
+        group: g,
+        name: 'Showcase House',
+        currencyCode: 'MYR',
+        monthlyBudget: 500.0,
+      );
+      await groupVm.addSharedExpense(
+        group: updated,
+        paidBy: user,
+        title: 'Groceries',
+        totalAmount: 150.0,
+        currencyCode: 'MYR',
+        shareAmountsByUid: {'u_gd_v16': 75.0, 'demo_friend_aisyah': 75.0},
+      );
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: groupVm),
+            ChangeNotifierProvider.value(value: financeVm),
+            ChangeNotifierProvider.value(value: settingsVm),
+          ],
+          child: MaterialApp(
+            theme: SpendWiseTheme.light(),
+            locale: Locale(lang),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: GroupDetailScreen(groupId: updated.id, user: user),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'GroupDetail v1.6 $lang');
+    });
+  }
 }

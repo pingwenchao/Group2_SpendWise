@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
@@ -39,11 +41,51 @@ class GroupViewModel extends ChangeNotifier {
   bool _isSyncingShares = false;
   String? _errorMessage;
   bool _isDisposed = false;
+  StreamSubscription<List<SpendGroup>>? _groupsSub;
+  StreamSubscription<List<GroupInvite>>? _invitesSub;
+  final Map<String, StreamSubscription<List<SharedExpense>>> _expenseSubs = {};
+  void Function(String groupId)? onExpensesStreamUpdated;
 
   GroupViewModel({
     required this._backend,
     required this._cache,
   });
+
+  void _cancelStreams() {
+    unawaited(_groupsSub?.cancel());
+    _groupsSub = null;
+    unawaited(_invitesSub?.cancel());
+    _invitesSub = null;
+    for (final sub in _expenseSubs.values) {
+      unawaited(sub.cancel());
+    }
+    _expenseSubs.clear();
+  }
+
+  void _syncExpenseStreams(String uid, List<SpendGroup> activeGroups) {
+    final activeIds = activeGroups.map((g) => g.id).toSet();
+    final staleIds =
+        _expenseSubs.keys.where((id) => !activeIds.contains(id)).toList();
+    for (final id in staleIds) {
+      unawaited(_expenseSubs.remove(id)?.cancel());
+      _expensesByGroup.remove(id);
+    }
+    for (final g in activeGroups) {
+      if (_expenseSubs.containsKey(g.id)) continue;
+      _expenseSubs[g.id] = _backend.watchGroupExpenses(g.id).listen(
+        (exps) {
+          if (_isDisposed || _activeUser?.uid != uid) return;
+          _expensesByGroup[g.id] = exps;
+          unawaited(_cache.saveGroupExpenses(uid, g.id, exps));
+          _safeNotify();
+          onExpensesStreamUpdated?.call(g.id);
+        },
+        onError: (Object e) {
+          debugPrint('Expense stream error (${g.id}): $e');
+        },
+      );
+    }
+  }
 
   UserProfile? get activeUser => _activeUser;
   bool get isFirebaseBacked => _backend.isFirebaseBacked;
@@ -62,7 +104,7 @@ class GroupViewModel extends ChangeNotifier {
   int pendingSyncCountForGroup(String groupId, String uid) {
     int count = 0;
     for (final exp in _expensesByGroup[groupId] ?? const <SharedExpense>[]) {
-      if (exp.isDeleted) continue;
+      if (exp.isDeleted || exp.isSettlement) continue;
       final share = exp.shares[uid];
       if (share != null && share.amount > 0 && !share.syncedToPersonal) {
         count++;
@@ -94,6 +136,7 @@ class GroupViewModel extends ChangeNotifier {
   }
 
   Future<void> bindUser(UserProfile? user) async {
+    _cancelStreams();
     _activeUser = user;
     _errorMessage = null;
     if (user == null) {
@@ -115,12 +158,37 @@ class GroupViewModel extends ChangeNotifier {
     }
     _safeNotify();
 
-    // Publish directory entry and refresh remote state best-effort.
+    // Publish directory entry best-effort, then attach real-time streams.
     try {
       await _backend.publishDirectoryUser(user);
     } catch (e) {
       debugPrint('Group directory publish failed: $e');
     }
+    if (_activeUser?.uid != user.uid || _isDisposed) return;
+
+    _groupsSub = _backend.watchGroupsForUser(user.uid).listen(
+      (fetchedGroups) {
+        if (_isDisposed || _activeUser?.uid != user.uid) return;
+        _groups = fetchedGroups;
+        unawaited(_cache.saveGroups(user.uid, fetchedGroups));
+        _syncExpenseStreams(user.uid, fetchedGroups);
+        _safeNotify();
+      },
+      onError: (Object e) {
+        debugPrint('Groups stream error: $e');
+      },
+    );
+    _invitesSub = _backend.watchIncomingInvites(user.uid).listen(
+      (fetchedInvites) {
+        if (_isDisposed || _activeUser?.uid != user.uid) return;
+        _incomingInvites = fetchedInvites;
+        _safeNotify();
+      },
+      onError: (Object e) {
+        debugPrint('Invites stream error: $e');
+      },
+    );
+
     await refresh();
   }
 
@@ -428,6 +496,7 @@ class GroupViewModel extends ChangeNotifier {
       for (final exp in list) {
         final share = exp.shares[user.uid];
         if (exp.isDeleted ||
+            exp.isSettlement ||
             share == null ||
             share.amount <= 0 ||
             share.syncedToPersonal) {
@@ -513,9 +582,156 @@ class GroupViewModel extends ChangeNotifier {
     return total;
   }
 
+  Future<SpendGroup> updateGroupDetails({
+    required SpendGroup group,
+    required String name,
+    required String currencyCode,
+    double? monthlyBudget,
+    bool clearMonthlyBudget = false,
+  }) async {
+    final updated = await _backend.updateGroupDetails(
+      group: group,
+      name: name,
+      currencyCode: currencyCode,
+      monthlyBudget: monthlyBudget,
+      clearMonthlyBudget: clearMonthlyBudget,
+    );
+    _groups = [
+      for (final g in _groups) g.id == updated.id ? updated : g,
+    ];
+    final uid = _activeUser?.uid;
+    if (uid != null) await _cache.saveGroups(uid, _groups);
+    _safeNotify();
+    return updated;
+  }
+
+  Future<void> removeMember({
+    required String groupId,
+    required String targetUid,
+  }) async {
+    await _backend.removeMember(groupId: groupId, targetUid: targetUid);
+    _groups = [
+      for (final g in _groups)
+        if (g.id == groupId)
+          g.copyWith(
+            memberUids: g.memberUids.where((id) => id != targetUid).toList(),
+            members: Map<String, GroupMember>.from(g.members)
+              ..remove(targetUid),
+          )
+        else
+          g,
+    ];
+    final uid = _activeUser?.uid;
+    if (uid != null) await _cache.saveGroups(uid, _groups);
+    _safeNotify();
+  }
+
+  Future<SharedExpense> editSharedExpense({
+    required SharedExpense existing,
+    required SpendGroup group,
+    required String title,
+    required double totalAmount,
+    required Map<String, double> shareAmountsByUid,
+  }) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final shares = <String, SharedExpenseShare>{};
+    for (final entry in shareAmountsByUid.entries) {
+      final safeAmt = (entry.value * 100).round() / 100.0;
+      if (safeAmt <= 0) continue;
+      final prev = existing.shares[entry.key];
+      final member = group.members[entry.key];
+      shares[entry.key] = SharedExpenseShare(
+        uid: entry.key,
+        name: member?.name ?? prev?.name ?? entry.key,
+        amount: safeAmt,
+        settled: prev?.settled ?? (entry.key == existing.paidByUid),
+        syncedToPersonal: prev?.syncedToPersonal ?? false,
+        personalTxId: prev?.personalTxId,
+      );
+    }
+    final updated = existing.copyWith(
+      title: title.trim().isNotEmpty ? title.trim() : existing.title,
+      totalAmount: (totalAmount * 100).round() / 100.0,
+      shares: shares,
+      updatedAt: now,
+    );
+    await _backend.upsertSharedExpense(updated);
+    final nextList = [
+      for (final e in _expensesByGroup[group.id] ?? const <SharedExpense>[])
+        e.id == updated.id ? updated : e,
+    ];
+    _expensesByGroup[group.id] = nextList;
+    final uid = _activeUser?.uid;
+    if (uid != null) await _cache.saveGroupExpenses(uid, group.id, nextList);
+    _safeNotify();
+    return updated;
+  }
+
+  Future<void> deleteSharedExpense({
+    required String groupId,
+    required String expenseId,
+  }) async {
+    await _backend.softDeleteSharedExpense(
+      groupId: groupId,
+      expenseId: expenseId,
+    );
+    final nextList = (_expensesByGroup[groupId] ?? const <SharedExpense>[])
+        .where((e) => e.id != expenseId)
+        .toList();
+    _expensesByGroup[groupId] = nextList;
+    final uid = _activeUser?.uid;
+    if (uid != null) await _cache.saveGroupExpenses(uid, groupId, nextList);
+    _safeNotify();
+  }
+
+  /// Records a settlement transfer (`fromUid -> toUid`) that zeros out the
+  /// corresponding debt without creating personal expense entries.
+  Future<SharedExpense> settleTransfer({
+    required SpendGroup group,
+    required SettlementTransfer transfer,
+    required String label,
+  }) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final exp = SharedExpense(
+      id: _uuid.v4(),
+      groupId: group.id,
+      title: label,
+      paidByUid: transfer.fromUid,
+      paidByName: transfer.fromName,
+      totalAmount: (transfer.amount * 100).round() / 100.0,
+      currencyCode: group.currencyCode,
+      categoryKey: 'bills',
+      date: DateTime.now(),
+      isSettlement: true,
+      shares: {
+        transfer.toUid: SharedExpenseShare(
+          uid: transfer.toUid,
+          name: transfer.toName,
+          amount: (transfer.amount * 100).round() / 100.0,
+          settled: false,
+          syncedToPersonal: true,
+        ),
+      },
+      createdAt: now,
+      updatedAt: now,
+    );
+    await _backend.upsertSharedExpense(exp);
+    final nextList = [
+      exp,
+      ...(_expensesByGroup[group.id] ?? const <SharedExpense>[])
+          .where((e) => e.id != exp.id),
+    ];
+    _expensesByGroup[group.id] = nextList;
+    final uid = _activeUser?.uid;
+    if (uid != null) await _cache.saveGroupExpenses(uid, group.id, nextList);
+    _safeNotify();
+    return exp;
+  }
+
   @override
   void dispose() {
     _isDisposed = true;
+    _cancelStreams();
     super.dispose();
   }
 }
