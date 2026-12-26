@@ -53,6 +53,7 @@ import 'viewmodels/settings_viewmodel.dart';
 import 'viewmodels/sync_viewmodel.dart';
 import 'viewmodels/theme_viewmodel.dart';
 import 'widgets/adaptive_shell.dart';
+import 'widgets/ios_components.dart';
 import 'widgets/receipt_viewer_page.dart';
 
 /// Root SpendWise application integrating all 6 team modules:
@@ -104,7 +105,44 @@ class SpendWiseApp extends StatefulWidget {
   State<SpendWiseApp> createState() => _SpendWiseAppState();
 }
 
-class _SpendWiseAppState extends State<SpendWiseApp> {
+class _TtsStopNavigatorObserver extends NavigatorObserver {
+  final TtsSummaryService tts;
+
+  _TtsStopNavigatorObserver(this.tts);
+
+  void _stopIfSpeaking() {
+    if (tts.isSpeaking) {
+      unawaited(tts.stop());
+    }
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _stopIfSpeaking();
+    super.didPush(route, previousRoute);
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _stopIfSpeaking();
+    super.didPop(route, previousRoute);
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    _stopIfSpeaking();
+    super.didReplace(newRoute: newRoute, oldRoute: oldRoute);
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _stopIfSpeaking();
+    super.didRemove(route, previousRoute);
+  }
+}
+
+class _SpendWiseAppState extends State<SpendWiseApp>
+    with WidgetsBindingObserver {
   late final SpendWiseRepository _repository;
   late final AuthService _authService;
   late final CloudSyncBackend _syncBackend;
@@ -117,6 +155,7 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
   late final ReceiptCameraService _cameraService;
   late final ReceiptThumbnailService _thumbnailService;
   late final TtsSummaryService _ttsService;
+  late final _TtsStopNavigatorObserver _ttsNavObserver;
   late final ReportExportService _exportService;
   late final QuotaService _quotaService;
   late final AiAdvisorService _aiAdvisorService;
@@ -130,6 +169,7 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _repository = widget.repository ?? FakeSpendWiseRepository();
     _authService = widget.authService ?? LocalPreviewAuthService();
     _syncBackend = widget.syncBackend ?? FakeCloudSyncBackend();
@@ -161,6 +201,7 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
 
     _ownsTtsService = widget.ttsService == null;
     _ttsService = widget.ttsService ?? TtsSummaryService();
+    _ttsNavObserver = _TtsStopNavigatorObserver(_ttsService);
 
     _authViewModel = AuthViewModel(
       authService: _authService,
@@ -203,7 +244,18 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if ((state == AppLifecycleState.inactive ||
+            state == AppLifecycleState.paused ||
+            state == AppLifecycleState.hidden) &&
+        _ttsService.isSpeaking) {
+      unawaited(_ttsService.stop());
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _authViewModel.dispose();
     _financeViewModel.dispose();
     _syncViewModel.dispose();
@@ -245,6 +297,7 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
           return MaterialApp(
             title: 'SpendWise',
             debugShowCheckedModeBanner: false,
+            navigatorObservers: [_ttsNavObserver],
             theme: SpendWiseTheme.light(),
             darkTheme: SpendWiseTheme.dark(),
             themeMode: themeVm.themeMode,
@@ -505,6 +558,15 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
   int _selectedIndex = 0;
   bool _isExportingPdf = false;
   bool _isExportingCsv = false;
+
+  void _selectTab(int index) {
+    if (index == _selectedIndex) return;
+    final tts = context.read<TtsSummaryService>();
+    if (tts.isSpeaking) {
+      unawaited(tts.stop());
+    }
+    setState(() => _selectedIndex = index);
+  }
 
   void _showSnack(String message, {SnackBarAction? action}) {
     if (!mounted) return;
@@ -1320,8 +1382,8 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
       activeTransactionCount: financeVm.transactions.length,
       aiUsageSubtitle: quotaSnap != null
           ? l10n.aiProfileTileSubtitle(
-              quotaSnap.formatChatBadge(),
-              quotaSnap.formatScanBadge(),
+              quotaSnap.formatChatBadge(unlimitedLabel: l10n.commonUnlimited),
+              quotaSnap.formatScanBadge(unlimitedLabel: l10n.commonUnlimited),
             )
           : null,
       isDarkMode: themeVm.isDarkMode,
@@ -1515,10 +1577,10 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
           _showSnack(l10n.dashSampleLoaded);
         },
         onSpeakSummary: _toggleSpeakSummary,
-        onOpenAdd: () => setState(() => _selectedIndex = 2),
+        onOpenAdd: () => _selectTab(2),
         onOpenAddWithReceipt: () => _openAddScreen(autoTriggerCamera: true),
-        onOpenHistory: () => setState(() => _selectedIndex = 1),
-        onOpenBudgets: () => setState(() => _selectedIndex = 3),
+        onOpenHistory: () => _selectTab(1),
+        onOpenBudgets: () => _selectTab(3),
         onOpenExport: _openQuickExportSheet,
         onOpenProUpgrade: _openProUpgrade,
         onOpenAiAssistant: _openAiAssistant,
@@ -1537,7 +1599,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
       ),
       // Tab 1: History
       HistoryScreen(
-        onOpenAdd: () => setState(() => _selectedIndex = 2),
+        onOpenAdd: () => _selectTab(2),
         onEditTransaction: (tx) => _openAddScreen(editing: tx),
         onPreviewReceipt: (tx) => _openReceiptViewer(
           receiptFile: tx.receiptFile,
@@ -1555,7 +1617,8 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
           rawBytes: bytes,
           categories: cats,
         ),
-        aiScanQuotaLabel: quotaSnap?.formatScanBadge(),
+        aiScanQuotaLabel:
+            quotaSnap?.formatScanBadge(unlimitedLabel: l10n.commonUnlimited),
         onPreviewReceipt: (file, thumb) {
           unawaited(_openReceiptViewer(receiptFile: file, thumbBase64: thumb));
         },
@@ -1580,7 +1643,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         },
         onSaved: () {
           if (mounted) {
-            setState(() => _selectedIndex = 0);
+            _selectTab(0);
           }
         },
       ),
@@ -1607,8 +1670,8 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         activeTransactionCount: financeVm.transactions.length,
         aiUsageSubtitle: quotaSnap != null
             ? l10n.aiProfileTileSubtitle(
-                quotaSnap.formatChatBadge(),
-                quotaSnap.formatScanBadge(),
+                quotaSnap.formatChatBadge(unlimitedLabel: l10n.commonUnlimited),
+                quotaSnap.formatScanBadge(unlimitedLabel: l10n.commonUnlimited),
               )
             : null,
         isDarkMode: themeVm.isDarkMode,
@@ -1772,7 +1835,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
 
     return AdaptiveShell(
       selectedIndex: _selectedIndex,
-      onDestinationSelected: (index) => setState(() => _selectedIndex = index),
+      onDestinationSelected: _selectTab,
       pages: pages,
     );
   }
@@ -1783,37 +1846,33 @@ class _SpendWiseSplashScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: SpendWiseTheme.heroGradient,
-        ),
-        child: const Center(
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: SpendWiseTheme.authAtmosphereDecoration(context),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.account_balance_wallet_rounded,
-                size: 56,
-                color: Colors.white,
-              ),
-              SizedBox(height: 16),
+              const SpendWiseBrandMark(size: 72, borderRadius: 22),
+              const SizedBox(height: 18),
               Text(
                 'SpendWise',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: scheme.onSurface,
                   fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.6,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.8,
                 ),
               ),
-              SizedBox(height: 20),
+              const SizedBox(height: 20),
               SizedBox(
                 width: 24,
                 height: 24,
                 child: CircularProgressIndicator(
                   strokeWidth: 2.5,
-                  color: Colors.white,
+                  color: scheme.primary,
                 ),
               ),
             ],

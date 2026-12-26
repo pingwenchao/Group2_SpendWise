@@ -189,6 +189,50 @@ class AppleSegmentedControl<T> extends StatelessWidget {
   }
 }
 
+/// Unified SpendWise Mint Aura brand mark shared across Dashboard header,
+/// Auth screen, AdaptiveShell rail, Settings About card, Splash screen,
+/// and mirrored by the Android adaptive launcher icon.
+class SpendWiseBrandMark extends StatelessWidget {
+  final double size;
+  final double? borderRadius;
+  final bool showShadow;
+
+  const SpendWiseBrandMark({
+    super.key,
+    this.size = 28,
+    this.borderRadius,
+    this.showShadow = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = borderRadius ?? (size * 0.31);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        gradient: SpendWiseTheme.primaryGradient,
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: showShadow
+            ? [
+                BoxShadow(
+                  color: const Color(0xFF00A86B).withValues(alpha: 0.28),
+                  blurRadius: size * 0.32,
+                  offset: Offset(0, size * 0.12),
+                ),
+              ]
+            : null,
+      ),
+      alignment: Alignment.center,
+      child: Icon(
+        Icons.account_balance_wallet_rounded,
+        color: Colors.white,
+        size: size * 0.54,
+      ),
+    );
+  }
+}
+
 /// Signature Mint Aura primary gradient pill/rounded CTA button.
 class MintGradientButton extends StatelessWidget {
   final Widget child;

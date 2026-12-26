@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/l10n_extensions.dart';
 import '../models/user_profile.dart';
 import '../theme/spendwise_theme.dart';
+import '../widgets/ios_components.dart';
 
 /// Bilingual 3-tier SpendWise Plans screen (`Free` / `Pro` / `Ultra`) with a
 /// monthly/yearly billing toggle, compact comparison table, and 3-way Academic
@@ -48,35 +49,35 @@ class _ProUpgradeScreenState extends State<ProUpgradeScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.plansTitle),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: Center(
-              child: Text(
-                l10n.plansActiveTier(_selectedTier.localizedName(l10n)),
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: colors.primary,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
       body: SafeArea(
         bottom: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          padding: const EdgeInsets.fromLTRB(
+            SpendWiseTheme.pageHorizontalPadding,
+            8,
+            SpendWiseTheme.pageHorizontalPadding,
+            24,
+          ),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 680),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const _PlansBanner(),
+                  _PlansBanner(
+                    selectedTier: _selectedTier,
+                    activeTierLabel: l10n.plansActiveTier(
+                      _selectedTier.localizedName(l10n),
+                    ),
+                  ),
                   const SizedBox(height: 16),
-                  _BillingToggle(
-                    yearly: _yearly,
+                  AppleSegmentedControl<bool>(
+                    value: _yearly,
+                    segments: [
+                      (value: false, label: l10n.proMonthly),
+                      (value: true, label: l10n.proYearly),
+                    ],
                     onChanged: (next) => setState(() => _yearly = next),
                   ),
                   const SizedBox(height: 12),
@@ -101,11 +102,24 @@ class _ProUpgradeScreenState extends State<ProUpgradeScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: Material(
-        color: theme.cardTheme.color,
-        elevation: 6,
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          color: theme.cardColor,
+          border: Border(
+            top: BorderSide(
+              color: theme.brightness == Brightness.dark
+                  ? SpendWiseTheme.darkOutline
+                  : SpendWiseTheme.lightOutline,
+              width: 0.5,
+            ),
+          ),
+        ),
         child: SafeArea(
-          minimum: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+          top: false,
+          minimum: const EdgeInsets.symmetric(
+            vertical: 12,
+            horizontal: SpendWiseTheme.pageHorizontalPadding,
+          ),
           child: Align(
             heightFactor: 1,
             child: ConstrainedBox(
@@ -181,68 +195,6 @@ class _DemoTierButton extends StatelessWidget {
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Text(label, maxLines: 1),
-      ),
-    );
-  }
-}
-
-class _BillingToggle extends StatelessWidget {
-  final bool yearly;
-  final ValueChanged<bool> onChanged;
-
-  const _BillingToggle({
-    required this.yearly,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final colors = Theme.of(context).colorScheme;
-    final theme = Theme.of(context);
-
-    Widget option(bool isYearly) {
-      final selected = yearly == isYearly;
-      final ink = selected ? colors.onPrimary : colors.onSurface;
-      return Expanded(
-        child: Semantics(
-          selected: selected,
-          button: true,
-          inMutuallyExclusiveGroup: true,
-          child: Material(
-            color: selected ? colors.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(24),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () => onChanged(isYearly),
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                child: Text(
-                  isYearly ? l10n.proYearly : l10n.proMonthly,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: ink,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Card(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(28),
-        side: BorderSide(color: colors.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(4),
-        child: Row(children: [option(false), option(true)]),
       ),
     );
   }
@@ -348,21 +300,35 @@ class _TierPriceCards extends StatelessWidget {
 }
 
 class _PlansBanner extends StatelessWidget {
-  const _PlansBanner();
+  final PlanTier selectedTier;
+  final String activeTierLabel;
+
+  const _PlansBanner({
+    required this.selectedTier,
+    required this.activeTierLabel,
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final isUltra = selectedTier == PlanTier.ultra;
+    final accentFg = isUltra
+        ? (isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309))
+        : scheme.primary;
+    final accentBg = isUltra
+        ? (isDark ? const Color(0x2EF59E0B) : const Color(0xFFFFF5E5))
+        : SpendWiseTheme.mintSoft(context);
+
     return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          colors: [SpendWiseTheme.deepEmerald, SpendWiseTheme.brandTeal],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        boxShadow: SpendWiseTheme.softCardShadow,
-      ),
+      decoration: isUltra
+          ? SpendWiseTheme.proAuroraDecoration(
+              context,
+              radius: SpendWiseTheme.heroRadius,
+            )
+          : SpendWiseTheme.heroAuroraDecoration(context),
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -371,25 +337,57 @@ class _PlansBanner extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    l10n.proHeroTitle,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      height: 1.15,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.5,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: accentBg,
+                          borderRadius: BorderRadius.circular(
+                            SpendWiseTheme.pillRadius,
+                          ),
+                        ),
+                        child: Text(
+                          activeTierLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: accentFg,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        l10n.proHeroTitle,
+                        style: TextStyle(
+                          color: scheme.onSurface,
+                          fontSize: 21,
+                          height: 1.18,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.5,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(width: 12),
-                const CircleAvatar(
-                  radius: 26,
-                  backgroundColor: Color(0x24FFDE88),
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: accentBg,
+                    borderRadius: BorderRadius.circular(15),
+                  ),
                   child: Icon(
                     Icons.workspace_premium_rounded,
-                    color: Color(0xFFFFD572),
-                    size: 28,
+                    color: accentFg,
+                    size: 26,
                   ),
                 ),
               ],
@@ -397,7 +395,11 @@ class _PlansBanner extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               l10n.plansHeroBody,
-              style: const TextStyle(color: Colors.white, height: 1.4),
+              style: TextStyle(
+                color: scheme.onSurfaceVariant,
+                fontSize: 13.5,
+                height: 1.4,
+              ),
             ),
           ],
         ),
@@ -414,22 +416,33 @@ class _ComparisonTable extends StatelessWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final unlimited = l10n.commonUnlimited;
 
     final rows = <(String, String, String, String)>[
-      (l10n.plansFeatCloudSync, '50', '∞', '∞'),
+      (l10n.plansFeatCloudSync, '50', unlimited, unlimited),
       (l10n.plansFeatCsv, '✓', '✓', '✓'),
       (l10n.plansFeatPdf, '—', '✓', '✓'),
-      (l10n.plansFeatGoals, '1', '5', '∞'),
-      (l10n.plansFeatRecurring, '2', '∞', '∞'),
-      (l10n.plansFeatAiChat, '3/m', '30/m', '∞'),
-      (l10n.plansFeatAiScan, '2/m', '15/m', '∞'),
+      (l10n.plansFeatGoals, '1', '5', unlimited),
+      (l10n.plansFeatRecurring, '2', unlimited, unlimited),
+      (
+        l10n.plansFeatAiChat,
+        l10n.plansPerMonthShort(3),
+        l10n.plansPerMonthShort(30),
+        unlimited,
+      ),
+      (
+        l10n.plansFeatAiScan,
+        l10n.plansPerMonthShort(2),
+        l10n.plansPerMonthShort(15),
+        unlimited,
+      ),
       (l10n.plansFeatAnomalyAi, '—', '—', '✓'),
       (l10n.plansFeatAlerts, '—', '✓', '✓'),
       (l10n.plansFeatThumb, '—', '✓', '✓'),
     ];
 
     final colWidth =
-        (MediaQuery.textScalerOf(context).scale(12) * 3.6).clamp(44.0, 58.0);
+        (MediaQuery.textScalerOf(context).scale(12) * 4.4).clamp(54.0, 72.0);
 
     Widget buildCell(String text, {Color? color, bool bold = false}) {
       return Padding(

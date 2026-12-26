@@ -35,9 +35,28 @@ class FinancialHealthScreen extends StatefulWidget {
 }
 
 class _FinancialHealthScreenState extends State<FinancialHealthScreen> {
+  TtsSummaryService? _tts;
   bool _isDiagnosing = false;
   String? _aiDiagnosisText;
   bool _usedCloudAi = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    try {
+      _tts = context.read<TtsSummaryService>();
+    } catch (_) {
+      _tts = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_tts?.isSpeaking == true) {
+      unawaited(_tts!.stop());
+    }
+    super.dispose();
+  }
 
   Future<void> _runUltraDiagnosis(
     FinancialHealthReport report,
@@ -66,7 +85,7 @@ class _FinancialHealthScreenState extends State<FinancialHealthScreen> {
             'Detected signals: ${signals.isEmpty ? "none" : signals}. '
             'Provide 3 concise, actionable student saving tips.';
 
-    final byok = await quotaService.getUserGeminiApiKey();
+    final byok = await quotaService.getUserGeminiApiKey(uid: widget.user.uid);
     final reply = await widget.aiService.askLedgerQuestion(
       question: prompt,
       context: summaryContext,
@@ -131,7 +150,12 @@ class _FinancialHealthScreenState extends State<FinancialHealthScreen> {
       body: SafeArea(
         top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          padding: const EdgeInsets.fromLTRB(
+            SpendWiseTheme.pageHorizontalPadding,
+            8,
+            SpendWiseTheme.pageHorizontalPadding,
+            32,
+          ),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 680),

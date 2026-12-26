@@ -16,7 +16,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appTagline => '专为学生打造的智能记账助手';
 
   @override
-  String get appFooterVersion => 'SpendWise v3.0.0 · 离线优先个人财务助手';
+  String get appFooterVersion => 'SpendWise v3.0.1 · 离线优先个人财务助手';
 
   @override
   String get navHome => '首页';
@@ -2177,4 +2177,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get budgetsRemainingAvail => '本月剩余可用';
+
+  @override
+  String get commonUnlimited => '无限制';
+
+  @override
+  String plansPerMonthShort(int count) {
+    return '$count次/月';
+  }
 }

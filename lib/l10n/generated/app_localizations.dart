@@ -113,7 +113,7 @@ abstract class AppLocalizations {
   /// No description provided for @appFooterVersion.
   ///
   /// In en, this message translates to:
-  /// **'SpendWise v3.0.0 · Offline-First Personal Finance'**
+  /// **'SpendWise v3.0.1 · Offline-First Personal Finance'**
   String get appFooterVersion;
 
   /// No description provided for @navHome.
@@ -4013,6 +4013,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remaining Available'**
   String get budgetsRemainingAvail;
+
+  /// No description provided for @commonUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited'**
+  String get commonUnlimited;
+
+  /// No description provided for @plansPerMonthShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}/mo'**
+  String plansPerMonthShort(int count);
 }
 
 class _AppLocalizationsDelegate

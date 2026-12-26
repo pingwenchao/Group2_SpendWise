@@ -2,7 +2,7 @@
   "@@locale": "zh",
   "appName": "SpendWise",
   "appTagline": "专为学生打造的智能记账助手",
-  "appFooterVersion": "SpendWise v3.0.0 · 离线优先个人财务助手",
+  "appFooterVersion": "SpendWise v3.0.1 · 离线优先个人财务助手",
 
   "navHome": "首页",
   "navHistory": "账单",
@@ -681,5 +681,7 @@
   "dashCollapseCharts": "收起图表",
   "historyFiltersTitle": "筛选账单",
   "historyTimeScope": "时间范围",
-  "budgetsRemainingAvail": "本月剩余可用"
+  "budgetsRemainingAvail": "本月剩余可用",
+  "commonUnlimited": "无限制",
+  "plansPerMonthShort": "{count}次/月"
 }

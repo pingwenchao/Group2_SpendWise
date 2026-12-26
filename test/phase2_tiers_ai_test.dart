@@ -159,8 +159,8 @@ void main() {
       // Ultra has unlimited AI chats & scans even when Free quota was maxed.
       expect(await quota.consumeAiChat(ultraA), isTrue);
       expect(await quota.consumeAiScan(ultraA), isTrue);
-      expect(quota.currentSnapshot?.formatChatBadge(), '∞');
-      expect(quota.currentSnapshot?.formatScanBadge(), '∞');
+      expect(quota.currentSnapshot?.formatChatBadge(), 'Unlimited');
+      expect(quota.currentSnapshot?.formatScanBadge(), 'Unlimited');
 
       // Rolling into January 2027 resets Free monthly counters cleanly.
       clock = DateTime(2027, 1, 2);
@@ -506,6 +506,21 @@ void main() {
         await tester.pumpAndSettle();
         expect(changed, PlanTier.ultra);
         expect(tester.takeException(), isNull);
+
+        // AppBar must stay clean with no Active:/当前 text colliding with title.
+        expect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.textContaining(lang == 'zh' ? '当前' : 'Active'),
+          ),
+          findsNothing,
+        );
+        // No infinity symbols anywhere; localized text must be used.
+        expect(find.text('∞'), findsNothing);
+        expect(
+          find.text(lang == 'zh' ? '无限制' : 'Unlimited'),
+          findsWidgets,
+        );
       });
 
       testWidgets('AiAssistantScreen renders & replies offline ($lang)',

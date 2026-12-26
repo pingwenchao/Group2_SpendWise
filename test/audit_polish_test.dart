@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:spendwise/app.dart';
 import 'package:spendwise/data/local/app_database.dart';
 import 'package:spendwise/data/local/prefs_service.dart';
+import 'package:spendwise/data/remote/auth_service.dart';
 import 'package:spendwise/data/remote/cloud_sync_backend.dart';
 import 'package:spendwise/data/repositories/fake_spendwise_repository.dart';
 import 'package:spendwise/data/repositories/spendwise_repository.dart';
@@ -18,9 +20,11 @@ import 'package:spendwise/models/transaction_item.dart';
 import 'package:spendwise/models/user_profile.dart';
 import 'package:spendwise/screens/ai_assistant_screen.dart';
 import 'package:spendwise/screens/dashboard_screen.dart';
+import 'package:spendwise/screens/financial_health_screen.dart';
 import 'package:spendwise/screens/recurring_bills_screen.dart';
 import 'package:spendwise/services/ai_advisor_service.dart';
 import 'package:spendwise/services/exchange_rate_service.dart';
+import 'package:spendwise/services/ledger_context_builder.dart';
 import 'package:spendwise/services/quota_service.dart';
 import 'package:spendwise/services/tts_summary_service.dart';
 import 'package:spendwise/theme/spendwise_theme.dart';
@@ -410,5 +414,158 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
+  }
+
+  testWidgets('v3.0.1: TTS stops automatically on bottom tab switch and route push',
+      (tester) async {
+    tester.view.physicalSize = const Size(400, 840);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final tts = _FakeTtsSummaryService();
+    addTearDown(tts.dispose);
+
+    await tester.pumpWidget(
+      SpendWiseApp(
+        firebaseReady: false,
+        repository: FakeSpendWiseRepository(),
+        authService: LocalPreviewAuthService(),
+        syncBackend: FakeCloudSyncBackend(),
+        prefsService: PrefsService(),
+        ttsService: tts,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final localBtn = find.text('Continue in Local Preview');
+    await tester.ensureVisible(localBtn);
+    await tester.tap(localBtn);
+    await tester.pumpAndSettle();
+
+    // Start speaking from Dashboard -> switch to History -> must stop!
+    await tester.tap(find.byIcon(Icons.volume_up_rounded));
+    await tester.pumpAndSettle();
+    expect(tts.isSpeaking, isTrue);
+
+    await tester.tap(find.text('History').last);
+    await tester.pumpAndSettle();
+    expect(tts.isSpeaking, isFalse);
+    expect(tts.stopCalls, greaterThanOrEqualTo(1));
+
+    // Switch back to Home, start speaking, push Family Groups route -> must stop!
+    await tester.tap(find.text('Home').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.volume_up_rounded));
+    await tester.pumpAndSettle();
+    expect(tts.isSpeaking, isTrue);
+
+    await tester.tap(find.byIcon(Icons.group_rounded).first);
+    await tester.pumpAndSettle();
+    expect(tts.isSpeaking, isFalse);
+  });
+
+  testWidgets('v3.0.1: FinancialHealthScreen passes user.uid when reading BYOK key',
+      (tester) async {
+    String? capturedOverrideKey;
+    final fakeAi = _CapturingAiAdvisorService(
+      onAsk: (overrideKey) => capturedOverrideKey = overrideKey,
+    );
+    final repo = FakeSpendWiseRepository();
+    final financeVm = FinanceViewModel(repository: repo);
+    final settingsVm = SettingsViewModel(
+      prefsService: PrefsService(),
+      exchangeRateService: ExchangeRateService(remoteFetcher: () async => {'MYR': 1.0}),
+    );
+    final quota = QuotaService(prefsService: PrefsService());
+    final tts = _FakeTtsSummaryService();
+    addTearDown(financeVm.dispose);
+    addTearDown(settingsVm.dispose);
+    addTearDown(quota.dispose);
+    addTearDown(tts.dispose);
+
+    const ultraUser = UserProfile(
+      uid: 'uid_health_byok',
+      name: 'Ultra Student',
+      email: 'u@upm.edu.my',
+      planTier: PlanTier.ultra,
+      updatedAt: 1,
+    );
+    await financeVm.bindUser(ultraUser.uid);
+    await quota.setUserGeminiApiKey('custom-health-key', uid: ultraUser.uid);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: financeVm),
+          ChangeNotifierProvider.value(value: settingsVm),
+          ChangeNotifierProvider.value(value: quota),
+          ChangeNotifierProvider<TtsSummaryService>.value(value: tts),
+        ],
+        child: MaterialApp(
+          theme: SpendWiseTheme.light(),
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: FinancialHealthScreen(
+            user: ultraUser,
+            aiService: fakeAi,
+            onOpenPlans: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final btn = find.text('Run AI Diagnosis');
+    await tester.ensureVisible(btn);
+    await tester.tap(btn);
+    await tester.pumpAndSettle();
+
+    expect(capturedOverrideKey, 'custom-health-key');
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class _FakeTtsSummaryService extends TtsSummaryService {
+  bool _speaking = false;
+  int stopCalls = 0;
+
+  @override
+  bool get isSpeaking => _speaking;
+
+  @override
+  Future<bool> speakSummary(String text, {String languageCode = 'en'}) async {
+    _speaking = true;
+    notifyListeners();
+    return true;
+  }
+
+  @override
+  Future<void> stop() async {
+    stopCalls++;
+    if (!_speaking) return;
+    _speaking = false;
+    notifyListeners();
+  }
+}
+
+class _CapturingAiAdvisorService extends AiAdvisorService {
+  final void Function(String? overrideKey) onAsk;
+
+  _CapturingAiAdvisorService({required this.onAsk}) : super(defaultApiKey: '');
+
+  @override
+  Future<AiChatReply> askLedgerQuestion({
+    required String question,
+    required LedgerSummaryContext context,
+    required List<AiChatMessage> history,
+    required String languageCode,
+    String? overrideApiKey,
+  }) async {
+    onAsk(overrideApiKey);
+    return const AiChatReply(
+      text: 'Great job managing your budget!',
+      usedCloudAi: true,
+    );
   }
 }
