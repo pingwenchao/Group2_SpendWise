@@ -113,7 +113,7 @@ abstract class AppLocalizations {
   /// No description provided for @appFooterVersion.
   ///
   /// In en, this message translates to:
-  /// **'SpendWise v3.0.1 · Offline-First Personal Finance'**
+  /// **'SpendWise v3.0.2 · Offline-First Personal Finance'**
   String get appFooterVersion;
 
   /// No description provided for @navHome.
@@ -4025,6 +4025,149 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count}/mo'**
   String plansPerMonthShort(int count);
+
+  /// No description provided for @quotaUnlimitedCalls.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited'**
+  String get quotaUnlimitedCalls;
+
+  /// No description provided for @quotaLeftShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{remaining}/{limit} left'**
+  String quotaLeftShort(int remaining, int limit);
+
+  /// No description provided for @aiProfileUnlimitedSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited AI chat & receipt scans'**
+  String get aiProfileUnlimitedSub;
+
+  /// No description provided for @aiProfileRemainingSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Left this mo: {chatLeft}/{chatMax} chats · {scanLeft}/{scanMax} scans'**
+  String aiProfileRemainingSub(
+    int chatLeft,
+    int chatMax,
+    int scanLeft,
+    int scanMax,
+  );
+
+  /// No description provided for @settingsAiUnlimitedSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited AI · {entries}'**
+  String settingsAiUnlimitedSub(String entries);
+
+  /// No description provided for @settingsAiRemainingSub.
+  ///
+  /// In en, this message translates to:
+  /// **'AI left: {chatLeft} chats / {scanLeft} scans · {entries}'**
+  String settingsAiRemainingSub(int chatLeft, int scanLeft, String entries);
+
+  /// No description provided for @recurringCountTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} rules'**
+  String recurringCountTotal(int count);
+
+  /// No description provided for @recurringCountLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'{used}/{max} rules'**
+  String recurringCountLimit(int used, int max);
+
+  /// No description provided for @goalsCountTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} active'**
+  String goalsCountTotal(int count);
+
+  /// No description provided for @goalsCountLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'{used}/{max} goals'**
+  String goalsCountLimit(int used, int max);
+
+  /// No description provided for @plansBadgeRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular'**
+  String get plansBadgeRecommended;
+
+  /// No description provided for @plansBadgeAllIn.
+  ///
+  /// In en, this message translates to:
+  /// **'All-in'**
+  String get plansBadgeAllIn;
+
+  /// No description provided for @plansRecordsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} records'**
+  String plansRecordsCount(int count);
+
+  /// No description provided for @plansUnlimitedRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited'**
+  String get plansUnlimitedRecords;
+
+  /// No description provided for @plansGoalsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}'**
+  String plansGoalsCount(int count);
+
+  /// No description provided for @plansUnlimitedGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited'**
+  String get plansUnlimitedGoals;
+
+  /// No description provided for @plansRulesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}'**
+  String plansRulesCount(int count);
+
+  /// No description provided for @plansUnlimitedRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited'**
+  String get plansUnlimitedRules;
+
+  /// No description provided for @aiChatQuotaChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat: {label}'**
+  String aiChatQuotaChip(String label);
+
+  /// No description provided for @aiScanQuotaChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan: {label}'**
+  String aiScanQuotaChip(String label);
+
+  /// No description provided for @aiOfflineTapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline · Tap to set Key'**
+  String get aiOfflineTapHint;
+
+  /// No description provided for @aiCopyReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy reply'**
+  String get aiCopyReply;
+
+  /// No description provided for @aiReplyCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply copied to clipboard.'**
+  String get aiReplyCopied;
 }
 
 class _AppLocalizationsDelegate

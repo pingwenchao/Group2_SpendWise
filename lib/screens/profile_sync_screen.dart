@@ -521,7 +521,11 @@ class ProfileSyncScreen extends StatelessWidget {
                   runSpacing: 6,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    _PlanPill(planTier: _planTier),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: onOpenProUpgrade,
+                      child: _PlanPill(planTier: _planTier),
+                    ),
                     if (profile != null && !profile.emailVerified)
                       InkWell(
                         borderRadius: BorderRadius.circular(999),

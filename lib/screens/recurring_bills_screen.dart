@@ -39,8 +39,8 @@ class RecurringBillsScreen extends StatelessWidget {
     final limits = QuotaService.limitsFor(planTier);
     final rules = vm.recurringRules;
     final quotaText = limits.maxRecurringRules == null
-        ? l10n.commonUnlimited
-        : '${rules.length}/${limits.maxRecurringRules}';
+        ? l10n.recurringCountTotal(rules.length)
+        : l10n.recurringCountLimit(rules.length, limits.maxRecurringRules!);
     final now = DateTime.now();
 
     void handleAdd() {

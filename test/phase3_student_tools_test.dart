@@ -382,7 +382,10 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        expect(find.text('1/2'), findsOneWidget);
+        expect(
+          find.text(lang == 'zh' ? '1/2 条' : '1/2 rules'),
+          findsOneWidget,
+        );
       });
 
       testWidgets('FinancialHealthScreen renders Free & Ultra views ($lang)',

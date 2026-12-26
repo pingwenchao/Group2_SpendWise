@@ -2,7 +2,7 @@
   "@@locale": "en",
   "appName": "SpendWise",
   "appTagline": "Smart money habits for students",
-  "appFooterVersion": "SpendWise v3.0.1 · Offline-First Personal Finance",
+  "appFooterVersion": "SpendWise v3.0.2 · Offline-First Personal Finance",
 
   "navHome": "Home",
   "navHistory": "History",
@@ -954,5 +954,73 @@
   "budgetsRemainingAvail": "Remaining Available",
   "commonUnlimited": "Unlimited",
   "plansPerMonthShort": "{count}/mo",
-  "@plansPerMonthShort": { "placeholders": { "count": { "type": "int" } } }
+  "@plansPerMonthShort": { "placeholders": { "count": { "type": "int" } } },
+  "quotaUnlimitedCalls": "Unlimited",
+  "quotaLeftShort": "{remaining}/{limit} left",
+  "@quotaLeftShort": {
+    "placeholders": {
+      "remaining": { "type": "int" },
+      "limit": { "type": "int" }
+    }
+  },
+  "aiProfileUnlimitedSub": "Unlimited AI chat & receipt scans",
+  "aiProfileRemainingSub": "Left this mo: {chatLeft}/{chatMax} chats · {scanLeft}/{scanMax} scans",
+  "@aiProfileRemainingSub": {
+    "placeholders": {
+      "chatLeft": { "type": "int" },
+      "chatMax": { "type": "int" },
+      "scanLeft": { "type": "int" },
+      "scanMax": { "type": "int" }
+    }
+  },
+  "settingsAiUnlimitedSub": "Unlimited AI · {entries}",
+  "@settingsAiUnlimitedSub": {
+    "placeholders": {
+      "entries": { "type": "String" }
+    }
+  },
+  "settingsAiRemainingSub": "AI left: {chatLeft} chats / {scanLeft} scans · {entries}",
+  "@settingsAiRemainingSub": {
+    "placeholders": {
+      "chatLeft": { "type": "int" },
+      "scanLeft": { "type": "int" },
+      "entries": { "type": "String" }
+    }
+  },
+  "recurringCountTotal": "{count} rules",
+  "@recurringCountTotal": { "placeholders": { "count": { "type": "int" } } },
+  "recurringCountLimit": "{used}/{max} rules",
+  "@recurringCountLimit": {
+    "placeholders": {
+      "used": { "type": "int" },
+      "max": { "type": "int" }
+    }
+  },
+  "goalsCountTotal": "{count} active",
+  "@goalsCountTotal": { "placeholders": { "count": { "type": "int" } } },
+  "goalsCountLimit": "{used}/{max} goals",
+  "@goalsCountLimit": {
+    "placeholders": {
+      "used": { "type": "int" },
+      "max": { "type": "int" }
+    }
+  },
+  "plansBadgeRecommended": "Popular",
+  "plansBadgeAllIn": "All-in",
+  "plansRecordsCount": "{count} records",
+  "@plansRecordsCount": { "placeholders": { "count": { "type": "int" } } },
+  "plansUnlimitedRecords": "Unlimited",
+  "plansGoalsCount": "{count}",
+  "@plansGoalsCount": { "placeholders": { "count": { "type": "int" } } },
+  "plansUnlimitedGoals": "Unlimited",
+  "plansRulesCount": "{count}",
+  "@plansRulesCount": { "placeholders": { "count": { "type": "int" } } },
+  "plansUnlimitedRules": "Unlimited",
+  "aiChatQuotaChip": "Chat: {label}",
+  "@aiChatQuotaChip": { "placeholders": { "label": { "type": "String" } } },
+  "aiScanQuotaChip": "Scan: {label}",
+  "@aiScanQuotaChip": { "placeholders": { "label": { "type": "String" } } },
+  "aiOfflineTapHint": "Offline · Tap to set Key",
+  "aiCopyReply": "Copy reply",
+  "aiReplyCopied": "Reply copied to clipboard."
 }

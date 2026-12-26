@@ -39,7 +39,6 @@ class DashboardScreen extends StatefulWidget {
   final VoidCallback? onOpenBillSplitter;
   final VoidCallback? onOpenRecurringBills;
   final VoidCallback? onOpenFinancialHealth;
-  final VoidCallback? onOpenSettings;
   final VoidCallback? onOpenFamilyGroups;
   final int pendingGroupBadgeCount;
   final Future<void> Function(RecurringRule rule)? onQuickPayRecurring;
@@ -65,7 +64,6 @@ class DashboardScreen extends StatefulWidget {
     this.onOpenBillSplitter,
     this.onOpenRecurringBills,
     this.onOpenFinancialHealth,
-    this.onOpenSettings,
     this.onOpenFamilyGroups,
     this.pendingGroupBadgeCount = 0,
     this.onQuickPayRecurring,
@@ -211,20 +209,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               const SizedBox(width: 6),
             ],
-            if (widget.onOpenFamilyGroups != null) ...[
+            if (widget.onOpenFamilyGroups != null)
               AppleHeaderIconButton(
                 icon: Icons.group_rounded,
                 tooltip: l10n.profileFamilyPlaceholderTitle,
                 badgeCount: widget.pendingGroupBadgeCount,
                 onPressed: widget.onOpenFamilyGroups!,
-              ),
-              if (widget.onOpenSettings != null) const SizedBox(width: 6),
-            ],
-            if (widget.onOpenSettings != null)
-              AppleHeaderIconButton(
-                icon: Icons.settings_rounded,
-                tooltip: l10n.settingsTitle,
-                onPressed: widget.onOpenSettings!,
               ),
             const SizedBox(width: 14),
           ],

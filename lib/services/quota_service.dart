@@ -101,6 +101,22 @@ class QuotaSnapshot {
       limits.monthlyAiScans == null
           ? unlimitedLabel
           : '$aiScansUsed/${limits.monthlyAiScans}';
+
+  String formatChatRemainingBadge({
+    required String unlimitedLabel,
+    required String Function(int remaining, int limit) formatLeft,
+  }) =>
+      limits.monthlyAiChats == null
+          ? unlimitedLabel
+          : formatLeft(aiChatsRemaining ?? 0, limits.monthlyAiChats!);
+
+  String formatScanRemainingBadge({
+    required String unlimitedLabel,
+    required String Function(int remaining, int limit) formatLeft,
+  }) =>
+      limits.monthlyAiScans == null
+          ? unlimitedLabel
+          : formatLeft(aiScansRemaining ?? 0, limits.monthlyAiScans!);
 }
 
 /// Manages 3-tier membership limits, per-UID monthly AI usage counters, and

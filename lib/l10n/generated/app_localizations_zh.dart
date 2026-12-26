@@ -16,7 +16,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appTagline => '专为学生打造的智能记账助手';
 
   @override
-  String get appFooterVersion => 'SpendWise v3.0.1 · 离线优先个人财务助手';
+  String get appFooterVersion => 'SpendWise v3.0.2 · 离线优先个人财务助手';
 
   @override
   String get navHome => '首页';
@@ -2185,4 +2185,104 @@ class AppLocalizationsZh extends AppLocalizations {
   String plansPerMonthShort(int count) {
     return '$count次/月';
   }
+
+  @override
+  String get quotaUnlimitedCalls => '不限次';
+
+  @override
+  String quotaLeftShort(int remaining, int limit) {
+    return '剩 $remaining/$limit 次';
+  }
+
+  @override
+  String get aiProfileUnlimitedSub => 'AI 对话与小票识图均不限次数';
+
+  @override
+  String aiProfileRemainingSub(
+    int chatLeft,
+    int chatMax,
+    int scanLeft,
+    int scanMax,
+  ) {
+    return '本月剩余：对话 $chatLeft/$chatMax 次 · 识图 $scanLeft/$scanMax 次';
+  }
+
+  @override
+  String settingsAiUnlimitedSub(String entries) {
+    return 'AI 不限次 · 本月 $entries';
+  }
+
+  @override
+  String settingsAiRemainingSub(int chatLeft, int scanLeft, String entries) {
+    return 'AI 剩 $chatLeft 次对话 / $scanLeft 次识图 · 本月 $entries';
+  }
+
+  @override
+  String recurringCountTotal(int count) {
+    return '共 $count 条';
+  }
+
+  @override
+  String recurringCountLimit(int used, int max) {
+    return '$used/$max 条';
+  }
+
+  @override
+  String goalsCountTotal(int count) {
+    return '共 $count 个';
+  }
+
+  @override
+  String goalsCountLimit(int used, int max) {
+    return '$used/$max 个';
+  }
+
+  @override
+  String get plansBadgeRecommended => '推荐';
+
+  @override
+  String get plansBadgeAllIn => '全能';
+
+  @override
+  String plansRecordsCount(int count) {
+    return '$count 条';
+  }
+
+  @override
+  String get plansUnlimitedRecords => '不限条数';
+
+  @override
+  String plansGoalsCount(int count) {
+    return '$count 个';
+  }
+
+  @override
+  String get plansUnlimitedGoals => '不限个';
+
+  @override
+  String plansRulesCount(int count) {
+    return '$count 条';
+  }
+
+  @override
+  String get plansUnlimitedRules => '不限条';
+
+  @override
+  String aiChatQuotaChip(String label) {
+    return '对话：$label';
+  }
+
+  @override
+  String aiScanQuotaChip(String label) {
+    return '识图：$label';
+  }
+
+  @override
+  String get aiOfflineTapHint => '离线模式 · 点此配置 Key';
+
+  @override
+  String get aiCopyReply => '复制回复';
+
+  @override
+  String get aiReplyCopied => '已复制 AI 回复。';
 }

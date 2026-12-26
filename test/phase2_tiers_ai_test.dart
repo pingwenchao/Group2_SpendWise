@@ -515,11 +515,19 @@ void main() {
           ),
           findsNothing,
         );
-        // No infinity symbols anywhere; localized text must be used.
+        // No infinity symbols anywhere; localized text and tier badges render cleanly.
         expect(find.text('∞'), findsNothing);
         expect(
-          find.text(lang == 'zh' ? '无限制' : 'Unlimited'),
+          find.text(lang == 'zh' ? '不限次' : 'Unlimited'),
           findsWidgets,
+        );
+        expect(
+          find.text(lang == 'zh' ? '推荐' : 'Popular'),
+          findsOneWidget,
+        );
+        expect(
+          find.text(lang == 'zh' ? '全能' : 'All-in'),
+          findsOneWidget,
         );
       });
 
@@ -573,7 +581,10 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        expect(find.text('0/3'), findsOneWidget);
+        expect(
+          find.text(lang == 'zh' ? '剩 3/3 次' : '3/3 left'),
+          findsOneWidget,
+        );
       });
 
       testWidgets(

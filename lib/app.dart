@@ -930,7 +930,11 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
             rawBytes: bytes,
             categories: cats,
           ),
-          aiScanQuotaLabel: quotaService.currentSnapshot?.formatScanBadge(),
+          aiScanQuotaLabel: quotaService.currentSnapshot
+              ?.formatScanRemainingBadge(
+            unlimitedLabel: context.l10n.quotaUnlimitedCalls,
+            formatLeft: context.l10n.quotaLeftShort,
+          ),
           onPreviewReceipt: (file, thumb) {
             unawaited(
               _openReceiptViewer(receiptFile: file, thumbBase64: thumb),
@@ -1352,6 +1356,48 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
     );
   }
 
+  String _formatProfileAiSubtitle(AppLocalizations l10n, QuotaSnapshot snap) {
+    final chatLeft = snap.aiChatsRemaining;
+    final scanLeft = snap.aiScansRemaining;
+    final chatMax = snap.limits.monthlyAiChats;
+    final scanMax = snap.limits.monthlyAiScans;
+    if (chatLeft == null && scanLeft == null) {
+      return l10n.aiProfileUnlimitedSub;
+    }
+    if (chatLeft != null &&
+        scanLeft != null &&
+        chatMax != null &&
+        scanMax != null) {
+      return l10n.aiProfileRemainingSub(chatLeft, chatMax, scanLeft, scanMax);
+    }
+    return l10n.aiProfileTileSubtitle(
+      snap.formatChatRemainingBadge(
+        unlimitedLabel: l10n.quotaUnlimitedCalls,
+        formatLeft: l10n.quotaLeftShort,
+      ),
+      snap.formatScanRemainingBadge(
+        unlimitedLabel: l10n.quotaUnlimitedCalls,
+        formatLeft: l10n.quotaLeftShort,
+      ),
+    );
+  }
+
+  String _formatSettingsAiSubtitle(
+    AppLocalizations l10n,
+    QuotaSnapshot snap,
+    String entries,
+  ) {
+    final chatLeft = snap.aiChatsRemaining;
+    final scanLeft = snap.aiScansRemaining;
+    if (chatLeft == null && scanLeft == null) {
+      return l10n.settingsAiUnlimitedSub(entries);
+    }
+    if (chatLeft != null && scanLeft != null) {
+      return l10n.settingsAiRemainingSub(chatLeft, scanLeft, entries);
+    }
+    return '${_formatProfileAiSubtitle(l10n, snap)} · $entries';
+  }
+
   SettingsViewData _buildSettingsData(BuildContext ctx) {
     final l10n = ctx.l10n;
     final localeCode = Localizations.localeOf(ctx).languageCode;
@@ -1381,9 +1427,13 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
       monthEntryCount: financeVm.monthTransactions.length,
       activeTransactionCount: financeVm.transactions.length,
       aiUsageSubtitle: quotaSnap != null
-          ? l10n.aiProfileTileSubtitle(
-              quotaSnap.formatChatBadge(unlimitedLabel: l10n.commonUnlimited),
-              quotaSnap.formatScanBadge(unlimitedLabel: l10n.commonUnlimited),
+          ? _formatProfileAiSubtitle(l10n, quotaSnap)
+          : null,
+      aiSettingsSubtitle: quotaSnap != null
+          ? _formatSettingsAiSubtitle(
+              l10n,
+              quotaSnap,
+              l10n.commonEntriesCount(financeVm.monthTransactions.length),
             )
           : null,
       isDarkMode: themeVm.isDarkMode,
@@ -1617,8 +1667,10 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
           rawBytes: bytes,
           categories: cats,
         ),
-        aiScanQuotaLabel:
-            quotaSnap?.formatScanBadge(unlimitedLabel: l10n.commonUnlimited),
+        aiScanQuotaLabel: quotaSnap?.formatScanRemainingBadge(
+          unlimitedLabel: l10n.quotaUnlimitedCalls,
+          formatLeft: l10n.quotaLeftShort,
+        ),
         onPreviewReceipt: (file, thumb) {
           unawaited(_openReceiptViewer(receiptFile: file, thumbBase64: thumb));
         },
@@ -1669,10 +1721,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         monthEntryCount: financeVm.monthTransactions.length,
         activeTransactionCount: financeVm.transactions.length,
         aiUsageSubtitle: quotaSnap != null
-            ? l10n.aiProfileTileSubtitle(
-                quotaSnap.formatChatBadge(unlimitedLabel: l10n.commonUnlimited),
-                quotaSnap.formatScanBadge(unlimitedLabel: l10n.commonUnlimited),
-              )
+            ? _formatProfileAiSubtitle(l10n, quotaSnap)
             : null,
         isDarkMode: themeVm.isDarkMode,
         localeCode: settingsVm.localeCode,
