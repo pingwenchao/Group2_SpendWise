@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../l10n/l10n_extensions.dart';
 import '../theme/spendwise_theme.dart';
+import 'ios_components.dart';
 
 /// Responsive navigation shell implementing the SSW3401 Ch.3 adaptive pattern:
 /// - `< 600 dp` width: bottom [NavigationBar]
@@ -280,18 +281,10 @@ class _BrandBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        gradient: SpendWiseTheme.heroGradient,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: const Icon(
-        Icons.account_balance_wallet_rounded,
-        color: Colors.white,
-        size: 20,
-      ),
+    return const SpendWiseBrandMark(
+      size: 40,
+      borderRadius: 12,
+      showShadow: false,
     );
   }
 }

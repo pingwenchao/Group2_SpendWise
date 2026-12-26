@@ -12,6 +12,7 @@ import '../theme/spendwise_theme.dart';
 import '../utils/formatters.dart';
 import '../viewmodels/finance_viewmodel.dart';
 import '../widgets/empty_state_card.dart';
+import '../widgets/ios_components.dart';
 import '../widgets/status_badge.dart';
 
 /// Recurring Bills & Subscriptions management screen synced via SQLite v4 and
@@ -38,7 +39,7 @@ class RecurringBillsScreen extends StatelessWidget {
     final limits = QuotaService.limitsFor(planTier);
     final rules = vm.recurringRules;
     final quotaText = limits.maxRecurringRules == null
-        ? '∞'
+        ? l10n.commonUnlimited
         : '${rules.length}/${limits.maxRecurringRules}';
     final now = DateTime.now();
 
@@ -52,45 +53,60 @@ class RecurringBillsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: Text(
-                l10n.recurringTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: scheme.primaryContainer,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                quotaText,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: scheme.onPrimaryContainer,
-                  fontWeight: FontWeight.w800,
+        title: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.15,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  l10n.recurringTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.4,
+                  ),
                 ),
               ),
-            ),
-          ],
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: SpendWiseTheme.mintSoft(context),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  quotaText,
+                  maxLines: 1,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         actions: [
-          IconButton(
+          AppleHeaderIconButton(
+            icon: Icons.add_rounded,
             tooltip: l10n.recurringNewBtn,
             onPressed: handleAdd,
-            icon: const Icon(Icons.add_rounded),
           ),
+          const SizedBox(width: 14),
         ],
       ),
       body: SafeArea(
         top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+          padding: const EdgeInsets.fromLTRB(
+            SpendWiseTheme.pageHorizontalPadding,
+            8,
+            SpendWiseTheme.pageHorizontalPadding,
+            96,
+          ),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 680),

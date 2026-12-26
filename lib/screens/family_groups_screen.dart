@@ -173,7 +173,12 @@ class FamilyGroupsScreen extends StatelessWidget {
         child: RefreshIndicator(
           onRefresh: groupVm.refresh,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            padding: const EdgeInsets.fromLTRB(
+              SpendWiseTheme.pageHorizontalPadding,
+              8,
+              SpendWiseTheme.pageHorizontalPadding,
+              32,
+            ),
             children: [
               Center(
                 child: ConstrainedBox(

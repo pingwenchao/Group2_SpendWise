@@ -247,7 +247,7 @@ class SettingsScreen extends StatelessWidget {
                       icon: Icons.info_outline_rounded,
                       iconColor: const Color(0xFF636366),
                       title: l10n.settingsCatDataAbout,
-                      subtitle: 'v3.0.0 · ${lang.toUpperCase()}',
+                      subtitle: 'v3.0.1 · ${lang.toUpperCase()}',
                       onTap: () =>
                           _openSection(context, SettingsSubSection.dataAbout),
                     ),
@@ -958,18 +958,10 @@ class SettingsSubScreen extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      gradient: SpendWiseTheme.heroGradient,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.account_balance_wallet_rounded,
-                      color: Colors.white,
-                      size: 20,
-                    ),
+                  const SpendWiseBrandMark(
+                    size: 40,
+                    borderRadius: 12,
+                    showShadow: false,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -977,13 +969,13 @@ class SettingsSubScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'SpendWise v3.0.0',
+                          'SpendWise v3.0.1',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                         Text(
-                          'Build 13 · Flutter + SQLite + Firebase',
+                          'Build 14 · Flutter + SQLite + Firebase',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),

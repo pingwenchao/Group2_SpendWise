@@ -184,26 +184,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    gradient: SpendWiseTheme.primaryGradient,
-                    borderRadius: BorderRadius.circular(9),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x3300A86B),
-                        blurRadius: 10,
-                        offset: Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.account_balance_wallet_rounded,
-                    color: Colors.white,
-                    size: 16,
-                  ),
-                ),
+                const SpendWiseBrandMark(size: 28, borderRadius: 9),
                 const SizedBox(width: 8),
                 const Flexible(
                   child: Text(

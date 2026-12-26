@@ -12,6 +12,7 @@ import '../services/tts_summary_service.dart';
 import '../theme/spendwise_theme.dart';
 import '../viewmodels/finance_viewmodel.dart';
 import '../viewmodels/settings_viewmodel.dart';
+import '../widgets/ios_components.dart';
 
 /// Multi-turn AI Financial Advisor chat grounded strictly in the user's exact
 /// local ledger figures, backed by Gemini 2.5 Flash with automatic Offline
@@ -36,11 +37,25 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
   final _inputController = TextEditingController();
   final _scrollController = ScrollController();
   final List<AiChatMessage> _messages = [];
+  TtsSummaryService? _tts;
   bool _isThinking = false;
   int _msgSeq = 0;
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    try {
+      _tts = context.read<TtsSummaryService>();
+    } catch (_) {
+      _tts = null;
+    }
+  }
+
+  @override
   void dispose() {
+    if (_tts?.isSpeaking == true) {
+      unawaited(_tts!.stop());
+    }
     _inputController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -259,9 +274,11 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     final scheme = theme.colorScheme;
     final quotaService = context.watch<QuotaService>();
     final snapshot = quotaService.currentSnapshot;
-    final badgeText = snapshot?.formatChatBadge() ??
+    final badgeText = snapshot?.formatChatBadge(
+          unlimitedLabel: l10n.commonUnlimited,
+        ) ??
         (widget.user.isUltra
-            ? '∞'
+            ? l10n.commonUnlimited
             : '0/${QuotaService.limitsFor(widget.user.planTier).monthlyAiChats ?? 0}');
 
     final prompts = [
@@ -273,39 +290,50 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: Text(
-                l10n.aiTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: scheme.primaryContainer,
-                borderRadius: BorderRadius.circular(SpendWiseTheme.pillRadius),
-              ),
-              child: Text(
-                badgeText,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: scheme.onPrimaryContainer,
-                  fontWeight: FontWeight.w800,
+        title: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.15,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  l10n.aiTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.4,
+                  ),
                 ),
               ),
-            ),
-          ],
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: SpendWiseTheme.mintSoft(context),
+                  borderRadius:
+                      BorderRadius.circular(SpendWiseTheme.pillRadius),
+                ),
+                child: Text(
+                  badgeText,
+                  maxLines: 1,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         actions: [
-          IconButton(
+          AppleHeaderIconButton(
+            icon: Icons.key_rounded,
             tooltip: l10n.aiByokTooltip,
             onPressed: _openApiKeyDialog,
-            icon: const Icon(Icons.key_rounded),
           ),
+          const SizedBox(width: 14),
         ],
       ),
       body: SafeArea(

@@ -92,13 +92,15 @@ class QuotaSnapshot {
       limits.maxCloudSyncTransactions == null ||
       activeTxCount <= limits.maxCloudSyncTransactions!;
 
-  String formatChatBadge() => limits.monthlyAiChats == null
-      ? '∞'
-      : '$aiChatsUsed/${limits.monthlyAiChats}';
+  String formatChatBadge({String unlimitedLabel = 'Unlimited'}) =>
+      limits.monthlyAiChats == null
+          ? unlimitedLabel
+          : '$aiChatsUsed/${limits.monthlyAiChats}';
 
-  String formatScanBadge() => limits.monthlyAiScans == null
-      ? '∞'
-      : '$aiScansUsed/${limits.monthlyAiScans}';
+  String formatScanBadge({String unlimitedLabel = 'Unlimited'}) =>
+      limits.monthlyAiScans == null
+          ? unlimitedLabel
+          : '$aiScansUsed/${limits.monthlyAiScans}';
 }
 
 /// Manages 3-tier membership limits, per-UID monthly AI usage counters, and

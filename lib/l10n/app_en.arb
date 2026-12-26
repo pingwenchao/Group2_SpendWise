@@ -2,7 +2,7 @@
   "@@locale": "en",
   "appName": "SpendWise",
   "appTagline": "Smart money habits for students",
-  "appFooterVersion": "SpendWise v3.0.0 · Offline-First Personal Finance",
+  "appFooterVersion": "SpendWise v3.0.1 · Offline-First Personal Finance",
 
   "navHome": "Home",
   "navHistory": "History",
@@ -951,5 +951,8 @@
   "dashCollapseCharts": "Hide Charts",
   "historyFiltersTitle": "Filter Transactions",
   "historyTimeScope": "Time Range",
-  "budgetsRemainingAvail": "Remaining Available"
+  "budgetsRemainingAvail": "Remaining Available",
+  "commonUnlimited": "Unlimited",
+  "plansPerMonthShort": "{count}/mo",
+  "@plansPerMonthShort": { "placeholders": { "count": { "type": "int" } } }
 }

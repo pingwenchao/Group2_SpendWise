@@ -486,20 +486,7 @@ class _BrandHeader extends StatelessWidget {
                 ),
               ),
             ),
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                gradient: SpendWiseTheme.primaryGradient,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: SpendWiseTheme.primaryCtaShadow,
-              ),
-              child: const Icon(
-                Icons.account_balance_wallet_rounded,
-                color: Colors.white,
-                size: 30,
-              ),
-            ),
+            const SpendWiseBrandMark(size: 64, borderRadius: 20),
           ],
         ),
         const SizedBox(height: 10),

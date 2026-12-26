@@ -17,7 +17,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appFooterVersion =>
-      'SpendWise v3.0.0 · Offline-First Personal Finance';
+      'SpendWise v3.0.1 · Offline-First Personal Finance';
 
   @override
   String get navHome => 'Home';
@@ -2267,4 +2267,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get budgetsRemainingAvail => 'Remaining Available';
+
+  @override
+  String get commonUnlimited => 'Unlimited';
+
+  @override
+  String plansPerMonthShort(int count) {
+    return '$count/mo';
+  }
 }
