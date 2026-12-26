@@ -40,6 +40,8 @@ jobs:
     needs: quality_gate
     if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repository
@@ -101,6 +103,25 @@ jobs:
         with:
           name: spendwise-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Publish GitHub Release (APK)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(grep '^version:' pubspec.yaml | head -n 1 | awk '{print $2}' | cut -d'+' -f1)
+          TAG="v${VERSION}"
+          APK_NAME="SpendWise-${TAG}.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "build/app/outputs/flutter-apk/${APK_NAME}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "build/app/outputs/flutter-apk/${APK_NAME}" --clobber
+            echo "Updated existing GitHub Release ${TAG} with ${APK_NAME}."
+          else
+            gh release create "$TAG" "build/app/outputs/flutter-apk/${APK_NAME}" \
+              --target "$GITHUB_SHA" \
+              --title "SpendWise ${TAG}" \
+              --generate-notes
+            echo "Created GitHub Release ${TAG} with ${APK_NAME}."
+          fi
 
       - name: Check Firebase App Distribution secrets
         id: check_firebase_distribution
