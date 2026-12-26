@@ -10,6 +10,7 @@ import '../theme/spendwise_theme.dart';
 import '../utils/formatters.dart';
 import '../viewmodels/finance_viewmodel.dart';
 import '../widgets/empty_state_card.dart';
+import '../widgets/ios_components.dart';
 import '../widgets/transaction_detail_sheet.dart';
 import 'add_transaction_screen.dart';
 
@@ -106,80 +107,149 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  Future<void> _openCategoryFilterSheet(
+  Future<void> _openFilterSheet(
     BuildContext context,
     FinanceViewModel vm,
   ) async {
-    final selected = await showModalBottomSheet<String?>(
+    await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (sheetContext) {
-        final l10n = sheetContext.l10n;
-        final scheme = Theme.of(sheetContext).colorScheme;
-        return SafeArea(
-          top: false,
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10, left: 4),
-                child: Text(
-                  l10n.historyFilterByCategory,
-                  style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
+      isScrollControlled: true,
+      builder: (sheetCtx) {
+        return ListenableBuilder(
+          listenable: vm,
+          builder: (_, _) {
+            final l10n = sheetCtx.l10n;
+            final localeCode = Localizations.localeOf(sheetCtx).languageCode;
+            final scheme = Theme.of(sheetCtx).colorScheme;
+            final theme = Theme.of(sheetCtx);
+            return SafeArea(
+              top: false,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(sheetCtx).height * 0.78,
+                ),
+                child: ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l10n.historyFiltersTitle,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        if (vm.hasActiveHistoryFilters ||
+                            !vm.filterSelectedMonthOnly)
+                          TextButton(
+                            onPressed: () {
+                              _searchController.clear();
+                              vm.clearHistoryFilters();
+                              vm.setFilterSelectedMonthOnly(true);
+                            },
+                            child: Text(l10n.commonReset),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      l10n.historyTimeScope,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
                       ),
+                    ),
+                    const SizedBox(height: 8),
+                    AppleSegmentedControl<bool>(
+                      value: vm.filterSelectedMonthOnly,
+                      segments: [
+                        (
+                          value: true,
+                          label: SpendWiseFormatters.formatMonthLabel(
+                            vm.selectedMonth,
+                            localeCode: localeCode,
+                          ),
+                        ),
+                        (value: false, label: l10n.historyAllMonths),
+                      ],
+                      onChanged: vm.setFilterSelectedMonthOnly,
+                    ),
+                    const SizedBox(height: 12),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      secondary: const AppleSettingsIconBadge(
+                        icon: Icons.receipt_long_rounded,
+                        color: SpendWiseTheme.brandTeal,
+                      ),
+                      title: Text(
+                        l10n.historyWithReceipt,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      value: vm.filterWithReceiptOnly,
+                      onChanged: vm.setFilterWithReceiptOnly,
+                    ),
+                    const Divider(height: 20),
+                    Text(
+                      l10n.historyFilterByCategory,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    ListTile(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      leading: CircleAvatar(
+                        backgroundColor: SpendWiseTheme.mintSoft(sheetCtx),
+                        child: Icon(
+                          Icons.apps_rounded,
+                          color: scheme.primary,
+                          size: 20,
+                        ),
+                      ),
+                      title: Text(
+                        l10n.historyAllCategories,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      trailing: vm.filterCategoryId == null
+                          ? Icon(Icons.check_rounded, color: scheme.primary)
+                          : null,
+                      onTap: () => vm.setFilterCategoryId(null),
+                    ),
+                    for (final cat in vm.categories)
+                      ListTile(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        leading: CircleAvatar(
+                          backgroundColor: cat.color.withValues(alpha: 0.14),
+                          child: Icon(cat.icon, color: cat.color, size: 20),
+                        ),
+                        title: Text(
+                          cat.localizedName(l10n),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w500),
+                        ),
+                        trailing: vm.filterCategoryId == cat.id
+                            ? Icon(Icons.check_rounded, color: scheme.primary)
+                            : null,
+                        onTap: () => vm.setFilterCategoryId(cat.id),
+                      ),
+                  ],
                 ),
               ),
-              ListTile(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                leading: CircleAvatar(
-                  backgroundColor: scheme.primaryContainer,
-                  child: Icon(
-                    Icons.apps_rounded,
-                    color: scheme.onPrimaryContainer,
-                    size: 20,
-                  ),
-                ),
-                title: Text(
-                  l10n.historyAllCategories,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                trailing: vm.filterCategoryId == null
-                    ? Icon(Icons.check_rounded, color: scheme.primary)
-                    : null,
-                onTap: () => Navigator.of(sheetContext).pop(''),
-              ),
-              for (final cat in vm.categories)
-                ListTile(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  leading: CircleAvatar(
-                    backgroundColor: cat.color.withValues(alpha: 0.14),
-                    child: Icon(cat.icon, color: cat.color, size: 20),
-                  ),
-                  title: Text(
-                    cat.localizedName(l10n),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  trailing: vm.filterCategoryId == cat.id
-                      ? Icon(Icons.check_rounded, color: scheme.primary)
-                      : null,
-                  onTap: () => Navigator.of(sheetContext).pop(cat.id),
-                ),
-            ],
-          ),
+            );
+          },
         );
       },
     );
-
-    if (selected == null) return;
-    vm.setFilterCategoryId(selected.isEmpty ? null : selected);
   }
 
   List<_DayGroup> _groupByDay(List<TransactionItem> items) {
@@ -222,22 +292,99 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final filtered = vm.filteredHistoryTransactions;
     final groups = _groupByDay(filtered);
     final filteredNet = _computeNet(filtered);
-    final selectedCategory = vm.filterCategoryId != null
-        ? vm.categoryById[vm.filterCategoryId!]
-        : null;
+    final hasExtraFilter = vm.filterWithReceiptOnly ||
+        vm.filterCategoryId != null ||
+        !vm.filterSelectedMonthOnly;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.historyTitle),
         actions: [
-          if (vm.hasActiveHistoryFilters)
-            TextButton(
-              onPressed: () {
-                _searchController.clear();
-                vm.clearHistoryFilters();
-              },
-              child: Text(l10n.commonReset),
-            ),
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: vm.filterSelectedMonthOnly
+                ? Container(
+                    decoration: BoxDecoration(
+                      color: SpendWiseTheme.mintSoft(context),
+                      borderRadius: BorderRadius.circular(
+                        SpendWiseTheme.pillRadius,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: l10n.commonPreviousMonth,
+                          onPressed: vm.previousMonth,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints.tightFor(
+                            width: 30,
+                            height: 34,
+                          ),
+                          style: IconButton.styleFrom(
+                            minimumSize: const Size(30, 34),
+                            padding: EdgeInsets.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          icon: Icon(
+                            Icons.chevron_left_rounded,
+                            size: 18,
+                            color: scheme.primary,
+                          ),
+                        ),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 112),
+                          child: Text(
+                            SpendWiseFormatters.formatMonthLabel(
+                              vm.selectedMonth,
+                              localeCode: localeCode,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: scheme.primary,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: l10n.commonNextMonth,
+                          onPressed: vm.nextMonth,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints.tightFor(
+                            width: 30,
+                            height: 34,
+                          ),
+                          style: IconButton.styleFrom(
+                            minimumSize: const Size(30, 34),
+                            padding: EdgeInsets.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          icon: Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color: scheme.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : TextButton(
+                    style: TextButton.styleFrom(
+                      backgroundColor: SpendWiseTheme.mintSoft(context),
+                      foregroundColor: scheme.primary,
+                      minimumSize: const Size(48, 34),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      shape: const StadiumBorder(),
+                    ),
+                    onPressed: () => vm.setFilterSelectedMonthOnly(true),
+                    child: Text(
+                      l10n.historyAllMonths,
+                      style: const TextStyle(fontSize: 12.5),
+                    ),
+                  ),
+          ),
         ],
       ),
       body: SafeArea(
@@ -252,7 +399,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   const LinearProgressIndicator(),
                 if (vm.errorMessage != null)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
                     child: Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
@@ -286,224 +433,144 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       ),
                     ),
                   ),
-                // 1. Borderless iOS/Instagram Pill Search Bar
+                // 1. Single-row Borderless Search Bar + Filter Funnel Button
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     SpendWiseTheme.pageHorizontalPadding,
                     4,
                     SpendWiseTheme.pageHorizontalPadding,
-                    12,
+                    10,
                   ),
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: vm.setSearchQuery,
-                    textInputAction: TextInputAction.search,
-                    decoration: InputDecoration(
-                      hintText: l10n.historySearchHint,
-                      prefixIcon: Icon(
-                        Icons.search_rounded,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                      suffixIcon: vm.searchQuery.isNotEmpty
-                          ? IconButton(
-                              tooltip: l10n.historyClearSearch,
-                              onPressed: () {
-                                _searchController.clear();
-                                vm.setSearchQuery('');
-                              },
-                              icon: const Icon(Icons.close_rounded, size: 20),
-                            )
-                          : null,
-                      filled: true,
-                      fillColor: SpendWiseTheme.tonalFill(context),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(
-                          SpendWiseTheme.pillRadius,
-                        ),
-                        borderSide: BorderSide.none,
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(
-                          SpendWiseTheme.pillRadius,
-                        ),
-                        borderSide: BorderSide.none,
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(
-                          SpendWiseTheme.pillRadius,
-                        ),
-                        borderSide: BorderSide(
-                          color: scheme.primary,
-                          width: 1.5,
-                        ),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                    ),
-                  ),
-                ),
-
-                // 2. Horizontal Filter Chip Strip
-                SizedBox(
-                  height: MediaQuery.textScalerOf(context).scale(14) + 38,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: SpendWiseTheme.pageHorizontalPadding,
-                    ),
+                  child: Row(
                     children: [
-                      ChoiceChip(
-                        label: Text(l10n.commonAll),
-                        selected: vm.filterType == null,
-                        onSelected: (_) => vm.setFilterType(null),
-                      ),
-                      const SizedBox(width: 8),
-                      ChoiceChip(
-                        label: Text(l10n.commonExpenses),
-                        selected: vm.filterType == TransactionType.expense,
-                        onSelected: (_) =>
-                            vm.setFilterType(TransactionType.expense),
-                      ),
-                      const SizedBox(width: 8),
-                      ChoiceChip(
-                        label: Text(l10n.commonIncome),
-                        selected: vm.filterType == TransactionType.income,
-                        onSelected: (_) =>
-                            vm.setFilterType(TransactionType.income),
-                      ),
-                      const SizedBox(width: 8),
-                      FilterChip(
-                        avatar: Icon(
-                          vm.filterSelectedMonthOnly
-                              ? Icons.calendar_today_rounded
-                              : Icons.date_range_rounded,
-                          size: 16,
+                      Expanded(
+                        child: TextField(
+                          controller: _searchController,
+                          onChanged: vm.setSearchQuery,
+                          textInputAction: TextInputAction.search,
+                          decoration: InputDecoration(
+                            hintText: l10n.historySearchHint,
+                            prefixIcon: Icon(
+                              Icons.search_rounded,
+                              size: 20,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                            suffixIcon: vm.searchQuery.isNotEmpty
+                                ? IconButton(
+                                    tooltip: l10n.historyClearSearch,
+                                    onPressed: () {
+                                      _searchController.clear();
+                                      vm.setSearchQuery('');
+                                    },
+                                    icon: const Icon(
+                                      Icons.close_rounded,
+                                      size: 18,
+                                    ),
+                                  )
+                                : null,
+                            filled: true,
+                            fillColor: SpendWiseTheme.tonalFill(context),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(
+                                SpendWiseTheme.pillRadius,
+                              ),
+                              borderSide: BorderSide.none,
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(
+                                SpendWiseTheme.pillRadius,
+                              ),
+                              borderSide: BorderSide.none,
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(
+                                SpendWiseTheme.pillRadius,
+                              ),
+                              borderSide: BorderSide(
+                                color: scheme.primary,
+                                width: 1.5,
+                              ),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                          ),
                         ),
-                        label: Text(
-                          vm.filterSelectedMonthOnly
-                              ? SpendWiseFormatters.formatMonthLabel(
-                                  vm.selectedMonth,
-                                  localeCode: localeCode,
-                                )
-                              : l10n.historyAllMonths,
-                        ),
-                        selected: vm.filterSelectedMonthOnly,
-                        onSelected: (val) =>
-                            vm.setFilterSelectedMonthOnly(val),
                       ),
                       const SizedBox(width: 8),
-                      FilterChip(
-                        avatar: const Icon(
-                          Icons.receipt_long_rounded,
-                          size: 16,
-                        ),
-                        label: Text(l10n.historyWithReceipt),
-                        selected: vm.filterWithReceiptOnly,
-                        onSelected: (val) => vm.setFilterWithReceiptOnly(val),
-                      ),
-                      const SizedBox(width: 8),
-                      InputChip(
-                        avatar: selectedCategory != null
-                            ? Icon(
-                                selectedCategory.icon,
-                                size: 16,
-                                color: selectedCategory.color,
-                              )
-                            : const Icon(Icons.category_rounded, size: 16),
-                        label: Text(
-                          selectedCategory?.localizedName(l10n) ??
-                              l10n.historyCategory,
-                        ),
-                        selected: selectedCategory != null,
-                        onPressed: () => _openCategoryFilterSheet(context, vm),
-                        onDeleted: selectedCategory != null
-                            ? () => vm.setFilterCategoryId(null)
-                            : null,
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          AppleHeaderIconButton(
+                            icon: Icons.tune_rounded,
+                            tooltip: l10n.historyFiltersTitle,
+                            onPressed: () => _openFilterSheet(context, vm),
+                          ),
+                          if (hasExtraFilter)
+                            Positioned(
+                              right: 5,
+                              top: 7,
+                              child: IgnorePointer(
+                                child: Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    color: scheme.primary,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 10),
 
-                // 2b. Unified Compact Month Switcher + Filtered Summary Strip
+                // 2. Compact 3-Segment Control + Right-Aligned Net Total
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: SpendWiseTheme.pageHorizontalPadding,
                   ),
-                  child: Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: vm.filterSelectedMonthOnly ? 4 : 14,
-                      vertical: vm.filterSelectedMonthOnly ? 4 : 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: SpendWiseTheme.tonalFill(context)
-                          .withValues(alpha: 0.72),
-                      borderRadius: BorderRadius.circular(
-                        SpendWiseTheme.controlRadius,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: AppleSegmentedControl<TransactionType?>(
+                          height: 36,
+                          value: vm.filterType,
+                          segments: [
+                            (value: null, label: l10n.commonAll),
+                            (
+                              value: TransactionType.expense,
+                              label: l10n.commonExpenses,
+                            ),
+                            (
+                              value: TransactionType.income,
+                              label: l10n.commonIncome,
+                            ),
+                          ],
+                          onChanged: vm.setFilterType,
+                        ),
                       ),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (vm.filterSelectedMonthOnly) ...[
-                          Row(
-                            children: [
-                              IconButton(
-                                tooltip: l10n.commonPreviousMonth,
-                                onPressed: vm.previousMonth,
-                                icon: const Icon(Icons.chevron_left_rounded),
-                              ),
-                              Expanded(
-                                child: Text(
-                                  SpendWiseFormatters.formatMonthLabel(
-                                    vm.selectedMonth,
-                                    localeCode: localeCode,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: l10n.commonNextMonth,
-                                onPressed: vm.nextMonth,
-                                icon: const Icon(Icons.chevron_right_rounded),
-                              ),
-                            ],
-                          ),
-                          const Divider(indent: 10, endIndent: 10),
-                        ],
-                        Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: vm.filterSelectedMonthOnly ? 10 : 0,
-                            vertical: vm.filterSelectedMonthOnly ? 6 : 0,
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  l10n.commonEntriesCount(filtered.length),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.labelLarge?.copyWith(
-                                    color: scheme.onSurfaceVariant,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Text(
+                      const SizedBox(width: 10),
+                      Flexible(
+                        flex: 2,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
                                 SpendWiseFormatters.formatSignedNetMyr(
                                   filteredNet,
                                 ),
+                                maxLines: 1,
                                 style: SpendWiseTheme.tabular(
-                                  theme.textTheme.titleSmall!.copyWith(
-                                    fontWeight: FontWeight.w800,
+                                  theme.textTheme.labelLarge!.copyWith(
+                                    fontWeight: FontWeight.w700,
                                     color: filteredNet >= 0
                                         ? SpendWiseStatus.onTrack.color(context)
                                         : SpendWiseStatus.overBudget
@@ -511,11 +578,19 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                   ),
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+                            Text(
+                              l10n.commonEntriesCount(filtered.length),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 10),

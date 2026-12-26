@@ -17,7 +17,56 @@ class ReceiptThumbnailService {
   /// encoded Base64 fits within [maxBase64Length].
   static const List<int> progressiveWidths = [400, 320, 240, 180];
 
+  /// Maximum Base64 length allowed for user avatars (~45 KB raw bytes),
+  /// safely fitting inside Firestore user documents on Spark free tier.
+  static const int maxAvatarBase64Length = 60000;
+
+  /// Progressive widths attempted for square-ish avatar thumbnails.
+  static const List<int> avatarProgressiveWidths = [220, 160, 128, 96];
+
   const ReceiptThumbnailService();
+
+  /// Produces a compact avatar Base64 payload `<= [maxAvatarBase64Length]` chars.
+  Future<String?> encodeAvatarThumbnail(Uint8List rawBytes) async {
+    if (rawBytes.isEmpty) return null;
+
+    final String directEncoded = base64Encode(rawBytes);
+    if (directEncoded.length <= maxAvatarBase64Length) {
+      return directEncoded;
+    }
+
+    for (final int targetWidth in avatarProgressiveWidths) {
+      ui.Codec? codec;
+      ui.FrameInfo? frame;
+      try {
+        codec = await ui.instantiateImageCodec(
+          rawBytes,
+          targetWidth: targetWidth,
+        );
+        frame = await codec.getNextFrame();
+        final ByteData? byteData = await frame.image.toByteData(
+          format: ui.ImageByteFormat.png,
+        );
+        if (byteData != null) {
+          final Uint8List pngBytes = byteData.buffer.asUint8List(
+            byteData.offsetInBytes,
+            byteData.lengthInBytes,
+          );
+          final String encoded = base64Encode(pngBytes);
+          if (encoded.length <= maxAvatarBase64Length) {
+            return encoded;
+          }
+        }
+      } catch (_) {
+        // Safely swallow decoding errors and try the next fallback width.
+      } finally {
+        frame?.image.dispose();
+        codec?.dispose();
+      }
+    }
+
+    return null;
+  }
 
   /// Produces a compact Base64 thumbnail `<= [maxBase64Length]` characters.
   ///

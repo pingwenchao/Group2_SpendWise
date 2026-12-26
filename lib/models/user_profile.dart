@@ -34,6 +34,9 @@ class UserProfile {
   final bool syncReceiptThumbnails;
   final String currencyCode;
   final String? localeCode;
+  final String? bio;
+  final String? avatarPreset;
+  final String? avatarBase64;
   final int updatedAt;
 
   const UserProfile({
@@ -45,6 +48,9 @@ class UserProfile {
     this.syncReceiptThumbnails = false,
     this.currencyCode = CurrencyCatalog.defaultCode,
     this.localeCode,
+    this.bio,
+    this.avatarPreset,
+    this.avatarBase64,
     required this.updatedAt,
   });
 
@@ -62,6 +68,11 @@ class UserProfile {
     return null;
   }
 
+  static String? _cleanNullable(String? raw) {
+    final trimmed = raw?.trim() ?? '';
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
   UserProfile copyWith({
     String? name,
     String? email,
@@ -71,6 +82,12 @@ class UserProfile {
     String? currencyCode,
     String? localeCode,
     bool clearLocaleCode = false,
+    String? bio,
+    bool clearBio = false,
+    String? avatarPreset,
+    bool clearAvatarPreset = false,
+    String? avatarBase64,
+    bool clearAvatarBase64 = false,
     int? updatedAt,
   }) {
     return UserProfile(
@@ -89,6 +106,17 @@ class UserProfile {
           : (localeCode != null
               ? normalizeLocaleCode(localeCode)
               : this.localeCode),
+      bio: clearBio ? null : (bio != null ? _cleanNullable(bio) : this.bio),
+      avatarPreset: clearAvatarPreset
+          ? null
+          : (avatarPreset != null
+              ? _cleanNullable(avatarPreset)
+              : this.avatarPreset),
+      avatarBase64: clearAvatarBase64
+          ? null
+          : (avatarBase64 != null
+              ? _cleanNullable(avatarBase64)
+              : this.avatarBase64),
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
@@ -102,6 +130,9 @@ class UserProfile {
         'syncReceiptThumbnails': syncReceiptThumbnails ? 1 : 0,
         'currencyCode': CurrencyCatalog.normalizeCode(currencyCode),
         'localeCode': normalizeLocaleCode(localeCode),
+        'bio': _cleanNullable(bio),
+        'avatarPreset': _cleanNullable(avatarPreset),
+        'avatarBase64': _cleanNullable(avatarBase64),
         'updatedAt': updatedAt,
       };
 
@@ -114,6 +145,9 @@ class UserProfile {
         'syncReceiptThumbnails': syncReceiptThumbnails,
         'currencyCode': CurrencyCatalog.normalizeCode(currencyCode),
         'localeCode': normalizeLocaleCode(localeCode),
+        'bio': _cleanNullable(bio),
+        'avatarPreset': _cleanNullable(avatarPreset),
+        'avatarBase64': _cleanNullable(avatarBase64),
         'updatedAt': updatedAt,
       };
 
@@ -129,6 +163,9 @@ class UserProfile {
       currencyCode:
           CurrencyCatalog.normalizeCode(parseNullableString(map['currencyCode'])),
       localeCode: normalizeLocaleCode(parseNullableString(map['localeCode'])),
+      bio: _cleanNullable(parseNullableString(map['bio'])),
+      avatarPreset: _cleanNullable(parseNullableString(map['avatarPreset'])),
+      avatarBase64: _cleanNullable(parseNullableString(map['avatarBase64'])),
       updatedAt: parseEpochMs(map['updatedAt']),
     );
   }

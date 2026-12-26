@@ -2,7 +2,7 @@
   "@@locale": "zh",
   "appName": "SpendWise",
   "appTagline": "专为学生打造的智能记账助手",
-  "appFooterVersion": "SpendWise v2.0.0 · 离线优先个人财务助手",
+  "appFooterVersion": "SpendWise v3.0.0 · 离线优先个人财务助手",
 
   "navHome": "首页",
   "navHistory": "账单",
@@ -659,5 +659,27 @@
   "groupsReminderText": "Hi {from}，提醒一下 SpendWise 群组“{group}”的账单：请转账 {amount} 给 {to}。",
   "groupsDeleteExpenseTitle": "删除共享账单？",
   "groupsDeleteExpenseConfirm": "确定从群组中删除“{title}”吗？",
-  "groupsEditExpense": "编辑共享账单"
+  "groupsEditExpense": "编辑共享账单",
+
+  "profileEditTitle": "编辑个人资料",
+  "profileBasicInfoSection": "基础信息",
+  "profileBioLabel": "个人简介 / 标签（选填）",
+  "profileBioHint": "例如：UPM 计算机 · 省钱买新电脑",
+  "profileChangeAvatar": "更换头像",
+  "profileAvatarCamera": "拍照上传",
+  "profileAvatarGallery": "从相册选择",
+  "profileAvatarPresets": "精选预设头像",
+  "profileAvatarReset": "恢复首字母头像",
+  "profileAvatarTooLarge": "图片处理失败，请换一张照片试试。",
+  "profileSavedMsg": "个人资料已更新。",
+  "profileCopyUid": "复制账号 UID",
+  "profileUidCopied": "已复制账号 UID。",
+  "profileLedgerToolsSection": "账本工具",
+  "profileExportReports": "导出月度报表",
+  "profileExportReportsSub": "{month} PDF / CSV 账单导出",
+  "dashExpandCharts": "展开图表",
+  "dashCollapseCharts": "收起图表",
+  "historyFiltersTitle": "筛选账单",
+  "historyTimeScope": "时间范围",
+  "budgetsRemainingAvail": "本月剩余可用"
 }

@@ -2,7 +2,7 @@
   "@@locale": "en",
   "appName": "SpendWise",
   "appTagline": "Smart money habits for students",
-  "appFooterVersion": "SpendWise v2.0.0 · Offline-First Personal Finance",
+  "appFooterVersion": "SpendWise v3.0.0 · Offline-First Personal Finance",
 
   "navHome": "Home",
   "navHistory": "History",
@@ -928,5 +928,28 @@
   "groupsDeleteExpenseTitle": "Delete Shared Expense?",
   "groupsDeleteExpenseConfirm": "Delete \"{title}\" from this group?",
   "@groupsDeleteExpenseConfirm": { "placeholders": { "title": { "type": "String" } } },
-  "groupsEditExpense": "Edit Expense"
+  "groupsEditExpense": "Edit Expense",
+
+  "profileEditTitle": "Edit Profile",
+  "profileBasicInfoSection": "Basic Info",
+  "profileBioLabel": "Bio / Tagline (optional)",
+  "profileBioHint": "e.g. UPM Computer Science · Saving for laptop",
+  "profileChangeAvatar": "Change Avatar",
+  "profileAvatarCamera": "Take Photo",
+  "profileAvatarGallery": "Choose from Gallery",
+  "profileAvatarPresets": "Preset Avatars",
+  "profileAvatarReset": "Use Initials",
+  "profileAvatarTooLarge": "Could not process image. Please choose another photo.",
+  "profileSavedMsg": "Profile updated.",
+  "profileCopyUid": "Copy Account UID",
+  "profileUidCopied": "UID copied to clipboard.",
+  "profileLedgerToolsSection": "Ledger Tools",
+  "profileExportReports": "Export Monthly Reports",
+  "profileExportReportsSub": "PDF & CSV summary for {month}",
+  "@profileExportReportsSub": { "placeholders": { "month": { "type": "String" } } },
+  "dashExpandCharts": "Show Charts",
+  "dashCollapseCharts": "Hide Charts",
+  "historyFiltersTitle": "Filter Transactions",
+  "historyTimeScope": "Time Range",
+  "budgetsRemainingAvail": "Remaining Available"
 }

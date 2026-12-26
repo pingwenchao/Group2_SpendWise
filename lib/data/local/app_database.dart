@@ -22,7 +22,7 @@ class AppDatabase {
   bool _isTestInstance = false;
 
   static const String databaseName = 'spendwise.db';
-  static const int databaseVersion = 5;
+  static const int databaseVersion = 6;
 
   static const String tableUsers = 'users';
   static const String tableCategories = 'categories';
@@ -77,6 +77,9 @@ class AppDatabase {
         syncReceiptThumbnails INTEGER NOT NULL DEFAULT 0,
         currencyCode TEXT NOT NULL DEFAULT 'MYR',
         localeCode TEXT,
+        bio TEXT,
+        avatarPreset TEXT,
+        avatarBase64 TEXT,
         updatedAt INTEGER NOT NULL
       )
     ''');
@@ -264,6 +267,13 @@ class AppDatabase {
     }
     if (oldVersion < 5) {
       await _createGroupCacheTables(db);
+    }
+    if (oldVersion < 6) {
+      for (final col in const ['bio', 'avatarPreset', 'avatarBase64']) {
+        if (!await _tableHasColumn(db, tableUsers, col)) {
+          await db.execute('ALTER TABLE $tableUsers ADD COLUMN $col TEXT');
+        }
+      }
     }
   }
 

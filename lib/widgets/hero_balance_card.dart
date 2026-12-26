@@ -5,11 +5,12 @@ import '../theme/spendwise_theme.dart';
 import '../utils/formatters.dart';
 import 'status_badge.dart';
 
-/// Apple Card / Wise obsidian-emerald gradient wallet card shown at the top
-/// of the Dashboard.
+/// Bright pure-white Hero wallet card with a delicate top-right radial mint
+/// aurora glow (SpendWise 3.0 Mint Aura Fintech).
 ///
-/// All amounts arrive already formatted (e.g. `RM 1,245.50`), so this widget
-/// only handles presentation and has no dependency on any ViewModel.
+/// Replaces gloomy dark surfaces in light mode with crisp charcoal tabular
+/// numbers, soft month capsule, gradient budget bar, and unified Income /
+/// Expenses row.
 class HeroBalanceCard extends StatelessWidget {
   final String monthLabel;
   final String netBalanceText;
@@ -56,88 +57,62 @@ class HeroBalanceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final progress = budgetProgress;
     final badge = planBadgeLabel?.trim();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final dividerColor =
+        isDark ? SpendWiseTheme.darkOutline : SpendWiseTheme.lightOutline;
 
     return Container(
-      decoration: BoxDecoration(
-        gradient: SpendWiseTheme.heroGradient,
-        borderRadius: BorderRadius.circular(SpendWiseTheme.heroRadius),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.10),
-          width: 0.8,
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1F06201A),
-            blurRadius: 24,
-            offset: Offset(0, 10),
-          ),
-        ],
-      ),
+      decoration: SpendWiseTheme.heroAuroraDecoration(context),
       clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          // Subtle top-right specular sheen inspired by metal Apple Card finish.
-          const Positioned(
-            top: -80,
-            right: -60,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      Color(0x18FFFFFF),
-                      Color(0x00FFFFFF),
-                    ],
-                  ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildTopRow(context, badge),
+              const SizedBox(height: 18),
+              _buildBalance(context),
+              if (progress != null && progress.isFinite) ...[
+                const SizedBox(height: 16),
+                _BudgetProgressBar(
+                  progress: progress,
+                  status: status,
                 ),
-                child: SizedBox(width: 240, height: 240),
+              ],
+              const SizedBox(height: 16),
+              Container(height: 0.5, color: dividerColor),
+              const SizedBox(height: 14),
+              _UnifiedMetricsStrip(
+                incomeLabel: context.l10n.commonIncome,
+                incomeAmount: incomeText,
+                expenseLabel: context.l10n.commonExpenses,
+                expenseAmount: expenseText,
               ),
-            ),
+            ],
           ),
-          // Lets button ink ripples paint above the gradient.
-          Material(
-            type: MaterialType.transparency,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildTopRow(context, badge),
-                  const SizedBox(height: 18),
-                  _buildBalance(context),
-                  if (progress != null && progress.isFinite) ...[
-                    const SizedBox(height: 16),
-                    _BudgetProgressBar(
-                      progress: progress,
-                      color: status.onDarkColor,
-                    ),
-                  ],
-                  const SizedBox(height: 18),
-                  _UnifiedMetricsStrip(
-                    incomeLabel: context.l10n.commonIncome,
-                    incomeAmount: incomeText,
-                    expenseLabel: context.l10n.commonExpenses,
-                    expenseAmount: expenseText,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 
   Widget _buildTopRow(BuildContext context, String? badge) {
     final l10n = context.l10n;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
+    final pillFill = SpendWiseTheme.tonalFill(context);
+    final amberFg = isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
+    final amberBg =
+        isDark ? const Color(0x2EF59E0B) : const Color(0xFFFFF5E5);
+
     return Row(
       children: [
         Flexible(
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 2),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.09),
+              color: pillFill,
               borderRadius: BorderRadius.circular(SpendWiseTheme.pillRadius),
             ),
             child: Row(
@@ -146,20 +121,20 @@ class HeroBalanceCard extends StatelessWidget {
                 IconButton(
                   onPressed: onPreviousMonth,
                   tooltip: l10n.commonPreviousMonth,
-                  color: Colors.white.withValues(alpha: 0.9),
+                  color: scheme.onSurface.withValues(alpha: 0.8),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints.tightFor(
-                    width: 34,
-                    height: 36,
+                    width: 32,
+                    height: 34,
                   ),
                   style: IconButton.styleFrom(
-                    minimumSize: const Size(34, 36),
+                    minimumSize: const Size(32, 34),
                     padding: EdgeInsets.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   icon: Icon(
                     Icons.chevron_left_rounded,
-                    size: 20,
+                    size: 19,
                     semanticLabel: l10n.commonPreviousMonth,
                   ),
                 ),
@@ -173,10 +148,10 @@ class HeroBalanceCard extends StatelessWidget {
                         maxLines: 1,
                         textAlign: TextAlign.center,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
+                        style: TextStyle(
+                          color: scheme.onSurface,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
                           letterSpacing: -0.1,
                         ),
                       ),
@@ -186,20 +161,20 @@ class HeroBalanceCard extends StatelessWidget {
                 IconButton(
                   onPressed: onNextMonth,
                   tooltip: l10n.commonNextMonth,
-                  color: Colors.white.withValues(alpha: 0.9),
+                  color: scheme.onSurface.withValues(alpha: 0.8),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints.tightFor(
-                    width: 34,
-                    height: 36,
+                    width: 32,
+                    height: 34,
                   ),
                   style: IconButton.styleFrom(
-                    minimumSize: const Size(34, 36),
+                    minimumSize: const Size(32, 34),
                     padding: EdgeInsets.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   icon: Icon(
                     Icons.chevron_right_rounded,
-                    size: 20,
+                    size: 19,
                     semanticLabel: l10n.commonNextMonth,
                   ),
                 ),
@@ -212,22 +187,18 @@ class HeroBalanceCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.28),
+              color: amberBg,
               borderRadius: BorderRadius.circular(SpendWiseTheme.pillRadius),
-              border: Border.all(
-                color: const Color(0xFFFCD34D).withValues(alpha: 0.35),
-                width: 0.7,
-              ),
             ),
             child: Text(
               badge,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Color(0xFFFCD34D),
+              style: TextStyle(
+                color: amberFg,
                 fontSize: 10.5,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.6,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.5,
               ),
             ),
           ),
@@ -241,6 +212,7 @@ class HeroBalanceCard extends StatelessWidget {
 
   Widget _buildBalance(BuildContext context) {
     final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2),
       child: Column(
@@ -256,14 +228,12 @@ class HeroBalanceCard extends StatelessWidget {
                   Text(
                     l10n.heroNetBalance,
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.68),
+                      color: scheme.onSurfaceVariant,
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.1,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   const SizedBox(height: 4),
-                  // Shrinks very long amounts instead of cutting digits off.
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
@@ -279,12 +249,12 @@ class HeroBalanceCard extends StatelessWidget {
                               ),
                               maxLines: 1,
                               style: SpendWiseTheme.tabular(
-                                const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 36,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -1.2,
-                                  height: 1.12,
+                                TextStyle(
+                                  color: scheme.onSurface,
+                                  fontSize: 38,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -1.4,
+                                  height: 1.1,
                                 ),
                               ),
                             ),
@@ -293,12 +263,12 @@ class HeroBalanceCard extends StatelessWidget {
                             netBalanceText,
                             maxLines: 1,
                             style: SpendWiseTheme.tabular(
-                              const TextStyle(
-                                color: Colors.white,
-                                fontSize: 36,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -1.2,
-                                height: 1.12,
+                              TextStyle(
+                                color: scheme.onSurface,
+                                fontSize: 38,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -1.4,
+                                height: 1.1,
                               ),
                             ),
                           ),
@@ -312,7 +282,7 @@ class HeroBalanceCard extends StatelessWidget {
             context,
             status,
             overrideLabel: statusLabel,
-            onDark: true,
+            onDark: false,
           ),
         ],
       ),
@@ -329,25 +299,25 @@ class _SpeakButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
     final label = isSpeaking ? l10n.heroStopReading : l10n.heroReadSummary;
 
     return IconButton(
       onPressed: onPressed,
       tooltip: label,
-      constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+      constraints: const BoxConstraints.tightFor(width: 34, height: 34),
       style: IconButton.styleFrom(
-        minimumSize: const Size(36, 36),
-        maximumSize: const Size(36, 36),
+        minimumSize: const Size(34, 34),
+        maximumSize: const Size(34, 34),
         padding: EdgeInsets.zero,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         backgroundColor:
-            isSpeaking ? Colors.white : Colors.white.withValues(alpha: 0.12),
-        foregroundColor:
-            isSpeaking ? SpendWiseTheme.deepEmerald : Colors.white,
+            isSpeaking ? scheme.primary : SpendWiseTheme.tonalFill(context),
+        foregroundColor: isSpeaking ? scheme.onPrimary : scheme.onSurface,
       ),
       icon: Icon(
         isSpeaking ? Icons.stop_rounded : Icons.volume_up_rounded,
-        size: 18,
+        size: 17,
         semanticLabel: label,
       ),
     );
@@ -356,19 +326,17 @@ class _SpeakButton extends StatelessWidget {
 
 class _BudgetProgressBar extends StatelessWidget {
   final double progress;
-  final Color color;
+  final SpendWiseStatus status;
 
-  const _BudgetProgressBar({required this.progress, required this.color});
+  const _BudgetProgressBar({required this.progress, required this.status});
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final clamped = progress.clamp(0.0, 1.0);
     final percent = '${(progress * 100).round()}%';
-    final labelStyle = TextStyle(
-      color: Colors.white.withValues(alpha: 0.72),
-      fontSize: 12,
-      fontWeight: FontWeight.w600,
-    );
+    final useGradient = status == SpendWiseStatus.onTrack;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -385,28 +353,48 @@ class _BudgetProgressBar extends StatelessWidget {
                       l10n.heroMonthlyBudgetUsed,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: labelStyle,
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Text(
                     percent,
                     style: SpendWiseTheme.tabular(
-                      labelStyle.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
+                      TextStyle(
+                        color: status.color(context),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 6),
-              LinearProgressIndicator(
-                value: progress.clamp(0.0, 1.0),
-                minHeight: 6,
+              ClipRRect(
                 borderRadius: BorderRadius.circular(SpendWiseTheme.pillRadius),
-                backgroundColor: Colors.white.withValues(alpha: 0.14),
-                color: color,
+                child: Container(
+                  height: 6,
+                  width: double.infinity,
+                  color: SpendWiseTheme.tonalFill(context),
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(
+                    widthFactor: clamped,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient:
+                            useGradient ? SpendWiseTheme.primaryGradient : null,
+                        color: useGradient ? null : status.color(context),
+                        borderRadius: BorderRadius.circular(
+                          SpendWiseTheme.pillRadius,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
@@ -416,7 +404,6 @@ class _BudgetProgressBar extends StatelessWidget {
   }
 }
 
-/// Single unified horizontal metric strip replacing nested glass boxes.
 class _UnifiedMetricsStrip extends StatelessWidget {
   final String incomeLabel;
   final String incomeAmount;
@@ -432,38 +419,42 @@ class _UnifiedMetricsStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: IntrinsicHeight(
-        child: Row(
-          children: [
-            Expanded(
-              child: _MetricColumn(
-                label: incomeLabel,
-                amount: incomeAmount,
-                icon: Icons.arrow_downward_rounded,
-                iconColor: SpendWiseStatus.onTrack.onDarkColor,
-              ),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final dividerColor =
+        isDark ? SpendWiseTheme.darkOutline : SpendWiseTheme.lightOutline;
+    final scheme = Theme.of(context).colorScheme;
+    final incomeColor = SpendWiseStatus.onTrack.color(context);
+    final expenseColor = SpendWiseStatus.overBudget.color(context);
+
+    return IntrinsicHeight(
+      child: Row(
+        children: [
+          Expanded(
+            child: _MetricColumn(
+              label: incomeLabel,
+              amount: incomeAmount,
+              amountColor: incomeColor,
+              icon: Icons.arrow_downward_rounded,
+              iconColor: incomeColor,
+              iconBg: incomeColor.withValues(alpha: isDark ? 0.18 : 0.12),
             ),
-            Container(
-              width: 0.5,
-              margin: const EdgeInsets.symmetric(horizontal: 12),
-              color: Colors.white.withValues(alpha: 0.16),
+          ),
+          Container(
+            width: 0.5,
+            margin: const EdgeInsets.symmetric(horizontal: 12),
+            color: dividerColor,
+          ),
+          Expanded(
+            child: _MetricColumn(
+              label: expenseLabel,
+              amount: expenseAmount,
+              amountColor: scheme.onSurface,
+              icon: Icons.arrow_upward_rounded,
+              iconColor: expenseColor,
+              iconBg: expenseColor.withValues(alpha: isDark ? 0.18 : 0.12),
             ),
-            Expanded(
-              child: _MetricColumn(
-                label: expenseLabel,
-                amount: expenseAmount,
-                icon: Icons.arrow_upward_rounded,
-                iconColor: const Color(0xFFFDA4AF),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -472,58 +463,68 @@ class _UnifiedMetricsStrip extends StatelessWidget {
 class _MetricColumn extends StatelessWidget {
   final String label;
   final String amount;
+  final Color amountColor;
   final IconData icon;
   final Color iconColor;
+  final Color iconBg;
 
   const _MetricColumn({
     required this.label,
     required this.amount,
+    required this.amountColor,
     required this.icon,
     required this.iconColor,
+    required this.iconBg,
   });
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Semantics(
       container: true,
       label: '$label $amount',
       child: ExcludeSemantics(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           children: [
-            Row(
-              children: [
-                Icon(icon, size: 14, color: iconColor),
-                const SizedBox(width: 5),
-                Expanded(
-                  child: Text(
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
+              child: Icon(icon, size: 14, color: iconColor),
+            ),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.68),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                amount,
-                maxLines: 1,
-                style: SpendWiseTheme.tabular(
-                  const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.3,
+                  const SizedBox(height: 1),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      amount,
+                      maxLines: 1,
+                      style: SpendWiseTheme.tabular(
+                        TextStyle(
+                          color: amountColor,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
           ],

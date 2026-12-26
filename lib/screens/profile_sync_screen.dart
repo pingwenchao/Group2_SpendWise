@@ -7,6 +7,7 @@ import '../theme/spendwise_theme.dart';
 import '../widgets/ios_components.dart';
 import '../widgets/section_header.dart';
 import '../widgets/status_badge.dart';
+import '../widgets/user_avatar.dart';
 import 'settings_screen.dart';
 
 /// Streamlined Profile hub showing:
@@ -61,6 +62,8 @@ class ProfileSyncScreen extends StatelessWidget {
   final VoidCallback? onOpenSettings;
   final void Function(SettingsSubSection section)? onOpenSettingsSection;
   final VoidCallback? onOpenFamilyGroups;
+  final VoidCallback? onEditProfile;
+  final VoidCallback? onOpenExportReports;
   final VoidCallback onManageCategories;
   final Future<void> Function() onSyncNow;
   final Future<void> Function() onExportPdf;
@@ -115,6 +118,8 @@ class ProfileSyncScreen extends StatelessWidget {
     this.onOpenSettings,
     this.onOpenSettingsSection,
     this.onOpenFamilyGroups,
+    this.onEditProfile,
+    this.onOpenExportReports,
     required this.onManageCategories,
     required this.onSyncNow,
     required this.onExportPdf,
@@ -190,137 +195,214 @@ class ProfileSyncScreen extends StatelessWidget {
     );
   }
 
+  void _openExportOptions(BuildContext context) {
+    if (onOpenExportReports != null) {
+      onOpenExportReports!();
+      return;
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetCtx) {
+        final l10n = sheetCtx.l10n;
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(left: 8, bottom: 8),
+                  child: Text(
+                    l10n.profileExportReports,
+                    style: Theme.of(sheetCtx).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                ),
+                ListTile(
+                  leading: const AppleSettingsIconBadge(
+                    icon: Icons.picture_as_pdf_rounded,
+                    color: Color(0xFFE5484D),
+                  ),
+                  title: Text(l10n.profileExportPdfBtn),
+                  onTap: () {
+                    Navigator.of(sheetCtx).pop();
+                    onExportPdf();
+                  },
+                ),
+                ListTile(
+                  leading: const AppleSettingsIconBadge(
+                    icon: Icons.table_chart_rounded,
+                    color: SpendWiseTheme.brandTeal,
+                  ),
+                  title: Text(l10n.profileExportCsvBtn),
+                  onTap: () {
+                    Navigator.of(sheetCtx).pop();
+                    onExportCsv();
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final hasTools = onOpenAiAssistant != null ||
+    final scheme = Theme.of(context).colorScheme;
+    final chevronColor = scheme.onSurfaceVariant.withValues(alpha: 0.45);
+    final localeLabel = switch (localeCode) {
+      'zh' => l10n.profileLangZh,
+      'en' => l10n.profileLangEn,
+      _ => l10n.profileLangSystem,
+    };
+    final modeLabel = isDarkMode ? l10n.commonDarkMode : l10n.commonLightMode;
+    final hasSmartGroup = onOpenFamilyGroups != null ||
+        onOpenAiAssistant != null ||
         onOpenFinancialHealth != null ||
         onOpenBillSplitter != null ||
         onOpenRecurringBills != null;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.profileTitle),
-        actions: [
-          AppleHeaderIconButton(
-            icon: Icons.settings_rounded,
-            tooltip: l10n.settingsTitle,
-            onPressed: () => _openSettings(context),
-          ),
-          const SizedBox(width: 14),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            SpendWiseTheme.pageHorizontalPadding,
-            8,
-            SpendWiseTheme.pageHorizontalPadding,
-            32,
-          ),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildUserCard(context),
-                  const SizedBox(height: 14),
-                  _buildPlanBanner(context),
-                  const SizedBox(height: 14),
-                  _Panel(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Column(
-                      children: [
-                        ListTile(
-                          onTap: () => _openSettings(context),
-                          leading: const AppleSettingsIconBadge(
-                            icon: Icons.settings_rounded,
-                            color: Color(0xFF636366),
-                          ),
-                          title: Text(
-                            l10n.settingsTitle,
-                            style: const TextStyle(
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          subtitle: Text(
-                            l10n.profileSettingsSubtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          trailing: Icon(
-                            Icons.chevron_right_rounded,
-                            size: 20,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant
-                                .withValues(alpha: 0.45),
-                          ),
-                        ),
-                        if (onOpenFamilyGroups != null) ...[
-                          const Divider(indent: 60, endIndent: 16),
+    return DecoratedBox(
+      decoration: SpendWiseTheme.topMistDecoration(context),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          title: Text(l10n.profileTitle),
+        ),
+        body: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              SpendWiseTheme.pageHorizontalPadding,
+              6,
+              SpendWiseTheme.pageHorizontalPadding,
+              32,
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // 1. Tappable User Profile Card (opens EditProfileScreen)
+                    _buildUserCard(context),
+                    const SizedBox(height: 14),
+
+                    // 2. Bright Champagne-Gold Membership Card
+                    _buildPlanBanner(context),
+
+                    // 3. Smart & Collaboration Group
+                    if (hasSmartGroup) ...[
+                      const SizedBox(height: 18),
+                      SectionHeader(title: l10n.profileToolsSection),
+                      _buildToolsPanel(context),
+                    ],
+
+                    // 4. Ledger Tools Group (Categories + Report Export)
+                    const SizedBox(height: 18),
+                    SectionHeader(title: l10n.profileLedgerToolsSection),
+                    _Panel(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Column(
+                        children: [
                           ListTile(
-                            onTap: onOpenFamilyGroups,
+                            onTap: onManageCategories,
                             leading: const AppleSettingsIconBadge(
-                              icon: Icons.group_rounded,
-                              color: Color(0xFF007AFF),
+                              icon: Icons.category_rounded,
+                              color: Color(0xFF0EA5E9),
                             ),
                             title: Text(
-                              l10n.profileFamilyPlaceholderTitle,
+                              l10n.profileManageCategories,
                               style: const TextStyle(
-                                fontSize: 15.5,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            trailing: Icon(
+                              Icons.chevron_right_rounded,
+                              size: 20,
+                              color: chevronColor,
+                            ),
+                          ),
+                          const Divider(indent: 60, endIndent: 16),
+                          ListTile(
+                            onTap: () => _openExportOptions(context),
+                            leading: const AppleSettingsIconBadge(
+                              icon: Icons.ios_share_rounded,
+                              color: Color(0xFF10B981),
+                            ),
+                            title: Text(
+                              l10n.profileExportReports,
+                              style: const TextStyle(
+                                fontSize: 15,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                             subtitle: Text(
-                              '$groupCount',
+                              l10n.profileExportReportsSub(selectedMonthLabel),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (pendingGroupBadgeCount > 0)
-                                  Padding(
-                                    padding: const EdgeInsets.only(right: 6),
-                                    child: Badge.count(
-                                      count: pendingGroupBadgeCount,
-                                    ),
-                                  ),
-                                Icon(
-                                  Icons.chevron_right_rounded,
-                                  size: 20,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant
-                                      .withValues(alpha: 0.45),
-                                ),
-                              ],
+                            trailing: Icon(
+                              Icons.chevron_right_rounded,
+                              size: 20,
+                              color: chevronColor,
                             ),
                           ),
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                  if (hasTools) ...[
-                    const SizedBox(height: 14),
-                    SectionHeader(title: l10n.profileToolsSection),
-                    _buildToolsPanel(context),
-                  ],
-                  const SizedBox(height: 22),
-                  _buildSignOutButton(context),
-                  const SizedBox(height: 14),
-                  Text(
-                    l10n.appFooterVersion,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+
+                    // 5. Settings placed cleanly at the BOTTOM
+                    const SizedBox(height: 16),
+                    _Panel(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: ListTile(
+                        onTap: () => _openSettings(context),
+                        leading: const AppleSettingsIconBadge(
+                          icon: Icons.settings_rounded,
+                          color: Color(0xFF636366),
                         ),
-                  ),
-                ],
+                        title: Text(
+                          l10n.settingsTitle,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: Text(
+                          '$localeLabel · $currencyCode · $modeLabel',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: Icon(
+                          Icons.chevron_right_rounded,
+                          size: 20,
+                          color: chevronColor,
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 22),
+                    _buildSignOutButton(context),
+                    const SizedBox(height: 14),
+                    Text(
+                      l10n.appFooterVersion,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -345,73 +427,103 @@ class ProfileSyncScreen extends StatelessWidget {
             ? SpendWiseStatus.onTrack.color(context)
             : SpendWiseStatus.nearLimit.color(context));
 
+    final subtitle = (profile?.bio ?? '').trim().isNotEmpty
+        ? profile!.bio!.trim()
+        : (email.isEmpty ? l10n.profileNotSignedIn : email);
+
     return _Panel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              _InitialsAvatar(name: name),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+      padding: EdgeInsets.zero,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(SpendWiseTheme.cardRadius),
+          onTap: profile == null
+              ? null
+              : () {
+                  if (onEditProfile != null) {
+                    onEditProfile!();
+                  } else {
+                    showDialog<void>(
+                      context: context,
+                      builder: (_) => _EditNameDialog(
+                        initialName: profile.name,
+                        onSave: onUpdateName,
+                      ),
+                    );
+                  }
+                },
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
                   children: [
-                    Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
+                    UserAvatar(
+                      name: name,
+                      avatarPreset: profile?.avatarPreset,
+                      avatarBase64: profile?.avatarBase64,
+                      size: 54,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.3,
+                                  ),
+                                ),
+                              ),
+                              if (profile != null && profile.emailVerified) ...[
+                                const SizedBox(width: 5),
+                                Icon(
+                                  Icons.verified_rounded,
+                                  size: 16,
+                                  color: SpendWiseStatus.onTrack.color(context),
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontSize: 13,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      email.isEmpty ? l10n.profileNotSignedIn : email,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
+                    if (profile != null)
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: scheme.onSurfaceVariant.withValues(alpha: 0.45),
                       ),
-                    ),
                   ],
                 ),
-              ),
-              if (profile != null)
-                IconButton(
-                  tooltip: l10n.profileEditName,
-                  onPressed: () => showDialog<void>(
-                    context: context,
-                    builder: (_) => _EditNameDialog(
-                      initialName: profile.name,
-                      onSave: onUpdateName,
-                    ),
-                  ),
-                  icon: Icon(
-                    Icons.edit_rounded,
-                    size: 20,
-                    semanticLabel: l10n.profileEditName,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              _PlanPill(planTier: _planTier),
-              if (profile != null)
-                profile.emailVerified
-                    ? StatusBadge(
-                        label: l10n.profileEmailVerified,
-                        icon: Icons.verified_rounded,
-                        color: SpendWiseStatus.onTrack.color(context),
-                      )
-                    : InkWell(
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _PlanPill(planTier: _planTier),
+                    if (profile != null && !profile.emailVerified)
+                      InkWell(
                         borderRadius: BorderRadius.circular(999),
                         onTap: () => _openSettings(
                           context,
@@ -423,29 +535,32 @@ class ProfileSyncScreen extends StatelessWidget {
                           color: SpendWiseStatus.nearLimit.color(context),
                         ),
                       ),
-              InkWell(
-                borderRadius: BorderRadius.circular(999),
-                onTap: () => _openSettings(
-                  context,
-                  section: SettingsSubSection.sync,
+                    InkWell(
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: () => _openSettings(
+                        context,
+                        section: SettingsSubSection.sync,
+                      ),
+                      child: StatusBadge(
+                        label: isSyncing
+                            ? l10n.profileSyncing
+                            : (syncErrorMessage != null
+                                ? l10n.commonOffline
+                                : formattedLastSynced),
+                        icon: isSyncing
+                            ? Icons.sync_rounded
+                            : (isOnline
+                                ? Icons.cloud_done_rounded
+                                : Icons.cloud_off_rounded),
+                        color: syncColor,
+                      ),
+                    ),
+                  ],
                 ),
-                child: StatusBadge(
-                  label: isSyncing
-                      ? l10n.profileSyncing
-                      : (syncErrorMessage != null
-                          ? l10n.commonOffline
-                          : formattedLastSynced),
-                  icon: isSyncing
-                      ? Icons.sync_rounded
-                      : (isOnline
-                          ? Icons.cloud_done_rounded
-                          : Icons.cloud_off_rounded),
-                  color: syncColor,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -454,25 +569,17 @@ class ProfileSyncScreen extends StatelessWidget {
 
   Widget _buildPlanBanner(BuildContext context) {
     final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final amberFg = isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
+    final amberBg =
+        isDark ? const Color(0x2EF59E0B) : const Color(0xFFFFF5E5);
     final currentTier = _planTier;
     final changeTier = onChangePlanTier;
 
     return Container(
-      decoration: BoxDecoration(
-        gradient: SpendWiseTheme.proBannerGradient,
-        borderRadius: BorderRadius.circular(SpendWiseTheme.cardRadius),
-        border: Border.all(
-          color: const Color(0xFFFCD34D).withValues(alpha: 0.16),
-          width: 0.7,
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x18000000),
-            blurRadius: 18,
-            offset: Offset(0, 6),
-          ),
-        ],
-      ),
+      decoration: SpendWiseTheme.proAuroraDecoration(context),
       clipBehavior: Clip.antiAlias,
       child: Material(
         type: MaterialType.transparency,
@@ -487,16 +594,16 @@ class ProfileSyncScreen extends StatelessWidget {
                 child: Row(
                   children: [
                     Container(
-                      width: 40,
-                      height: 40,
+                      width: 38,
+                      height: 38,
                       decoration: BoxDecoration(
-                        color: SpendWiseTheme.warmGold.withValues(alpha: 0.20),
-                        borderRadius: BorderRadius.circular(12),
+                        color: amberBg,
+                        borderRadius: BorderRadius.circular(11),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.workspace_premium_rounded,
-                        color: Color(0xFFFCD34D),
-                        size: 22,
+                        color: amberFg,
+                        size: 21,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -506,54 +613,52 @@ class ProfileSyncScreen extends StatelessWidget {
                         children: [
                           Text(
                             l10n.plansTitle,
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: scheme.onSurface,
                               fontSize: 15,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                           Text(
                             l10n.plansActiveTier(
                               currentTier.localizedName(l10n),
                             ),
-                            style: const TextStyle(
-                              color: SpendWiseTheme.mintOnGradient,
+                            style: TextStyle(
+                              color: scheme.onSurfaceVariant,
                               fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.chevron_right_rounded,
-                      color: Colors.white,
+                      color: amberFg,
+                      size: 20,
                     ),
                   ],
                 ),
               ),
               if (user != null) ...[
                 const SizedBox(height: 10),
-                Row(
-                  children: [
-                    for (int i = 0; i < PlanTier.values.length; i++) ...[
-                      if (i > 0) const SizedBox(width: 6),
-                      Expanded(
-                        child: _MiniTierPillButton(
-                          label: PlanTier.values[i].localizedName(l10n),
-                          selected: currentTier == PlanTier.values[i],
-                          onTap: () {
-                            final next = PlanTier.values[i];
-                            if (changeTier != null) {
-                              changeTier(next);
-                            } else {
-                              onTogglePro(next.isProOrAbove);
-                            }
-                          },
-                        ),
-                      ),
-                    ],
+                AppleSegmentedControl<PlanTier>(
+                  height: 36,
+                  value: currentTier,
+                  activeLabelColor: currentTier == PlanTier.free
+                      ? scheme.onSurface
+                      : amberFg,
+                  segments: [
+                    for (final tier in PlanTier.values)
+                      (value: tier, label: tier.localizedName(l10n)),
                   ],
+                  onChanged: (next) {
+                    if (changeTier != null) {
+                      changeTier(next);
+                    } else {
+                      onTogglePro(next.isProOrAbove);
+                    }
+                  },
                 ),
               ],
             ],
@@ -563,52 +668,88 @@ class ProfileSyncScreen extends StatelessWidget {
     );
   }
 
-  // 3. Smart Tools Panel -----------------------------------------------------
+  // 3. Smart & Collaboration Panel -------------------------------------------
 
   Widget _buildToolsPanel(BuildContext context) {
     final l10n = context.l10n;
-    const titleStyle = TextStyle(fontSize: 15, fontWeight: FontWeight.w700);
+    final chevronColor =
+        Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.45);
+    const titleStyle = TextStyle(fontSize: 15, fontWeight: FontWeight.w600);
     final rows = <Widget>[
+      if (onOpenFamilyGroups != null)
+        ListTile(
+          onTap: onOpenFamilyGroups,
+          leading: const AppleSettingsIconBadge(
+            icon: Icons.group_rounded,
+            color: Color(0xFF007AFF),
+          ),
+          title: Text(l10n.profileFamilyPlaceholderTitle, style: titleStyle),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (pendingGroupBadgeCount > 0)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Badge.count(count: pendingGroupBadgeCount),
+                )
+              else if (groupCount > 0)
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: Text(
+                    '$groupCount',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                  ),
+                ),
+              Icon(Icons.chevron_right_rounded, size: 20, color: chevronColor),
+            ],
+          ),
+        ),
       if (onOpenAiAssistant != null)
         ListTile(
           onTap: onOpenAiAssistant,
-          leading: _IconBox(
+          leading: const AppleSettingsIconBadge(
             icon: Icons.auto_awesome_rounded,
-            color: SpendWiseTheme.warmGold,
+            color: Color(0xFFFF9500),
           ),
           title: Text(l10n.aiProfileTileTitle, style: titleStyle),
           subtitle: aiUsageSubtitle != null ? Text(aiUsageSubtitle!) : null,
-          trailing: const Icon(Icons.chevron_right_rounded),
+          trailing:
+              Icon(Icons.chevron_right_rounded, size: 20, color: chevronColor),
         ),
       if (onOpenFinancialHealth != null)
         ListTile(
           onTap: onOpenFinancialHealth,
-          leading: _IconBox(
+          leading: const AppleSettingsIconBadge(
             icon: Icons.health_and_safety_rounded,
             color: SpendWiseTheme.brandTeal,
           ),
           title: Text(l10n.healthTitle, style: titleStyle),
-          trailing: const Icon(Icons.chevron_right_rounded),
+          trailing:
+              Icon(Icons.chevron_right_rounded, size: 20, color: chevronColor),
         ),
       if (onOpenBillSplitter != null)
         ListTile(
           onTap: onOpenBillSplitter,
-          leading: const _IconBox(
+          leading: const AppleSettingsIconBadge(
             icon: Icons.receipt_long_rounded,
-            color: Color(0xFF3B82F6),
+            color: Color(0xFF5856D6),
           ),
           title: Text(l10n.splitterTitle, style: titleStyle),
-          trailing: const Icon(Icons.chevron_right_rounded),
+          trailing:
+              Icon(Icons.chevron_right_rounded, size: 20, color: chevronColor),
         ),
       if (onOpenRecurringBills != null)
         ListTile(
           onTap: onOpenRecurringBills,
-          leading: const _IconBox(
+          leading: const AppleSettingsIconBadge(
             icon: Icons.event_repeat_rounded,
             color: Color(0xFFF59E0B),
           ),
           title: Text(l10n.recurringTitle, style: titleStyle),
-          trailing: const Icon(Icons.chevron_right_rounded),
+          trailing:
+              Icon(Icons.chevron_right_rounded, size: 20, color: chevronColor),
         ),
     ];
 
@@ -617,7 +758,7 @@ class ProfileSyncScreen extends StatelessWidget {
       child: Column(
         children: [
           for (int i = 0; i < rows.length; i++) ...[
-            if (i > 0) const Divider(indent: 68, endIndent: 16),
+            if (i > 0) const Divider(indent: 60, endIndent: 16),
             rows[i],
           ],
         ],
@@ -706,95 +847,6 @@ class _Panel extends StatelessWidget {
       child: Material(
         type: MaterialType.transparency,
         child: Padding(padding: padding, child: child),
-      ),
-    );
-  }
-}
-
-class _IconBox extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-
-  const _IconBox({required this.icon, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return AppleSettingsIconBadge(icon: icon, color: color);
-  }
-}
-
-class _InitialsAvatar extends StatelessWidget {
-  final String name;
-
-  const _InitialsAvatar({required this.name});
-
-  String get _initials {
-    final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
-    if (words.isEmpty) return '?';
-    return words.take(2).map((w) => w.characters.first).join().toUpperCase();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: Container(
-        width: 56,
-        height: 56,
-        alignment: Alignment.center,
-        decoration: const BoxDecoration(
-          gradient: SpendWiseTheme.heroGradient,
-          shape: BoxShape.circle,
-        ),
-        child: Text(
-          _initials,
-          textScaler: TextScaler.noScaling,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MiniTierPillButton extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _MiniTierPillButton({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected ? const Color(0xFFFCD34D) : Colors.white12,
-      borderRadius: BorderRadius.circular(999),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
-          child: Center(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                label,
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: selected ? SpendWiseTheme.deepEmerald : Colors.white,
-                ),
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

@@ -254,23 +254,21 @@ class _CenterAddIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 160),
-      width: 34,
-      height: 34,
+      width: 38,
+      height: 38,
       decoration: BoxDecoration(
-        color: color,
+        gradient: SpendWiseTheme.primaryGradient,
         shape: BoxShape.circle,
-        boxShadow: selected
-            ? [
-                BoxShadow(
-                  color: color.withValues(alpha: 0.35),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
-                ),
-              ]
-            : null,
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: selected ? 0.42 : 0.28),
+            blurRadius: selected ? 14 : 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       alignment: Alignment.center,
-      child: Icon(Icons.add_rounded, color: onColor, size: 20),
+      child: Icon(Icons.add_rounded, color: onColor, size: 21),
     );
   }
 }
