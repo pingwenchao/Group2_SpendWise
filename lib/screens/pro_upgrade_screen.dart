@@ -416,25 +416,40 @@ class _ComparisonTable extends StatelessWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final unlimited = l10n.commonUnlimited;
+    final unlimitedCalls = l10n.quotaUnlimitedCalls;
 
     final rows = <(String, String, String, String)>[
-      (l10n.plansFeatCloudSync, '50', unlimited, unlimited),
+      (
+        l10n.plansFeatCloudSync,
+        l10n.plansRecordsCount(50),
+        l10n.plansUnlimitedRecords,
+        l10n.plansUnlimitedRecords,
+      ),
       (l10n.plansFeatCsv, '✓', '✓', '✓'),
       (l10n.plansFeatPdf, '—', '✓', '✓'),
-      (l10n.plansFeatGoals, '1', '5', unlimited),
-      (l10n.plansFeatRecurring, '2', unlimited, unlimited),
+      (
+        l10n.plansFeatGoals,
+        l10n.plansGoalsCount(1),
+        l10n.plansGoalsCount(5),
+        l10n.plansUnlimitedGoals,
+      ),
+      (
+        l10n.plansFeatRecurring,
+        l10n.plansRulesCount(2),
+        l10n.plansUnlimitedRules,
+        l10n.plansUnlimitedRules,
+      ),
       (
         l10n.plansFeatAiChat,
         l10n.plansPerMonthShort(3),
         l10n.plansPerMonthShort(30),
-        unlimited,
+        unlimitedCalls,
       ),
       (
         l10n.plansFeatAiScan,
         l10n.plansPerMonthShort(2),
         l10n.plansPerMonthShort(15),
-        unlimited,
+        unlimitedCalls,
       ),
       (l10n.plansFeatAnomalyAi, '—', '—', '✓'),
       (l10n.plansFeatAlerts, '—', '✓', '✓'),
@@ -442,7 +457,7 @@ class _ComparisonTable extends StatelessWidget {
     ];
 
     final colWidth =
-        (MediaQuery.textScalerOf(context).scale(12) * 4.4).clamp(54.0, 72.0);
+        (MediaQuery.textScalerOf(context).scale(12) * 4.6).clamp(56.0, 76.0);
 
     Widget buildCell(String text, {Color? color, bool bold = false}) {
       return Padding(
@@ -459,6 +474,56 @@ class _ComparisonTable extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      );
+    }
+
+    Widget buildTierHeader(
+      String title, {
+      String? badge,
+      Color? color,
+      Color? badgeBg,
+    }) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                title,
+                maxLines: 1,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            if (badge != null) ...[
+              const SizedBox(height: 3),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                decoration: BoxDecoration(
+                  color: badgeBg,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    badge,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w800,
+                      color: color,
+                      height: 1.1,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
         ),
       );
     }
@@ -506,12 +571,18 @@ class _ComparisonTable extends StatelessWidget {
                 fontWeight: FontWeight.w800,
               ),
             ),
-            buildCell(l10n.planFreeName, bold: true),
-            buildCell(l10n.planProName, color: colors.primary, bold: true),
-            buildCell(
+            buildTierHeader(l10n.planFreeName),
+            buildTierHeader(
+              l10n.planProName,
+              badge: l10n.plansBadgeRecommended,
+              color: colors.primary,
+              badgeBg: colors.primary.withValues(alpha: 0.16),
+            ),
+            buildTierHeader(
               l10n.planUltraName,
+              badge: l10n.plansBadgeAllIn,
               color: SpendWiseTheme.warmGold,
-              bold: true,
+              badgeBg: SpendWiseTheme.warmGold.withValues(alpha: 0.18),
             ),
           ),
           for (final (label, free, pro, ultra) in rows) ...[

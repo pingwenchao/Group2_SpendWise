@@ -17,7 +17,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appFooterVersion =>
-      'SpendWise v3.0.1 · Offline-First Personal Finance';
+      'SpendWise v3.0.2 · Offline-First Personal Finance';
 
   @override
   String get navHome => 'Home';
@@ -2275,4 +2275,104 @@ class AppLocalizationsEn extends AppLocalizations {
   String plansPerMonthShort(int count) {
     return '$count/mo';
   }
+
+  @override
+  String get quotaUnlimitedCalls => 'Unlimited';
+
+  @override
+  String quotaLeftShort(int remaining, int limit) {
+    return '$remaining/$limit left';
+  }
+
+  @override
+  String get aiProfileUnlimitedSub => 'Unlimited AI chat & receipt scans';
+
+  @override
+  String aiProfileRemainingSub(
+    int chatLeft,
+    int chatMax,
+    int scanLeft,
+    int scanMax,
+  ) {
+    return 'Left this mo: $chatLeft/$chatMax chats · $scanLeft/$scanMax scans';
+  }
+
+  @override
+  String settingsAiUnlimitedSub(String entries) {
+    return 'Unlimited AI · $entries';
+  }
+
+  @override
+  String settingsAiRemainingSub(int chatLeft, int scanLeft, String entries) {
+    return 'AI left: $chatLeft chats / $scanLeft scans · $entries';
+  }
+
+  @override
+  String recurringCountTotal(int count) {
+    return '$count rules';
+  }
+
+  @override
+  String recurringCountLimit(int used, int max) {
+    return '$used/$max rules';
+  }
+
+  @override
+  String goalsCountTotal(int count) {
+    return '$count active';
+  }
+
+  @override
+  String goalsCountLimit(int used, int max) {
+    return '$used/$max goals';
+  }
+
+  @override
+  String get plansBadgeRecommended => 'Popular';
+
+  @override
+  String get plansBadgeAllIn => 'All-in';
+
+  @override
+  String plansRecordsCount(int count) {
+    return '$count records';
+  }
+
+  @override
+  String get plansUnlimitedRecords => 'Unlimited';
+
+  @override
+  String plansGoalsCount(int count) {
+    return '$count';
+  }
+
+  @override
+  String get plansUnlimitedGoals => 'Unlimited';
+
+  @override
+  String plansRulesCount(int count) {
+    return '$count';
+  }
+
+  @override
+  String get plansUnlimitedRules => 'Unlimited';
+
+  @override
+  String aiChatQuotaChip(String label) {
+    return 'Chat: $label';
+  }
+
+  @override
+  String aiScanQuotaChip(String label) {
+    return 'Scan: $label';
+  }
+
+  @override
+  String get aiOfflineTapHint => 'Offline · Tap to set Key';
+
+  @override
+  String get aiCopyReply => 'Copy reply';
+
+  @override
+  String get aiReplyCopied => 'Reply copied to clipboard.';
 }

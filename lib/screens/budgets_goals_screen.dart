@@ -246,8 +246,8 @@ class BudgetsGoalsScreen extends StatelessWidget {
                       final count = vm.savingsGoals.length;
                       final canAdd = limits.canCreateGoal(count);
                       final quotaSuffix = maxGoals == null
-                          ? ' (${l10n.commonUnlimited})'
-                          : ' (${l10n.goalsQuotaCount(count, maxGoals)})';
+                          ? ' (${l10n.goalsCountTotal(count)})'
+                          : ' (${l10n.goalsCountLimit(count, maxGoals)})';
 
                       void handleNewGoal() {
                         if (!canAdd) {

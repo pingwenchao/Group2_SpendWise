@@ -34,6 +34,7 @@ class SettingsViewData {
   final int monthEntryCount;
   final int activeTransactionCount;
   final String? aiUsageSubtitle;
+  final String? aiSettingsSubtitle;
   final bool isDarkMode;
   final String? localeCode;
   final String currencyCode;
@@ -78,6 +79,7 @@ class SettingsViewData {
     required this.monthEntryCount,
     this.activeTransactionCount = 0,
     this.aiUsageSubtitle,
+    this.aiSettingsSubtitle,
     required this.isDarkMode,
     this.localeCode,
     this.currencyCode = CurrencyCatalog.defaultCode,
@@ -172,9 +174,10 @@ class SettingsScreen extends StatelessWidget {
                 QuotaService.freeMaxCloudSyncTransactions);
 
     final aiEntries = l10n.commonEntriesCount(data.monthEntryCount);
-    final aiSubtitle = data.aiUsageSubtitle != null
-        ? '${data.aiUsageSubtitle} · $aiEntries'
-        : aiEntries;
+    final aiSubtitle = data.aiSettingsSubtitle ??
+        (data.aiUsageSubtitle != null
+            ? '${data.aiUsageSubtitle} · $aiEntries'
+            : aiEntries);
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTitle)),
@@ -247,7 +250,7 @@ class SettingsScreen extends StatelessWidget {
                       icon: Icons.info_outline_rounded,
                       iconColor: const Color(0xFF636366),
                       title: l10n.settingsCatDataAbout,
-                      subtitle: 'v3.0.1 · ${lang.toUpperCase()}',
+                      subtitle: 'v3.0.2 · ${lang.toUpperCase()}',
                       onTap: () =>
                           _openSection(context, SettingsSubSection.dataAbout),
                     ),
@@ -969,13 +972,13 @@ class SettingsSubScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'SpendWise v3.0.1',
+                          'SpendWise v3.0.2',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                         Text(
-                          'Build 14 · Flutter + SQLite + Firebase',
+                          'Build 15 · Flutter + SQLite + Firebase',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),

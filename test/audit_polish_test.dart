@@ -21,6 +21,7 @@ import 'package:spendwise/models/user_profile.dart';
 import 'package:spendwise/screens/ai_assistant_screen.dart';
 import 'package:spendwise/screens/dashboard_screen.dart';
 import 'package:spendwise/screens/financial_health_screen.dart';
+import 'package:spendwise/screens/profile_sync_screen.dart';
 import 'package:spendwise/screens/recurring_bills_screen.dart';
 import 'package:spendwise/services/ai_advisor_service.dart';
 import 'package:spendwise/services/exchange_rate_service.dart';
@@ -31,6 +32,7 @@ import 'package:spendwise/theme/spendwise_theme.dart';
 import 'package:spendwise/viewmodels/finance_viewmodel.dart';
 import 'package:spendwise/viewmodels/settings_viewmodel.dart';
 import 'package:spendwise/viewmodels/sync_viewmodel.dart';
+import 'package:spendwise/widgets/ios_components.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -353,9 +355,9 @@ void main() {
 
     await tester.tap(find.text('How much did I spend this month?'));
     await tester.pumpAndSettle();
-    // Offline fallback must keep quota at 0/3.
+    // Offline fallback must keep remaining quota at 3/3 left (0 used).
     expect(quota.currentSnapshot?.aiChatsUsed, 0);
-    expect(find.text('0/3'), findsOneWidget);
+    expect(find.text('3/3 left'), findsOneWidget);
   });
 
   for (final lang in ['en', 'zh']) {
@@ -391,7 +393,6 @@ void main() {
               onOpenFinancialHealth: () {},
               onOpenBillSplitter: () {},
               onOpenRecurringBills: () {},
-              onOpenSettings: () {},
             ),
           ),
         ),
@@ -523,6 +524,230 @@ void main() {
 
     expect(capturedOverrideKey, 'custom-health-key');
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('v3.0.2: SpendWiseBrandMark paints Option A cleanly in Light & Dark themes',
+      (tester) async {
+    for (final isDark in [false, true]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: isDark ? SpendWiseTheme.dark() : SpendWiseTheme.light(),
+          home: const Scaffold(
+            body: Center(
+              child: SpendWiseBrandMark(size: 48),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(SpendWiseBrandMark), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('v3.0.2: AiAssistantScreen offline pill opens BYOK dialog & reply bubble shows Copy',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    final repo = FakeSpendWiseRepository();
+    final financeVm = FinanceViewModel(repository: repo);
+    final settingsVm = SettingsViewModel(
+      prefsService: PrefsService(),
+      exchangeRateService: ExchangeRateService(remoteFetcher: () async => {'MYR': 1.0}),
+    );
+    final quota = QuotaService(prefsService: PrefsService());
+    final tts = _FakeTtsSummaryService();
+    addTearDown(financeVm.dispose);
+    addTearDown(settingsVm.dispose);
+    addTearDown(quota.dispose);
+    addTearDown(tts.dispose);
+
+    const ultraUser = UserProfile(
+      uid: 'uid_ai_v302',
+      name: 'Ultra',
+      email: 'u@upm.edu.my',
+      planTier: PlanTier.ultra,
+      updatedAt: 1,
+    );
+    await financeVm.bindUser(ultraUser.uid);
+    await quota.loadForUser(ultraUser);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: financeVm),
+          ChangeNotifierProvider.value(value: settingsVm),
+          ChangeNotifierProvider.value(value: quota),
+          ChangeNotifierProvider<TtsSummaryService>.value(value: tts),
+        ],
+        child: MaterialApp(
+          theme: SpendWiseTheme.light(),
+          locale: const Locale('zh'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: AiAssistantScreen(
+            user: ultraUser,
+            aiService: AiAdvisorService(defaultApiKey: ''),
+            onOpenPlans: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('不限次'), findsOneWidget);
+    expect(find.text('对话：不限次'), findsOneWidget);
+    expect(find.text('识图：不限次'), findsOneWidget);
+
+    // Tapping the offline pill opens the BYOK key dialog directly.
+    await tester.tap(find.text('离线模式 · 点此配置 Key'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gemini API Key（选填）'), findsOneWidget);
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+
+    // Send a quick prompt -> offline reply bubble displays Copy button.
+    await tester.tap(find.text('这个月一共花了多少？'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.copy_rounded), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('v3.0.2: FinancialHealthScreen Mint Aura hero renders cleanly (EN & ZH)',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    final repo = FakeSpendWiseRepository();
+    final financeVm = FinanceViewModel(repository: repo);
+    final settingsVm = SettingsViewModel(
+      prefsService: PrefsService(),
+      exchangeRateService: ExchangeRateService(remoteFetcher: () async => {'MYR': 1.0}),
+    );
+    final quota = QuotaService(prefsService: PrefsService());
+    final tts = _FakeTtsSummaryService();
+    addTearDown(financeVm.dispose);
+    addTearDown(settingsVm.dispose);
+    addTearDown(quota.dispose);
+    addTearDown(tts.dispose);
+
+    const user = UserProfile(
+      uid: 'uid_health_v302',
+      name: 'Ping',
+      email: 'p@upm.edu.my',
+      planTier: PlanTier.pro,
+      updatedAt: 1,
+    );
+    await financeVm.bindUser(user.uid);
+
+    for (final lang in ['en', 'zh']) {
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: financeVm),
+            ChangeNotifierProvider.value(value: settingsVm),
+            ChangeNotifierProvider.value(value: quota),
+            ChangeNotifierProvider<TtsSummaryService>.value(value: tts),
+          ],
+          child: MaterialApp(
+            theme: SpendWiseTheme.light(),
+            locale: Locale(lang),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: FinancialHealthScreen(
+              user: user,
+              aiService: AiAdvisorService(defaultApiKey: ''),
+              onOpenPlans: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('/100'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('v3.0.2: RecurringBillsScreen Ultra shows count instead of Unlimited',
+      (tester) async {
+    final repo = FakeSpendWiseRepository();
+    final financeVm = FinanceViewModel(repository: repo);
+    addTearDown(financeVm.dispose);
+    await financeVm.bindUser('uid_rec_ultra');
+
+    for (final (lang, expected) in [('en', '0 rules'), ('zh', '共 0 条')]) {
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: financeVm,
+          child: MaterialApp(
+            theme: SpendWiseTheme.light(),
+            locale: Locale(lang),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: const RecurringBillsScreen(planTier: PlanTier.ultra),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(expected), findsOneWidget);
+      expect(find.text('Unlimited'), findsNothing);
+      expect(find.text('无限制'), findsNothing);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('v3.0.2: ProfileSyncScreen plan badge tap invokes onOpenProUpgrade',
+      (tester) async {
+    int opened = 0;
+    const user = UserProfile(
+      uid: 'uid_prof_tap',
+      name: 'Ping',
+      email: 'p@upm.edu.my',
+      planTier: PlanTier.ultra,
+      updatedAt: 1,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SpendWiseTheme.light(),
+        locale: const Locale('zh'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: ProfileSyncScreen(
+          user: user,
+          isFirebaseBacked: true,
+          isOnline: true,
+          formattedLastSynced: '刚刚',
+          selectedMonthLabel: '2026年12月',
+          monthEntryCount: 5,
+          isDarkMode: false,
+          onUpdateName: (_) async {},
+          onSendEmailVerification: () async {},
+          onReloadVerification: () async {},
+          onToggleDarkMode: (_) {},
+          onTogglePro: (_) {},
+          onToggleSyncThumbnails: (_) {},
+          onOpenProUpgrade: () => opened++,
+          onManageCategories: () {},
+          onSyncNow: () async {},
+          onExportPdf: () async {},
+          onExportCsv: () async {},
+          onSignOut: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ULTRA'));
+    await tester.pumpAndSettle();
+    expect(opened, 1);
   });
 }
 

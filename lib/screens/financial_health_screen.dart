@@ -162,15 +162,10 @@ class _FinancialHealthScreenState extends State<FinancialHealthScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 1. Score Hero Card
+                  // 1. Score Hero Card (Mint Aura)
                   Container(
                     padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      gradient: SpendWiseTheme.heroGradient,
-                      borderRadius:
-                          BorderRadius.circular(SpendWiseTheme.cardRadius),
-                      boxShadow: SpendWiseTheme.softCardShadow,
-                    ),
+                    decoration: SpendWiseTheme.heroAuroraDecoration(context),
                     child: Row(
                       children: [
                         SizedBox(
@@ -185,17 +180,35 @@ class _FinancialHealthScreenState extends State<FinancialHealthScreen> {
                                   value: (report.totalScore / 100.0)
                                       .clamp(0.0, 1.0),
                                   strokeWidth: 8,
-                                  backgroundColor: Colors.white24,
-                                  color: const Color(0xFFFFD572),
+                                  strokeCap: StrokeCap.round,
+                                  backgroundColor:
+                                      SpendWiseTheme.tonalFill(context),
+                                  color: scoreColor,
                                 ),
                               ),
-                              Text(
-                                '${report.totalScore}',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 26,
-                                  fontWeight: FontWeight.w800,
-                                ),
+                              Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    '${report.totalScore}',
+                                    style: SpendWiseTheme.tabular(
+                                      TextStyle(
+                                        color: scheme.onSurface,
+                                        fontSize: 25,
+                                        height: 1.0,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    '/100',
+                                    style: TextStyle(
+                                      color: scheme.onSurfaceVariant,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -210,27 +223,50 @@ class _FinancialHealthScreenState extends State<FinancialHealthScreen> {
                                   report.monthKey,
                                   localeCode: lang,
                                 ),
-                                style: const TextStyle(
-                                  color: SpendWiseTheme.mintOnGradient,
+                                style: TextStyle(
+                                  color: scheme.onSurfaceVariant,
                                   fontSize: 12,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 l10n.healthGradeLabel(report.grade),
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                style: TextStyle(
+                                  color: scheme.onSurface,
                                   fontSize: 22,
+                                  letterSpacing: -0.4,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${report.totalScore} / 100',
-                                style: const TextStyle(
-                                  color: Colors.white70,
-                                  fontWeight: FontWeight.w700,
+                              const SizedBox(height: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: (forecast.isProjectedOverLimit
+                                          ? SpendWiseStatus.overBudget
+                                              .color(context)
+                                          : SpendWiseStatus.onTrack
+                                              .color(context))
+                                      .withValues(alpha: 0.13),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  forecast.isProjectedOverLimit
+                                      ? l10n.healthPaceOver
+                                      : l10n.healthPaceOk,
+                                  style: TextStyle(
+                                    color: forecast.isProjectedOverLimit
+                                        ? SpendWiseStatus.overBudget
+                                            .color(context)
+                                        : SpendWiseStatus.onTrack
+                                            .color(context),
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
                             ],

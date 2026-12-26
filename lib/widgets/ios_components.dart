@@ -189,9 +189,9 @@ class AppleSegmentedControl<T> extends StatelessWidget {
   }
 }
 
-/// Unified SpendWise Mint Aura brand mark shared across Dashboard header,
-/// Auth screen, AdaptiveShell rail, Settings About card, Splash screen,
-/// and mirrored by the Android adaptive launcher icon.
+/// Unified SpendWise Option A brand mark (Apple Wallet layered emerald wallet)
+/// shared across Dashboard header, Auth screen, AdaptiveShell rail, Settings
+/// About card, Splash screen, and mirrored 1:1 by the Android adaptive icon.
 class SpendWiseBrandMark extends StatelessWidget {
   final double size;
   final double? borderRadius;
@@ -206,31 +206,154 @@ class SpendWiseBrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = borderRadius ?? (size * 0.31);
+    final radius = borderRadius ?? (size * 0.28);
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        gradient: SpendWiseTheme.primaryGradient,
         borderRadius: BorderRadius.circular(radius),
         boxShadow: showShadow
             ? [
                 BoxShadow(
-                  color: const Color(0xFF00A86B).withValues(alpha: 0.28),
-                  blurRadius: size * 0.32,
+                  color: const Color(0xFF044E3B).withValues(alpha: 0.28),
+                  blurRadius: size * 0.34,
                   offset: Offset(0, size * 0.12),
                 ),
               ]
             : null,
       ),
-      alignment: Alignment.center,
-      child: Icon(
-        Icons.account_balance_wallet_rounded,
-        color: Colors.white,
-        size: size * 0.54,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: CustomPaint(
+          size: Size.square(size),
+          painter: const _SpendWiseBrandMarkPainter(),
+        ),
       ),
     );
   }
+}
+
+class _SpendWiseBrandMarkPainter extends CustomPainter {
+  const _SpendWiseBrandMarkPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scale = size.width / 108.0;
+    canvas.save();
+    canvas.scale(scale, scale);
+
+    const bounds = Rect.fromLTWH(0, 0, 108, 108);
+
+    // 1. Velvet emerald linear gradient
+    final bgPaint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF044E3B), Color(0xFF059669), Color(0xFF10B981)],
+        stops: [0.0, 0.52, 1.0],
+      ).createShader(bounds);
+    canvas.drawRect(bounds, bgPaint);
+
+    // 2. Soft top-left mint radial glow
+    final glowPaint = Paint()
+      ..shader = RadialGradient(
+        center: const Alignment(-0.56, -0.72),
+        radius: 1.44,
+        colors: [
+          const Color(0xFF6EE7B7).withValues(alpha: 0.34),
+          const Color(0xFF059669).withValues(alpha: 0.0),
+        ],
+      ).createShader(bounds);
+    canvas.drawRect(bounds, glowPaint);
+
+    // 3. Soft wallet drop shadow
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(25, 40, 56, 41),
+        const Radius.circular(11),
+      ),
+      Paint()..color = const Color(0xFF022C22).withValues(alpha: 0.28),
+    );
+
+    // 4. Back tilted mint card (-7 deg around 50, 38)
+    canvas.save();
+    canvas.translate(50, 38);
+    canvas.rotate(-7 * 3.141592653589793 / 180.0);
+    canvas.translate(-50, -38);
+    const mintRect = Rect.fromLTWH(30, 25, 42, 24);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(mintRect, const Radius.circular(5.5)),
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFD1FAE5), Color(0xFF6EE7B7)],
+        ).createShader(const Rect.fromLTRB(28, 20, 68, 40)),
+    );
+    canvas.restore();
+
+    // 5. Front peeking champagne-gold card (+4 deg around 56, 38)
+    canvas.save();
+    canvas.translate(56, 38);
+    canvas.rotate(4 * 3.141592653589793 / 180.0);
+    canvas.translate(-56, -38);
+    const goldRect = Rect.fromLTWH(35, 29, 40, 22);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(goldRect, const Radius.circular(5)),
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFFDE68A), Color(0xFFF59E0B)],
+        ).createShader(const Rect.fromLTRB(34, 24, 78, 44)),
+    );
+    canvas.restore();
+
+    // 6. Sculpted pure white wallet body
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(25, 37, 56, 41),
+        const Radius.circular(11),
+      ),
+      Paint()..color = Colors.white,
+    );
+
+    // 7. Subtle top-lip highlight
+    final lipPath = Path()
+      ..moveTo(36, 37)
+      ..lineTo(70, 37)
+      ..cubicTo(75, 37, 79, 40.5, 80.5, 45)
+      ..lineTo(25.5, 45)
+      ..cubicTo(27, 40.5, 31, 37, 36, 37)
+      ..close();
+    canvas.drawPath(lipPath, Paint()..color = const Color(0xFFECFDF5));
+
+    // 8. Sculpted emerald clasp pocket
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(59, 50, 25, 15),
+        const Radius.circular(7.5),
+      ),
+      Paint()..color = const Color(0xFF059669),
+    );
+
+    // 9. Gold clasp button + specular dot
+    canvas.drawCircle(
+      const Offset(66.5, 57.5),
+      4.0,
+      Paint()..color = const Color(0xFFFBBF24),
+    );
+    canvas.drawCircle(
+      const Offset(66.5, 57.5),
+      1.4,
+      Paint()..color = const Color(0xFFFEF3C7),
+    );
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _SpendWiseBrandMarkPainter oldDelegate) => false;
 }
 
 /// Signature Mint Aura primary gradient pill/rounded CTA button.

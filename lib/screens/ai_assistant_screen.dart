@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/l10n_extensions.dart';
@@ -274,12 +275,45 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     final scheme = theme.colorScheme;
     final quotaService = context.watch<QuotaService>();
     final snapshot = quotaService.currentSnapshot;
-    final badgeText = snapshot?.formatChatBadge(
-          unlimitedLabel: l10n.commonUnlimited,
+    final isDark = theme.brightness == Brightness.dark;
+    final isUnlimitedChat =
+        snapshot?.limits.monthlyAiChats == null && snapshot != null
+            ? true
+            : (snapshot == null && widget.user.isUltra);
+    final isUnlimitedScan =
+        snapshot?.limits.monthlyAiScans == null && snapshot != null
+            ? true
+            : (snapshot == null && widget.user.isUltra);
+    final chatBadge = snapshot?.formatChatRemainingBadge(
+          unlimitedLabel: l10n.quotaUnlimitedCalls,
+          formatLeft: l10n.quotaLeftShort,
         ) ??
         (widget.user.isUltra
-            ? l10n.commonUnlimited
-            : '0/${QuotaService.limitsFor(widget.user.planTier).monthlyAiChats ?? 0}');
+            ? l10n.quotaUnlimitedCalls
+            : l10n.quotaLeftShort(
+                QuotaService.limitsFor(widget.user.planTier).monthlyAiChats ??
+                    0,
+                QuotaService.limitsFor(widget.user.planTier).monthlyAiChats ??
+                    0,
+              ));
+    final scanBadge = snapshot?.formatScanRemainingBadge(
+          unlimitedLabel: l10n.quotaUnlimitedCalls,
+          formatLeft: l10n.quotaLeftShort,
+        ) ??
+        (widget.user.isUltra
+            ? l10n.quotaUnlimitedCalls
+            : l10n.quotaLeftShort(
+                QuotaService.limitsFor(widget.user.planTier).monthlyAiScans ??
+                    0,
+                QuotaService.limitsFor(widget.user.planTier).monthlyAiScans ??
+                    0,
+              ));
+    final hasCloudKey = widget.aiService.hasEffectiveApiKey(
+      overrideApiKey: quotaService.cachedCustomApiKey,
+    );
+    final amberFg = isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
+    final amberBg =
+        isDark ? const Color(0x2EF59E0B) : const Color(0xFFFFF5E5);
 
     final prompts = [
       l10n.aiPromptSpend,
@@ -311,15 +345,17 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: SpendWiseTheme.mintSoft(context),
+                  color: isUnlimitedChat
+                      ? amberBg
+                      : SpendWiseTheme.mintSoft(context),
                   borderRadius:
                       BorderRadius.circular(SpendWiseTheme.pillRadius),
                 ),
                 child: Text(
-                  badgeText,
+                  chatBadge,
                   maxLines: 1,
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: scheme.primary,
+                    color: isUnlimitedChat ? amberFg : scheme.primary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -343,69 +379,174 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
             Expanded(
               child: ListView(
                 controller: _scrollController,
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                padding: const EdgeInsets.fromLTRB(
+                  SpendWiseTheme.pageHorizontalPadding,
+                  10,
+                  SpendWiseTheme.pageHorizontalPadding,
+                  16,
+                ),
                 children: [
                   Container(
                     padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      gradient: SpendWiseTheme.heroGradient,
-                      borderRadius:
-                          BorderRadius.circular(SpendWiseTheme.cardRadius),
-                    ),
+                    decoration: SpendWiseTheme.heroAuroraDecoration(context),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(
-                              Icons.auto_awesome_rounded,
-                              color: Color(0xFFFFD572),
-                              size: 22,
+                            Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: SpendWiseTheme.mintSoft(context),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(
+                                Icons.auto_awesome_rounded,
+                                color: scheme.primary,
+                                size: 21,
+                              ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 12),
                             Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    l10n.aiTitle,
+                                    style: TextStyle(
+                                      color: scheme.onSurface,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 16,
+                                      letterSpacing: -0.2,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    l10n.aiSubtitle,
+                                    style: TextStyle(
+                                      color: scheme.onSurfaceVariant,
+                                      fontSize: 12.5,
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (hasCloudKey)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: SpendWiseTheme.mintSoft(context),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  l10n.aiBadgeGemini,
+                                  style: TextStyle(
+                                    color: scheme.primary,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              )
+                            else
+                              Semantics(
+                                button: true,
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(999),
+                                  onTap: _openApiKeyDialog,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: amberBg,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.key_rounded,
+                                          size: 13,
+                                          color: amberFg,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Flexible(
+                                          child: Text(
+                                            l10n.aiOfflineTapHint,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: amberFg,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isUnlimitedChat
+                                    ? amberBg
+                                    : SpendWiseTheme.tonalFill(context),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
                               child: Text(
-                                l10n.aiTitle,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 16,
+                                l10n.aiChatQuotaChip(chatBadge),
+                                style: TextStyle(
+                                  color: isUnlimitedChat
+                                      ? amberFg
+                                      : scheme.onSurface,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
+                                horizontal: 10,
+                                vertical: 5,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.white24,
+                                color: isUnlimitedScan
+                                    ? amberBg
+                                    : SpendWiseTheme.tonalFill(context),
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text(
-                                widget.aiService.hasEffectiveApiKey(
-                                  overrideApiKey:
-                                      quotaService.cachedCustomApiKey,
-                                )
-                                    ? l10n.aiBadgeGemini
-                                    : l10n.aiBadgeOffline,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
+                                l10n.aiScanQuotaChip(scanBadge),
+                                style: TextStyle(
+                                  color: isUnlimitedScan
+                                      ? amberFg
+                                      : scheme.onSurface,
+                                  fontSize: 11,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
                           ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          l10n.aiSubtitle,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
-                            height: 1.4,
-                          ),
                         ),
                       ],
                     ),
@@ -561,7 +702,7 @@ class _ChatBubble extends StatelessWidget {
                       ),
                     ),
                     if (onSpeak != null) ...[
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 4),
                       InkWell(
                         borderRadius: BorderRadius.circular(999),
                         onTap: onSpeak,
@@ -576,6 +717,27 @@ class _ChatBubble extends StatelessWidget {
                         ),
                       ),
                     ],
+                    const SizedBox(width: 2),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: () {
+                        Clipboard.setData(ClipboardData(text: message.text));
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(
+                            SnackBar(content: Text(l10n.aiReplyCopied)),
+                          );
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Icon(
+                          Icons.copy_rounded,
+                          size: 15,
+                          semanticLabel: l10n.aiCopyReply,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ],
