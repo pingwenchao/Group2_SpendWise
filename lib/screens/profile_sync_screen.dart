@@ -4,6 +4,7 @@ import '../l10n/l10n_extensions.dart';
 import '../models/currency_config.dart';
 import '../models/user_profile.dart';
 import '../theme/spendwise_theme.dart';
+import '../widgets/ios_components.dart';
 import '../widgets/section_header.dart';
 import '../widgets/status_badge.dart';
 import 'settings_screen.dart';
@@ -201,17 +202,23 @@ class ProfileSyncScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(l10n.profileTitle),
         actions: [
-          IconButton(
+          AppleHeaderIconButton(
+            icon: Icons.settings_rounded,
             tooltip: l10n.settingsTitle,
             onPressed: () => _openSettings(context),
-            icon: const Icon(Icons.settings_rounded),
           ),
+          const SizedBox(width: 14),
         ],
       ),
       body: SafeArea(
         top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          padding: const EdgeInsets.fromLTRB(
+            SpendWiseTheme.pageHorizontalPadding,
+            8,
+            SpendWiseTheme.pageHorizontalPadding,
+            32,
+          ),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
@@ -228,15 +235,15 @@ class ProfileSyncScreen extends StatelessWidget {
                       children: [
                         ListTile(
                           onTap: () => _openSettings(context),
-                          leading: _IconBox(
+                          leading: const AppleSettingsIconBadge(
                             icon: Icons.settings_rounded,
-                            color: SpendWiseTheme.brandTeal,
+                            color: Color(0xFF636366),
                           ),
                           title: Text(
                             l10n.settingsTitle,
                             style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                           subtitle: Text(
@@ -244,21 +251,28 @@ class ProfileSyncScreen extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          trailing: const Icon(Icons.chevron_right_rounded),
+                          trailing: Icon(
+                            Icons.chevron_right_rounded,
+                            size: 20,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant
+                                .withValues(alpha: 0.45),
+                          ),
                         ),
                         if (onOpenFamilyGroups != null) ...[
-                          const Divider(indent: 68, endIndent: 16),
+                          const Divider(indent: 60, endIndent: 16),
                           ListTile(
                             onTap: onOpenFamilyGroups,
-                            leading: _IconBox(
+                            leading: const AppleSettingsIconBadge(
                               icon: Icons.group_rounded,
-                              color: const Color(0xFF3B82F6),
+                              color: Color(0xFF007AFF),
                             ),
                             title: Text(
                               l10n.profileFamilyPlaceholderTitle,
                               style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                             subtitle: Text(
@@ -276,7 +290,14 @@ class ProfileSyncScreen extends StatelessWidget {
                                       count: pendingGroupBadgeCount,
                                     ),
                                   ),
-                                const Icon(Icons.chevron_right_rounded),
+                                Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 20,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant
+                                      .withValues(alpha: 0.45),
+                                ),
                               ],
                             ),
                           ),
@@ -440,7 +461,17 @@ class ProfileSyncScreen extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: SpendWiseTheme.proBannerGradient,
         borderRadius: BorderRadius.circular(SpendWiseTheme.cardRadius),
-        boxShadow: SpendWiseTheme.softCardShadow,
+        border: Border.all(
+          color: const Color(0xFFFCD34D).withValues(alpha: 0.16),
+          width: 0.7,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x18000000),
+            blurRadius: 18,
+            offset: Offset(0, 6),
+          ),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Material(
@@ -688,15 +719,7 @@ class _IconBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 38,
-      height: 38,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(11),
-      ),
-      child: Icon(icon, color: color, size: 20),
-    );
+    return AppleSettingsIconBadge(icon: icon, color: color);
   }
 }
 

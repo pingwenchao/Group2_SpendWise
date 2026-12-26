@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:spendwise/app.dart';
 import 'package:spendwise/data/local/prefs_service.dart';
@@ -8,13 +9,16 @@ import 'package:spendwise/data/remote/cloud_sync_backend.dart';
 import 'package:spendwise/data/repositories/fake_spendwise_repository.dart';
 import 'package:spendwise/l10n/generated/app_localizations.dart';
 import 'package:spendwise/models/user_profile.dart';
+import 'package:spendwise/screens/dashboard_screen.dart';
 import 'package:spendwise/screens/settings_screen.dart';
 import 'package:spendwise/services/exchange_rate_service.dart';
 import 'package:spendwise/services/quota_service.dart';
 import 'package:spendwise/theme/spendwise_theme.dart';
 import 'package:spendwise/viewmodels/auth_viewmodel.dart';
+import 'package:spendwise/viewmodels/finance_viewmodel.dart';
 import 'package:spendwise/viewmodels/settings_viewmodel.dart';
 import 'package:spendwise/viewmodels/theme_viewmodel.dart';
+import 'package:spendwise/widgets/hero_balance_card.dart';
 
 SpendWiseApp _buildTestApp({
   PrefsService? prefsService,
@@ -276,4 +280,89 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+      'v2.0.0: Dashboard header stays unclipped with Ultra badge on 360x780 @ 1.3x',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    final financeVm = FinanceViewModel(repository: FakeSpendWiseRepository());
+    addTearDown(financeVm.dispose);
+    await financeVm.bindUser('u_v2_header');
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: financeVm,
+        child: MaterialApp(
+          theme: SpendWiseTheme.light(),
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: DashboardScreen(
+            isPro: true,
+            planTier: PlanTier.ultra,
+            pendingGroupBadgeCount: 2,
+            onOpenAiAssistant: () {},
+            onOpenFamilyGroups: () {},
+            onOpenSettings: () {},
+            onSpeakSummary: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    final titleFinder = find.text('SpendWise');
+    expect(titleFinder, findsOneWidget);
+    expect(tester.getSize(titleFinder).width, greaterThanOrEqualTo(85));
+
+    // Ultra badge moved inside HeroBalanceCard instead of AppBar.
+    final appBarUltra = find.descendant(
+      of: find.byType(AppBar),
+      matching: find.textContaining('ULTRA'),
+    );
+    expect(appBarUltra, findsNothing);
+
+    final heroUltra = find.descendant(
+      of: find.byType(HeroBalanceCard),
+      matching: find.textContaining('ULTRA'),
+    );
+    expect(heroUltra, findsOneWidget);
+  });
+
+  for (final isDark in [false, true]) {
+    testWidgets(
+        'v2.0.0: All 5 tabs render cleanly in ${isDark ? 'Dark' : 'Light'} mode (360x780 @ 1.3x)',
+        (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      final themeVm = ThemeViewModel();
+      await themeVm.setDarkMode(isDark);
+
+      await tester.pumpWidget(_buildTestApp(themeVm: themeVm));
+      await tester.pumpAndSettle();
+      await _signInLocalPreview(tester);
+
+      for (final label in ['Home', 'History', 'Add', 'Budgets', 'Profile']) {
+        await tester.tap(find.text(label).last);
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'Overflow on $label (isDark=$isDark)',
+        );
+      }
+    });
+  }
 }

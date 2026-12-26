@@ -7,6 +7,7 @@ import '../models/currency_config.dart';
 import '../models/user_profile.dart';
 import '../services/quota_service.dart';
 import '../theme/spendwise_theme.dart';
+import '../widgets/ios_components.dart';
 import '../widgets/section_header.dart';
 import '../widgets/status_badge.dart';
 
@@ -180,7 +181,12 @@ class SettingsScreen extends StatelessWidget {
       body: SafeArea(
         top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
+          padding: const EdgeInsets.fromLTRB(
+            SpendWiseTheme.pageHorizontalPadding,
+            12,
+            SpendWiseTheme.pageHorizontalPadding,
+            32,
+          ),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
@@ -198,10 +204,10 @@ class SettingsScreen extends StatelessWidget {
                           onTap: () =>
                               _openSection(context, SettingsSubSection.account),
                         ),
-                        const Divider(indent: 68, endIndent: 16),
+                        const Divider(indent: 60, endIndent: 16),
                         _CategoryRow(
                           icon: Icons.palette_rounded,
-                          iconColor: const Color(0xFF3B82F6),
+                          iconColor: const Color(0xFF007AFF),
                           title: l10n.settingsCatAppearance,
                           subtitle:
                               '$localeLabel · ${currencyCfg.code} · $modeLabel',
@@ -210,10 +216,10 @@ class SettingsScreen extends StatelessWidget {
                             SettingsSubSection.appearance,
                           ),
                         ),
-                        const Divider(indent: 68, endIndent: 16),
+                        const Divider(indent: 60, endIndent: 16),
                         _CategoryRow(
                           icon: Icons.cloud_sync_rounded,
-                          iconColor: SpendWiseTheme.brandTeal,
+                          iconColor: const Color(0xFF5856D6),
                           title: l10n.settingsCatSync,
                           subtitle: data.formattedLastSynced,
                           showDot: hasSyncAlert,
@@ -221,10 +227,10 @@ class SettingsScreen extends StatelessWidget {
                           onTap: () =>
                               _openSection(context, SettingsSubSection.sync),
                         ),
-                        const Divider(indent: 68, endIndent: 16),
+                        const Divider(indent: 60, endIndent: 16),
                         _CategoryRow(
                           icon: Icons.auto_awesome_rounded,
-                          iconColor: SpendWiseTheme.warmGold,
+                          iconColor: const Color(0xFFFF9500),
                           title: l10n.settingsCatAiReports,
                           subtitle: aiSubtitle,
                           onTap: () => _openSection(
@@ -235,13 +241,13 @@ class SettingsScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
                   _SettingsCard(
                     child: _CategoryRow(
                       icon: Icons.info_outline_rounded,
-                      iconColor: scheme.onSurfaceVariant,
+                      iconColor: const Color(0xFF636366),
                       title: l10n.settingsCatDataAbout,
-                      subtitle: 'v1.6.0 · ${lang.toUpperCase()}',
+                      subtitle: 'v2.0.0 · ${lang.toUpperCase()}',
                       onTap: () =>
                           _openSection(context, SettingsSubSection.dataAbout),
                     ),
@@ -293,7 +299,12 @@ class SettingsSubScreen extends StatelessWidget {
       body: SafeArea(
         top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
+          padding: const EdgeInsets.fromLTRB(
+            SpendWiseTheme.pageHorizontalPadding,
+            12,
+            SpendWiseTheme.pageHorizontalPadding,
+            32,
+          ),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
@@ -966,13 +977,13 @@ class SettingsSubScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'SpendWise v1.6.0',
+                          'SpendWise v2.0.0',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                         Text(
-                          'Build 11 · Flutter + SQLite + Firebase',
+                          'Build 12 · Flutter + SQLite + Firebase',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
@@ -1240,21 +1251,13 @@ class _CategoryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      leading: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: iconColor.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Icon(icon, color: iconColor, size: 21),
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+      leading: AppleSettingsIconBadge(icon: icon, color: iconColor),
       title: Text(
         title,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+        style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600),
       ),
       subtitle: Text(
         subtitle,
@@ -1277,7 +1280,14 @@ class _CategoryRow extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
             ),
-          const Icon(Icons.chevron_right_rounded),
+          Icon(
+            Icons.chevron_right_rounded,
+            size: 20,
+            color: Theme.of(context)
+                .colorScheme
+                .onSurfaceVariant
+                .withValues(alpha: 0.45),
+          ),
         ],
       ),
     );

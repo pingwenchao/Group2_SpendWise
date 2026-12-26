@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../l10n/l10n_extensions.dart';
 import '../theme/spendwise_theme.dart';
@@ -73,31 +74,63 @@ class AdaptiveShell extends StatelessWidget {
         : IndexedStack(index: safeIndex, children: pages);
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
     final surfaceBg =
         isDark ? SpendWiseTheme.darkCard : SpendWiseTheme.lightCard;
+    final hairline =
+        isDark ? SpendWiseTheme.darkOutline : SpendWiseTheme.lightOutline;
+
+    void handleSelect(int index) {
+      if (index != safeIndex) {
+        HapticFeedback.selectionClick();
+      }
+      onDestinationSelected(index);
+    }
 
     if (!isWide) {
       return Scaffold(
         body: bodyStack,
-        bottomNavigationBar: Material(
-          color: surfaceBg,
-          child: SafeArea(
-            top: false,
-            child: MediaQuery.withClampedTextScaling(
-              minScaleFactor: 0.9,
-              maxScaleFactor: 1.15,
-              child: NavigationBar(
-                selectedIndex: safeIndex.clamp(0, destinations.length - 1),
-                onDestinationSelected: onDestinationSelected,
-                destinations: [
-                  for (final dest in destinations)
-                    NavigationDestination(
-                      icon: Icon(dest.icon),
-                      selectedIcon: Icon(dest.selectedIcon),
-                      label: dest.label,
-                      tooltip: dest.label,
-                    ),
-                ],
+        bottomNavigationBar: DecoratedBox(
+          decoration: BoxDecoration(
+            color: surfaceBg,
+            border: Border(top: BorderSide(color: hairline, width: 0.5)),
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: SafeArea(
+              top: false,
+              child: MediaQuery.withClampedTextScaling(
+                minScaleFactor: 0.9,
+                maxScaleFactor: 1.15,
+                child: NavigationBar(
+                  selectedIndex: safeIndex.clamp(0, destinations.length - 1),
+                  onDestinationSelected: handleSelect,
+                  destinations: [
+                    for (int i = 0; i < destinations.length; i++)
+                      if (i == 2)
+                        NavigationDestination(
+                          icon: _CenterAddIcon(
+                            selected: false,
+                            color: scheme.primary,
+                            onColor: scheme.onPrimary,
+                          ),
+                          selectedIcon: _CenterAddIcon(
+                            selected: true,
+                            color: scheme.primary,
+                            onColor: scheme.onPrimary,
+                          ),
+                          label: destinations[i].label,
+                          tooltip: destinations[i].label,
+                        )
+                      else
+                        NavigationDestination(
+                          icon: Icon(destinations[i].icon),
+                          selectedIcon: Icon(destinations[i].selectedIcon),
+                          label: destinations[i].label,
+                          tooltip: destinations[i].label,
+                        ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -105,7 +138,6 @@ class AdaptiveShell extends StatelessWidget {
       );
     }
 
-    final scheme = Theme.of(context).colorScheme;
     final railVerticalPad = isCompactHeight ? 2.0 : 6.0;
 
     return Scaffold(
@@ -131,7 +163,7 @@ class AdaptiveShell extends StatelessWidget {
                           child: NavigationRail(
                             selectedIndex:
                                 safeIndex.clamp(0, destinations.length - 1),
-                            onDestinationSelected: onDestinationSelected,
+                            onDestinationSelected: handleSelect,
                             extended: isExtended,
                             groupAlignment: -1.0,
                             labelType: isExtended
@@ -192,7 +224,7 @@ class AdaptiveShell extends StatelessWidget {
               ),
             ),
           ),
-          const VerticalDivider(width: 1, thickness: 0.8),
+          VerticalDivider(width: 0.5, thickness: 0.5, color: hairline),
           Expanded(
             child: SafeArea(
               left: false,
@@ -203,6 +235,42 @@ class AdaptiveShell extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _CenterAddIcon extends StatelessWidget {
+  final bool selected;
+  final Color color;
+  final Color onColor;
+
+  const _CenterAddIcon({
+    required this.selected,
+    required this.color,
+    required this.onColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        boxShadow: selected
+            ? [
+                BoxShadow(
+                  color: color.withValues(alpha: 0.35),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ]
+            : null,
+      ),
+      alignment: Alignment.center,
+      child: Icon(Icons.add_rounded, color: onColor, size: 20),
     );
   }
 }
