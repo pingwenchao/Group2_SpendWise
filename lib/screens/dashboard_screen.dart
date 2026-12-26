@@ -90,6 +90,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   _AnalyticsTab _analyticsTab = _AnalyticsTab.categories;
   TransactionType _pieType = TransactionType.expense;
   int _touchedPieIndex = -1;
+  bool _chartsExpanded = false;
 
   void _openEdit(BuildContext context, TransactionItem tx) {
     if (widget.onEditTransaction != null) {
@@ -171,93 +172,94 @@ class _DashboardScreenState extends State<DashboardScreen> {
             .localizedBadge(l10n)
         : null;
 
-    return Scaffold(
-      appBar: AppBar(
-        titleSpacing: SpendWiseTheme.pageHorizontalPadding,
-        title: MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.15,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  gradient: SpendWiseTheme.heroGradient,
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: const Icon(
-                  Icons.account_balance_wallet_rounded,
-                  color: Colors.white,
-                  size: 16,
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Flexible(
-                child: Text(
-                  'SpendWise',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.6,
+    return DecoratedBox(
+      decoration: SpendWiseTheme.topMistDecoration(context),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          titleSpacing: SpendWiseTheme.pageHorizontalPadding,
+          title: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.15,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    gradient: SpendWiseTheme.primaryGradient,
+                    borderRadius: BorderRadius.circular(9),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x3300A86B),
+                        blurRadius: 10,
+                        offset: Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.account_balance_wallet_rounded,
+                    color: Colors.white,
+                    size: 16,
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 8),
+                const Flexible(
+                  child: Text(
+                    'SpendWise',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
+          actions: [
+            if (widget.onOpenAiAssistant != null) ...[
+              AppleHeaderIconButton(
+                icon: Icons.auto_awesome_rounded,
+                tooltip: l10n.aiTitle,
+                onPressed: widget.onOpenAiAssistant!,
+                iconColor: scheme.primary,
+              ),
+              const SizedBox(width: 6),
+            ],
+            if (widget.onOpenFamilyGroups != null) ...[
+              AppleHeaderIconButton(
+                icon: Icons.group_rounded,
+                tooltip: l10n.profileFamilyPlaceholderTitle,
+                badgeCount: widget.pendingGroupBadgeCount,
+                onPressed: widget.onOpenFamilyGroups!,
+              ),
+              if (widget.onOpenSettings != null) const SizedBox(width: 6),
+            ],
+            if (widget.onOpenSettings != null)
+              AppleHeaderIconButton(
+                icon: Icons.settings_rounded,
+                tooltip: l10n.settingsTitle,
+                onPressed: widget.onOpenSettings!,
+              ),
+            const SizedBox(width: 14),
+          ],
         ),
-        actions: [
-          if (widget.onOpenAiAssistant != null) ...[
-            AppleHeaderIconButton(
-              icon: Icons.auto_awesome_rounded,
-              tooltip: l10n.aiTitle,
-              onPressed: widget.onOpenAiAssistant!,
-              iconColor: scheme.primary,
-            ),
-            const SizedBox(width: 4),
-          ],
-          if (widget.onOpenFamilyGroups != null) ...[
-            AppleHeaderIconButton(
-              icon: Icons.group_rounded,
-              tooltip: l10n.profileFamilyPlaceholderTitle,
-              badgeCount: widget.pendingGroupBadgeCount,
-              onPressed: widget.onOpenFamilyGroups!,
-            ),
-            const SizedBox(width: 4),
-          ],
-          if (widget.onOpenSettings != null)
-            AppleHeaderIconButton(
-              icon: Icons.settings_rounded,
-              tooltip: l10n.settingsTitle,
-              onPressed: widget.onOpenSettings!,
-            )
-          else if (widget.onToggleTheme != null)
-            AppleHeaderIconButton(
-              icon: widget.isDarkMode
-                  ? Icons.light_mode_rounded
-                  : Icons.dark_mode_rounded,
-              tooltip: widget.isDarkMode
-                  ? l10n.commonLightMode
-                  : l10n.commonDarkMode,
-              onPressed: widget.onToggleTheme!,
-            ),
-          const SizedBox(width: 14),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: RefreshIndicator(
-          onRefresh: vm.refreshAll,
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(
-              SpendWiseTheme.pageHorizontalPadding,
-              8,
-              SpendWiseTheme.pageHorizontalPadding,
-              32,
-            ),
+        body: SafeArea(
+          top: false,
+          child: RefreshIndicator(
+            onRefresh: vm.refreshAll,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(
+                SpendWiseTheme.pageHorizontalPadding,
+                6,
+                SpendWiseTheme.pageHorizontalPadding,
+                28,
+              ),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 760),
@@ -511,6 +513,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 
@@ -536,72 +539,99 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ? SpendWiseStatus.nearLimit.color(context)
                 : SpendWiseStatus.overBudget.color(context)));
 
+    final expenseEntries = vm.expenseByCategory.entries
+        .where((e) => e.value > 0)
+        .toList(growable: false)
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final topBars = expenseEntries.take(3).toList(growable: false);
+    final totalExp = vm.totalExpense;
+
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: SpendWiseTheme.elevatedCard(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 8,
+          Row(
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: Text(
+              Expanded(
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    Text(
                       l10n.dashAnalyticsTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w600,
                         letterSpacing: -0.2,
                       ),
                     ),
-                  ),
-                  if (report != null) ...[
-                    const SizedBox(width: 8),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(999),
-                      onTap: widget.onOpenFinancialHealth,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: scoreColor.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          l10n.dashHealthPill(report.totalScore),
-                          style: SpendWiseTheme.tabular(
-                            theme.textTheme.labelSmall!.copyWith(
-                              color: scoreColor,
-                              fontWeight: FontWeight.w800,
+                    if (report != null)
+                      InkWell(
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: widget.onOpenFinancialHealth,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: scoreColor.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            l10n.dashHealthPill(report.totalScore),
+                            style: SpendWiseTheme.tabular(
+                              theme.textTheme.labelSmall!.copyWith(
+                                color: scoreColor,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
                   ],
-                ],
+                ),
               ),
-              _MiniSegmentToggle<_AnalyticsTab>(
-                value: _analyticsTab,
-                leftValue: _AnalyticsTab.categories,
-                leftLabel: l10n.dashTabCategories,
-                rightValue: _AnalyticsTab.sixMonth,
-                rightLabel: l10n.dashTabSixMonth,
-                onChanged: (next) {
-                  setState(() {
-                    _analyticsTab = next;
-                    _touchedPieIndex = -1;
-                  });
+              const SizedBox(width: 6),
+              InkWell(
+                borderRadius: BorderRadius.circular(SpendWiseTheme.pillRadius),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _chartsExpanded = !_chartsExpanded);
                 },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 4,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _chartsExpanded
+                            ? l10n.dashCollapseCharts
+                            : l10n.dashExpandCharts,
+                        style: TextStyle(
+                          color: scheme.primary,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Icon(
+                        _chartsExpanded
+                            ? Icons.keyboard_arrow_up_rounded
+                            : Icons.chevron_right_rounded,
+                        size: 16,
+                        color: scheme.primary,
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
@@ -609,7 +639,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
             decoration: BoxDecoration(
-              color: SpendWiseTheme.tonalFill(context).withValues(alpha: 0.65),
+              color: SpendWiseTheme.tonalFill(context).withValues(alpha: 0.72),
               borderRadius: BorderRadius.circular(SpendWiseTheme.controlRadius),
             ),
             child: Row(
@@ -640,11 +670,110 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 14),
-          if (_analyticsTab == _AnalyticsTab.categories)
-            _buildCategoryDonutView(context, vm, monthLabel, scheme)
-          else
-            _buildSixMonthBarView(context, vm),
+          if (topBars.isNotEmpty && totalExp > 0) ...[
+            const SizedBox(height: 12),
+            for (int i = 0; i < topBars.length; i++) ...[
+              if (i > 0) const SizedBox(height: 8),
+              Builder(
+                builder: (_) {
+                  final cat = vm.categoryById[topBars[i].key];
+                  final ratio = (topBars[i].value / totalExp).clamp(0.0, 1.0);
+                  final pct = (ratio * 100).round();
+                  final barColor = cat?.color ??
+                      Color(
+                        CategoryColorPalette.selectable[
+                            i % CategoryColorPalette.selectable.length],
+                      );
+                  return Row(
+                    children: [
+                      SizedBox(
+                        width: 56,
+                        child: Text(
+                          cat?.localizedName(l10n) ?? l10n.commonOther,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(999),
+                          child: Container(
+                            height: 6,
+                            color: SpendWiseTheme.tonalFill(context),
+                            alignment: Alignment.centerLeft,
+                            child: FractionallySizedBox(
+                              widthFactor: ratio,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: barColor,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        width: 34,
+                        child: Text(
+                          '$pct%',
+                          textAlign: TextAlign.right,
+                          style: SpendWiseTheme.tabular(
+                            theme.textTheme.labelSmall!.copyWith(
+                              color: scheme.onSurface,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ],
+          AnimatedCrossFade(
+            duration: const Duration(milliseconds: 220),
+            crossFadeState: _chartsExpanded
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
+            firstChild: const SizedBox(width: double.infinity),
+            secondChild: Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: _MiniSegmentToggle<_AnalyticsTab>(
+                      value: _analyticsTab,
+                      leftValue: _AnalyticsTab.categories,
+                      leftLabel: l10n.dashTabCategories,
+                      rightValue: _AnalyticsTab.sixMonth,
+                      rightLabel: l10n.dashTabSixMonth,
+                      onChanged: (next) {
+                        setState(() {
+                          _analyticsTab = next;
+                          _touchedPieIndex = -1;
+                        });
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  if (_analyticsTab == _AnalyticsTab.categories)
+                    _buildCategoryDonutView(context, vm, monthLabel, scheme)
+                  else
+                    _buildSixMonthBarView(context, vm),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -1078,133 +1207,106 @@ class _QuickActionsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final scheme = Theme.of(context).colorScheme;
     return Row(
       children: [
         Expanded(
-          child: _QuickActionItem(
-            icon: Icons.add_rounded,
-            label: l10n.dashQuickExpense,
-            color: scheme.primary,
-            isPrimary: true,
-            onTap: onExpense,
+          child: MintGradientButton(
+            height: 46,
+            borderRadius: SpendWiseTheme.pillRadius,
+            onPressed: onExpense,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.add_rounded, size: 19),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    l10n.dashQuickExpense,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _QuickActionItem(
-            icon: Icons.photo_camera_rounded,
-            label: l10n.dashQuickReceipt,
-            color: scheme.onSurface,
-            onTap: onReceipt,
-          ),
+        const SizedBox(width: 10),
+        _SecondaryCircleAction(
+          icon: Icons.photo_camera_rounded,
+          tooltip: l10n.dashQuickReceipt,
+          color: SpendWiseTheme.brandTeal,
+          onTap: onReceipt,
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _QuickActionItem(
-            icon: thirdIsSplit
-                ? Icons.receipt_long_rounded
-                : Icons.ios_share_rounded,
-            label: thirdIsSplit ? l10n.dashQuickSplit : l10n.dashQuickExport,
-            color: scheme.onSurface,
-            onTap: onThird,
-          ),
+        const SizedBox(width: 10),
+        _SecondaryCircleAction(
+          icon: thirdIsSplit
+              ? Icons.receipt_long_rounded
+              : Icons.ios_share_rounded,
+          tooltip: thirdIsSplit ? l10n.dashQuickSplit : l10n.dashQuickExport,
+          color: const Color(0xFF2563EB),
+          onTap: onThird,
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _QuickActionItem(
-            icon: Icons.pie_chart_rounded,
-            label: l10n.dashQuickBudget,
-            color: scheme.onSurface,
-            onTap: onBudget,
-          ),
+        const SizedBox(width: 10),
+        _SecondaryCircleAction(
+          icon: Icons.pie_chart_rounded,
+          tooltip: l10n.dashQuickBudget,
+          color: const Color(0xFFF59E0B),
+          onTap: onBudget,
         ),
       ],
     );
   }
 }
 
-class _QuickActionItem extends StatelessWidget {
+class _SecondaryCircleAction extends StatelessWidget {
   final IconData icon;
-  final String label;
+  final String tooltip;
   final Color color;
-  final bool isPrimary;
   final VoidCallback? onTap;
 
-  const _QuickActionItem({
+  const _SecondaryCircleAction({
     required this.icon,
-    required this.label,
+    required this.tooltip,
     required this.color,
-    this.isPrimary = false,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final scheme = theme.colorScheme;
-    final circleDecoration = isPrimary
-        ? BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-            boxShadow: isDark
-                ? null
-                : [
-                    BoxShadow(
-                      color: color.withValues(alpha: 0.24),
-                      blurRadius: 14,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
-          )
-        : BoxDecoration(
-            color: isDark ? SpendWiseTheme.darkCard : SpendWiseTheme.lightCard,
-            shape: BoxShape.circle,
-            border: isDark
-                ? Border.all(color: SpendWiseTheme.darkOutline, width: 0.5)
-                : null,
-            boxShadow: isDark ? null : SpendWiseTheme.softCardShadow,
-          );
-
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Semantics(
       button: true,
-      label: label,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap == null
-            ? null
-            : () {
-                HapticFeedback.selectionClick();
-                onTap!();
-              },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 54,
-                height: 54,
-                decoration: circleDecoration,
-                child: Icon(
-                  icon,
-                  color: isPrimary ? scheme.onPrimary : color,
-                  size: isPrimary ? 26 : 22,
-                ),
+      label: tooltip,
+      child: Tooltip(
+        message: tooltip,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap == null
+                ? null
+                : () {
+                    HapticFeedback.selectionClick();
+                    onTap!();
+                  },
+            child: Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                color: isDark ? SpendWiseTheme.darkCard : SpendWiseTheme.lightCard,
+                shape: BoxShape.circle,
+                border: isDark
+                    ? Border.all(color: SpendWiseTheme.darkOutline, width: 0.5)
+                    : null,
+                boxShadow: isDark ? null : SpendWiseTheme.softCardShadow,
               ),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: scheme.onSurface,
-                ),
-              ),
-            ],
+              child: Icon(icon, color: color, size: 20),
+            ),
           ),
         ),
       ),

@@ -16,7 +16,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appTagline => '专为学生打造的智能记账助手';
 
   @override
-  String get appFooterVersion => 'SpendWise v2.0.0 · 离线优先个人财务助手';
+  String get appFooterVersion => 'SpendWise v3.0.0 · 离线优先个人财务助手';
 
   @override
   String get navHome => '首页';
@@ -934,10 +934,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get profileVerifyEmail => '验证邮箱';
 
   @override
-  String get profileCopyUid => '复制 UID';
+  String get profileCopyUid => '复制账号 UID';
 
   @override
-  String get profileUidCopied => 'UID 已复制。';
+  String get profileUidCopied => '已复制账号 UID。';
 
   @override
   String get profileProTitle => 'SpendWise Pro';
@@ -2118,4 +2118,63 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get groupsEditExpense => '编辑共享账单';
+
+  @override
+  String get profileEditTitle => '编辑个人资料';
+
+  @override
+  String get profileBasicInfoSection => '基础信息';
+
+  @override
+  String get profileBioLabel => '个人简介 / 标签（选填）';
+
+  @override
+  String get profileBioHint => '例如：UPM 计算机 · 省钱买新电脑';
+
+  @override
+  String get profileChangeAvatar => '更换头像';
+
+  @override
+  String get profileAvatarCamera => '拍照上传';
+
+  @override
+  String get profileAvatarGallery => '从相册选择';
+
+  @override
+  String get profileAvatarPresets => '精选预设头像';
+
+  @override
+  String get profileAvatarReset => '恢复首字母头像';
+
+  @override
+  String get profileAvatarTooLarge => '图片处理失败，请换一张照片试试。';
+
+  @override
+  String get profileSavedMsg => '个人资料已更新。';
+
+  @override
+  String get profileLedgerToolsSection => '账本工具';
+
+  @override
+  String get profileExportReports => '导出月度报表';
+
+  @override
+  String profileExportReportsSub(String month) {
+    return '$month PDF / CSV 账单导出';
+  }
+
+  @override
+  String get dashExpandCharts => '展开图表';
+
+  @override
+  String get dashCollapseCharts => '收起图表';
+
+  @override
+  String get historyFiltersTitle => '筛选账单';
+
+  @override
+  String get historyTimeScope => '时间范围';
+
+  @override
+  String get budgetsRemainingAvail => '本月剩余可用';
 }

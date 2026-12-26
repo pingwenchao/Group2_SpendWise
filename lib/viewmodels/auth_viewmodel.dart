@@ -181,6 +181,9 @@ class AuthViewModel extends ChangeNotifier {
       syncReceiptThumbnails: existing?.syncReceiptThumbnails ?? false,
       currencyCode: existing?.currencyCode ?? CurrencyCatalog.defaultCode,
       localeCode: existing?.localeCode,
+      bio: existing?.bio,
+      avatarPreset: existing?.avatarPreset,
+      avatarBase64: existing?.avatarBase64,
       updatedAt: preservedUpdatedAt,
     );
 
@@ -291,6 +294,9 @@ class AuthViewModel extends ChangeNotifier {
         syncReceiptThumbnails: existing?.syncReceiptThumbnails ?? false,
         currencyCode: existing?.currencyCode ?? CurrencyCatalog.defaultCode,
         localeCode: existing?.localeCode,
+        bio: existing?.bio,
+        avatarPreset: existing?.avatarPreset,
+        avatarBase64: existing?.avatarBase64,
         updatedAt: existing?.updatedAt ?? 0,
       );
       await _repository.upsertUserProfile(profile);
@@ -404,6 +410,70 @@ class AuthViewModel extends ChangeNotifier {
     }
   }
 
+  /// Updates basic account details (display name, optional bio, and avatar)
+  /// locally in SQLite and mirrors them to Firebase Auth / Cloud Firestore.
+  Future<bool> updateProfileDetails({
+    required String name,
+    String? bio,
+    String? avatarPreset,
+    String? avatarBase64,
+    bool clearBio = false,
+    bool clearAvatarPreset = false,
+    bool clearAvatarBase64 = false,
+  }) async {
+    final user = _currentUser;
+    if (user == null) return false;
+    final trimmedName = name.trim();
+    if (trimmedName.length < 2) {
+      _errorMessage = 'Display name must be at least 2 characters.';
+      _safeNotify();
+      return false;
+    }
+
+    _isLoading = true;
+    _errorMessage = null;
+    _authMutationInProgress = true;
+    _safeNotify();
+
+    try {
+      if (!_isLocalDemoSession && trimmedName != user.name) {
+        await _authService.updateDisplayName(trimmedName);
+      }
+
+      final trimmedBio = bio?.trim();
+      final effectiveClearBio =
+          clearBio || (bio != null && (trimmedBio == null || trimmedBio.isEmpty));
+
+      final updated = user.copyWith(
+        name: trimmedName,
+        bio: effectiveClearBio ? null : trimmedBio,
+        clearBio: effectiveClearBio,
+        avatarPreset: avatarPreset,
+        clearAvatarPreset: clearAvatarPreset,
+        avatarBase64: avatarBase64,
+        clearAvatarBase64: clearAvatarBase64,
+        updatedAt: _nextProfileTimestamp(user.updatedAt),
+      );
+      await _repository.upsertUserProfile(updated);
+      final persisted =
+          await _repository.getUserProfile(updated.uid) ?? updated;
+      if (!_isDisposed) {
+        _currentUser = persisted;
+      }
+      await _mirrorProfileToCloud(persisted);
+      return true;
+    } catch (e) {
+      if (!_isDisposed) {
+        _errorMessage = _cleanError(e);
+      }
+      return false;
+    } finally {
+      _authMutationInProgress = false;
+      _isLoading = false;
+      _safeNotify();
+    }
+  }
+
   Future<bool> sendEmailVerification() async {
     _isLoading = true;
     _errorMessage = null;
@@ -490,6 +560,12 @@ class AuthViewModel extends ChangeNotifier {
         currencyCode: remote.currencyCode,
         localeCode: remote.localeCode,
         clearLocaleCode: remote.localeCode == null,
+        bio: remote.bio,
+        clearBio: remote.bio == null,
+        avatarPreset: remote.avatarPreset,
+        clearAvatarPreset: remote.avatarPreset == null,
+        avatarBase64: remote.avatarBase64,
+        clearAvatarBase64: remote.avatarBase64 == null,
         emailVerified: effectiveVerified,
         updatedAt: remote.updatedAt,
       );
@@ -515,7 +591,10 @@ class AuthViewModel extends ChangeNotifier {
         resolved.planTier != remote.planTier ||
         resolved.syncReceiptThumbnails != remote.syncReceiptThumbnails ||
         resolved.currencyCode != remote.currencyCode ||
-        resolved.localeCode != remote.localeCode;
+        resolved.localeCode != remote.localeCode ||
+        resolved.bio != remote.bio ||
+        resolved.avatarPreset != remote.avatarPreset ||
+        resolved.avatarBase64 != remote.avatarBase64;
     if (needsCloudWrite) {
       await _mirrorProfileToCloud(resolved);
     }

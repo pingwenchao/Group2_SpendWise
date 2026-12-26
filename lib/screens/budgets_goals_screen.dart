@@ -55,7 +55,7 @@ class BudgetsGoalsScreen extends StatelessWidget {
                 shape: const StadiumBorder(),
                 textStyle: const TextStyle(
                   fontSize: 13,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               onPressed: () {
@@ -76,7 +76,7 @@ class BudgetsGoalsScreen extends StatelessWidget {
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
             SpendWiseTheme.pageHorizontalPadding,
-            8,
+            4,
             SpendWiseTheme.pageHorizontalPadding,
             32,
           ),
@@ -86,18 +86,78 @@ class BudgetsGoalsScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 1. Month Switcher
-                  _MonthSwitcherCard(
-                    monthLabel: SpendWiseFormatters.formatMonthLabel(
-                      vm.selectedMonth,
-                      localeCode: localeCode,
+                  // 1. Compact Inline Month Pill
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: SpendWiseTheme.mintSoft(context),
+                        borderRadius: BorderRadius.circular(
+                          SpendWiseTheme.pillRadius,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: l10n.commonPreviousMonth,
+                            onPressed: vm.previousMonth,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints.tightFor(
+                              width: 34,
+                              height: 36,
+                            ),
+                            style: IconButton.styleFrom(
+                              minimumSize: const Size(34, 36),
+                              padding: EdgeInsets.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            icon: Icon(
+                              Icons.chevron_left_rounded,
+                              size: 19,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: Text(
+                              SpendWiseFormatters.formatMonthLabel(
+                                vm.selectedMonth,
+                                localeCode: localeCode,
+                              ),
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: l10n.commonNextMonth,
+                            onPressed: vm.nextMonth,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints.tightFor(
+                              width: 34,
+                              height: 36,
+                            ),
+                            style: IconButton.styleFrom(
+                              minimumSize: const Size(34, 36),
+                              padding: EdgeInsets.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            icon: Icon(
+                              Icons.chevron_right_rounded,
+                              size: 19,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    onPrevious: vm.previousMonth,
-                    onNext: vm.nextMonth,
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
 
-                  // 2. Overall Monthly Budget Card
+                  // 2. Overall Monthly Budget Card (Mint Aurora Remaining Focus)
                   _OverallBudgetCard(
                     budget: overall,
                     spent: overall != null
@@ -124,7 +184,7 @@ class BudgetsGoalsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 18),
 
-                  // 3. Per-Category Budgets Section
+                  // 3. Unified Grouped Category Budgets Card
                   SectionHeader(
                     title: l10n.budgetsCategorySection,
                     actionLabel: l10n.commonAddPlus,
@@ -139,32 +199,42 @@ class BudgetsGoalsScreen extends StatelessWidget {
                       onAction: () => _openBudgetDialog(context, vm),
                     )
                   else
-                    Column(
-                      children: [
-                        for (final b in categoryBudgets) ...[
-                          _CategoryBudgetCard(
-                            budget: b,
-                            category: b.categoryId != null
-                                ? vm.categoryById[b.categoryId!]
-                                : null,
-                            spent: vm.spentForBudget(b),
-                            ratio: vm.ratioForBudget(b),
-                            percent: vm.percentForBudget(b),
-                            status: vm.statusForBudget(b),
-                            onEdit: () =>
-                                _openBudgetDialog(context, vm, existing: b),
-                            onDelete: () => _confirmDeleteBudget(
-                              context,
-                              vm,
-                              b,
-                              vm.categoryById[b.categoryId]
-                                      ?.localizedName(l10n) ??
-                                  l10n.historyCategory,
+                    Container(
+                      decoration: SpendWiseTheme.elevatedCard(context),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: [
+                          for (int i = 0; i < categoryBudgets.length; i++) ...[
+                            if (i > 0)
+                              const Divider(indent: 62, endIndent: 16),
+                            _CategoryBudgetCard(
+                              grouped: true,
+                              budget: categoryBudgets[i],
+                              category: categoryBudgets[i].categoryId != null
+                                  ? vm.categoryById[
+                                      categoryBudgets[i].categoryId!]
+                                  : null,
+                              spent: vm.spentForBudget(categoryBudgets[i]),
+                              ratio: vm.ratioForBudget(categoryBudgets[i]),
+                              percent: vm.percentForBudget(categoryBudgets[i]),
+                              status: vm.statusForBudget(categoryBudgets[i]),
+                              onEdit: () => _openBudgetDialog(
+                                context,
+                                vm,
+                                existing: categoryBudgets[i],
+                              ),
+                              onDelete: () => _confirmDeleteBudget(
+                                context,
+                                vm,
+                                categoryBudgets[i],
+                                vm.categoryById[categoryBudgets[i].categoryId]
+                                        ?.localizedName(l10n) ??
+                                    l10n.historyCategory,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 10),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   const SizedBox(height: 18),
 
@@ -896,55 +966,6 @@ class BudgetsGoalsScreen extends StatelessWidget {
   }
 }
 
-class _MonthSwitcherCard extends StatelessWidget {
-  final String monthLabel;
-  final VoidCallback onPrevious;
-  final VoidCallback onNext;
-
-  const _MonthSwitcherCard({
-    required this.monthLabel,
-    required this.onPrevious,
-    required this.onNext,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-      decoration: SpendWiseTheme.elevatedCard(
-        context,
-        radius: SpendWiseTheme.controlRadius,
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: 'Previous month',
-            onPressed: onPrevious,
-            icon: const Icon(Icons.chevron_left_rounded),
-          ),
-          Expanded(
-            child: Text(
-              monthLabel,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Next month',
-            onPressed: onNext,
-            icon: const Icon(Icons.chevron_right_rounded),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _OverallBudgetCard extends StatelessWidget {
   final BudgetItem? budget;
   final double spent;
@@ -1033,7 +1054,7 @@ class _OverallBudgetCard extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: SpendWiseTheme.elevatedCard(context),
+      decoration: SpendWiseTheme.heroAuroraDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1041,11 +1062,14 @@ class _OverallBudgetCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  l10n.budgetsOverallTitle,
+                  remaining >= 0
+                      ? l10n.budgetsRemainingAvail
+                      : l10n.budgetsOverBy,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
@@ -1057,87 +1081,69 @@ class _OverallBudgetCard extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 6),
+          Text(
+            SpendWiseFormatters.formatMyr(remaining.abs()),
+            style: SpendWiseTheme.tabular(
+              theme.textTheme.headlineLarge!.copyWith(
+                fontSize: 34,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -1.2,
+                color: remaining >= 0 ? scheme.onSurface : statusColor,
+              ),
+            ),
+          ),
           const SizedBox(height: 14),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.end,
-            spacing: 12,
-            runSpacing: 6,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.budgetsSpent,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  Text(
-                    SpendWiseFormatters.formatMyr(spent),
-                    style: SpendWiseTheme.tabular(
-                      theme.textTheme.headlineSmall!.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: statusColor,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    remaining >= 0 ? l10n.budgetsRemaining : l10n.budgetsOverBy,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  Text(
-                    SpendWiseFormatters.formatMyr(remaining.abs()),
-                    style: SpendWiseTheme.tabular(
-                      theme.textTheme.titleMedium!.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          LinearProgressIndicator(
-            value: progress,
-            minHeight: 8,
+          ClipRRect(
             borderRadius: BorderRadius.circular(SpendWiseTheme.pillRadius),
-            color: statusColor,
-            backgroundColor: SpendWiseTheme.tonalFill(context),
+            child: Container(
+              height: 8,
+              color: SpendWiseTheme.tonalFill(context),
+              alignment: Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: progress,
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: status == SpendWiseStatus.onTrack
+                        ? SpendWiseTheme.primaryGradient
+                        : null,
+                    color: status == SpendWiseStatus.onTrack ? null : statusColor,
+                    borderRadius: BorderRadius.circular(
+                      SpendWiseTheme.pillRadius,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Row(
             children: [
               Expanded(
                 child: Text(
-                  l10n.budgetsLimitLabel(SpendWiseFormatters.formatMyr(limit)),
+                  '${l10n.budgetsSpent}: ${SpendWiseFormatters.formatMyr(spent)} · '
+                  '${l10n.budgetsLimitLabel(SpendWiseFormatters.formatMyr(limit))}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
+                  style: SpendWiseTheme.tabular(
+                    theme.textTheme.bodySmall!.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ),
               IconButton(
                 tooltip: 'Edit overall budget',
                 onPressed: onSetOrEdit,
-                icon: const Icon(Icons.edit_outlined, size: 20),
+                icon: const Icon(Icons.edit_outlined, size: 19),
               ),
               if (onDelete != null)
                 IconButton(
                   tooltip: 'Delete overall budget',
                   color: scheme.error,
                   onPressed: onDelete,
-                  icon: const Icon(Icons.delete_outline_rounded, size: 20),
+                  icon: const Icon(Icons.delete_outline_rounded, size: 19),
                 ),
             ],
           ),
@@ -1156,6 +1162,7 @@ class _CategoryBudgetCard extends StatelessWidget {
   final SpendWiseStatus status;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final bool grouped;
 
   const _CategoryBudgetCard({
     required this.budget,
@@ -1166,6 +1173,7 @@ class _CategoryBudgetCard extends StatelessWidget {
     required this.status,
     required this.onEdit,
     required this.onDelete,
+    this.grouped = false,
   });
 
   @override
@@ -1181,7 +1189,7 @@ class _CategoryBudgetCard extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: SpendWiseTheme.elevatedCard(context),
+      decoration: grouped ? null : SpendWiseTheme.elevatedCard(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

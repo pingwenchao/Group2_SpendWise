@@ -25,54 +25,57 @@ enum SpendWiseStatus {
     return isDark
         ? onDarkColor
         : switch (this) {
-            SpendWiseStatus.onTrack => const Color(0xFF0A7D5A),
+            SpendWiseStatus.onTrack => const Color(0xFF00A86B),
             SpendWiseStatus.nearLimit => const Color(0xFFB45309),
-            SpendWiseStatus.overBudget => const Color(0xFFD92D20),
+            SpendWiseStatus.overBudget => const Color(0xFFE5484D),
           };
   }
 
-  /// Bright variant for dark surfaces, including the obsidian-emerald Hero card
-  /// (which stays dark even while the app is in light mode).
+  /// Bright variant for dark surfaces.
   Color get onDarkColor => switch (this) {
-        SpendWiseStatus.onTrack => const Color(0xFF34D399),
+        SpendWiseStatus.onTrack => const Color(0xFF22C58B),
         SpendWiseStatus.nearLimit => const Color(0xFFFBBF24),
-        SpendWiseStatus.overBudget => const Color(0xFFF87171),
+        SpendWiseStatus.overBudget => const Color(0xFFF97066),
       };
 }
 
-/// SpendWise design tokens and Material 3 themes following the
-/// **Apple Wallet × Wise Minimalist Fintech** aesthetic:
-/// - Pure neutral iOS grouped canvas (`#F2F2F7` light / `#000000` OLED dark)
-/// - Borderless pure white cards with whisper-subtle ambient shadow in light mode
-/// - Elevated `#1C1C1E` surfaces with 0.5dp hairlines in dark mode
-/// - Restraint with brand emerald accent (primary CTAs, active nav, positive deltas)
+/// SpendWise 3.0 design tokens and Material 3 themes following the
+/// **Bright Mint Aura Fintech** aesthetic:
+/// - Clean airy canvas (`#F6F8FA` light / `#0E1116` soft charcoal dark)
+/// - Borderless pure white cards with delicate radial mint aurora accents
+/// - Sunlit mint mist atmosphere on Dashboard, Profile, and Auth screens
+/// - Zero gloomy dark bricks in light mode
 class SpendWiseTheme {
   SpendWiseTheme._();
 
-  // Brand colors.
-  static const Color deepEmerald = Color(0xFF0A2E26);
-  static const Color brandTeal = Color(0xFF0D7A5F);
-  static const Color brightEmerald = Color(0xFF10B981);
-  static const Color warmGold = Color(0xFFFF9500);
+  // Brand colors (fresh sunlit emerald-mint palette).
+  static const Color deepEmerald = Color(0xFF065F46);
+  static const Color brandTeal = Color(0xFF00A86B);
+  static const Color brightEmerald = Color(0xFF22C58B);
+  static const Color warmGold = Color(0xFFF59E0B);
 
-  /// Secondary text on top of dark emerald/obsidian gradients.
-  static const Color mintOnGradient = Color(0xFFA7F3D0);
+  /// Secondary text on top of bright emerald gradients.
+  static const Color mintOnGradient = Color(0xFFD1FAE5);
 
-  // Pure neutral iOS canvas, card, tonal fill, and hairline outline colors.
-  static const Color lightCanvas = Color(0xFFF2F2F7);
-  static const Color darkCanvas = Color(0xFF000000);
+  /// Soft translucent mint pill fill.
+  static const Color mintSoftLight = Color(0xFFE6F7F0);
+  static const Color mintSoftDark = Color(0x2922C58B);
+
+  // Neutral canvas, card, tonal fill, and hairline outline colors.
+  static const Color lightCanvas = Color(0xFFF6F8FA);
+  static const Color darkCanvas = Color(0xFF0E1116);
   static const Color lightCard = Color(0xFFFFFFFF);
-  static const Color darkCard = Color(0xFF1C1C1E);
-  static const Color lightTonalFill = Color(0xFFE8E8ED);
-  static const Color darkTonalFill = Color(0xFF2C2C2E);
-  static const Color lightOutline = Color(0x14000000);
-  static const Color darkOutline = Color(0x1FFFFFFF);
+  static const Color darkCard = Color(0xFF171C23);
+  static const Color lightTonalFill = Color(0xFFEEF1F5);
+  static const Color darkTonalFill = Color(0xFF232934);
+  static const Color lightOutline = Color(0x10111827);
+  static const Color darkOutline = Color(0x14FFFFFF);
 
-  /// Standard horizontal page gutter matching Apple Wallet / Wise rhythm.
+  /// Standard horizontal page gutter matching modern fintech rhythm.
   static const double pageHorizontalPadding = 20;
 
   // Corner radii.
-  static const double heroRadius = 26;
+  static const double heroRadius = 24;
   static const double cardRadius = 20;
   static const double controlRadius = 14;
   static const double pillRadius = 999;
@@ -80,27 +83,43 @@ class SpendWiseTheme {
   /// Minimum touch target required by accessibility guidance.
   static const double minTouchTarget = 48;
 
-  /// Apple Card / Wise obsidian-to-emerald Hero wallet gradient.
-  static const LinearGradient heroGradient = LinearGradient(
+  /// Signature fresh emerald-mint gradient for primary CTAs, progress bars,
+  /// brand icon badges, and center `+` dock anchor.
+  static const LinearGradient primaryGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF0A1114), Color(0xFF0D2621), Color(0xFF0F4035)],
+    colors: [Color(0xFF00A86B), Color(0xFF10B981), Color(0xFF2DD4A3)],
     stops: [0.0, 0.58, 1.0],
   );
 
-  /// Obsidian fading into warm bronze-gold, reserved for Pro / Ultra surfaces.
+  /// Backward-compatible alias kept bright & fresh (no more oppressive black).
+  static const LinearGradient heroGradient = primaryGradient;
+
+  /// Warm champagne-amber accent gradient reserved for Pro / Ultra highlights.
   static const LinearGradient proBannerGradient = LinearGradient(
-    begin: Alignment.centerLeft,
+    begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF111317), Color(0xFF1D2422), Color(0xFF4A3716)],
-    stops: [0.0, 0.6, 1.0],
+    colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
   );
 
   static const List<BoxShadow> softCardShadow = [
     BoxShadow(
-      color: Color(0x0A000000),
-      blurRadius: 20,
-      offset: Offset(0, 4),
+      color: Color(0x0F111827),
+      blurRadius: 22,
+      offset: Offset(0, 6),
+    ),
+    BoxShadow(
+      color: Color(0x08111827),
+      blurRadius: 3,
+      offset: Offset(0, 1),
+    ),
+  ];
+
+  static const List<BoxShadow> primaryCtaShadow = [
+    BoxShadow(
+      color: Color(0x4000A86B),
+      blurRadius: 18,
+      offset: Offset(0, 8),
     ),
   ];
 
@@ -113,11 +132,46 @@ class SpendWiseTheme {
     ),
   ];
 
-  /// Neutral tonal fill for borderless search bars, circular header actions,
-  /// progress tracks, and segmented control troughs.
+  /// Neutral tonal fill for borderless search bars, inputs, and progress tracks.
   static Color tonalFill(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return isDark ? darkTonalFill : lightTonalFill;
+  }
+
+  /// Soft mint tint for status pills, month capsules, and positive highlights.
+  static Color mintSoft(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return isDark ? mintSoftDark : mintSoftLight;
+  }
+
+  /// Soft top mint mist fading into the neutral page canvas (Dashboard/Profile).
+  static BoxDecoration topMistDecoration(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: isDark
+            ? const [Color(0xFF0F271F), Color(0xFF0E1518), darkCanvas]
+            : const [Color(0xFFDFF5EA), Color(0xFFF1FAF6), lightCanvas],
+        stops: const [0.0, 0.22, 0.44],
+      ),
+    );
+  }
+
+  /// Sunlit full-screen mint-to-white atmosphere for the Auth screen.
+  static BoxDecoration authAtmosphereDecoration(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: isDark
+            ? const [Color(0xFF0F2D23), Color(0xFF101A1D), darkCanvas]
+            : const [Color(0xFFD5F3E4), Color(0xFFEEF9F4), Color(0xFFFFFFFF)],
+        stops: const [0.0, 0.42, 0.78],
+      ),
+    );
   }
 
   /// Equal-width digits so money amounts line up and do not jump when changing.
@@ -125,8 +179,8 @@ class SpendWiseTheme {
       base.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
   /// Pure tonal layering card decoration:
-  /// - Light mode: crisp `#FFFFFF`, no outline border, soft ambient shadow.
-  /// - Dark mode: `#1C1C1E`, subtle `0.5dp` hairline border, no shadow.
+  /// - Light mode: crisp `#FFFFFF`, no border, soft ambient shadow.
+  /// - Dark mode: `#171C23`, subtle `0.5dp` hairline border.
   static BoxDecoration elevatedCard(
     BuildContext context, {
     double radius = cardRadius,
@@ -140,6 +194,111 @@ class SpendWiseTheme {
     );
   }
 
+  /// Pure-white Hero balance card with subtle top-right radial mint aurora glow.
+  static BoxDecoration heroAuroraDecoration(
+    BuildContext context, {
+    double radius = heroRadius,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return BoxDecoration(
+      borderRadius: BorderRadius.circular(radius),
+      color: isDark ? darkCard : lightCard,
+      gradient: RadialGradient(
+        center: const Alignment(0.88, -0.88),
+        radius: 1.35,
+        colors: isDark
+            ? const [Color(0x2E22C58B), Color(0x0B10B981), Color(0x00171C23)]
+            : const [Color(0x2410B981), Color(0x0C2DD4A3), Color(0x00FFFFFF)],
+        stops: const [0.0, 0.42, 0.78],
+      ),
+      border: isDark ? Border.all(color: darkOutline, width: 0.5) : null,
+      boxShadow: isDark
+          ? null
+          : const [
+              BoxShadow(
+                color: Color(0x12111827),
+                blurRadius: 28,
+                offset: Offset(0, 8),
+              ),
+              BoxShadow(
+                color: Color(0x08111827),
+                blurRadius: 3,
+                offset: Offset(0, 1),
+              ),
+            ],
+    );
+  }
+
+  /// Bright pure-white membership card with subtle champagne-amber aurora glow.
+  static BoxDecoration proAuroraDecoration(
+    BuildContext context, {
+    double radius = cardRadius,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return BoxDecoration(
+      borderRadius: BorderRadius.circular(radius),
+      color: isDark ? darkCard : lightCard,
+      gradient: RadialGradient(
+        center: const Alignment(1.0, -0.9),
+        radius: 1.25,
+        colors: isDark
+            ? const [Color(0x2AF59E0B), Color(0x00171C23)]
+            : const [Color(0x1FF59E0B), Color(0x00FFFFFF)],
+        stops: const [0.0, 0.65],
+      ),
+      border: Border.all(
+        color: isDark
+            ? const Color(0x47F59E0B)
+            : const Color(0x38D97706),
+        width: 1,
+      ),
+      boxShadow: isDark
+          ? null
+          : const [
+              BoxShadow(
+                color: Color(0x1AD97706),
+                blurRadius: 22,
+                offset: Offset(0, 8),
+              ),
+            ],
+    );
+  }
+
+  /// Pure-white Quick Add amount stage with delicate top-center mint glow.
+  static BoxDecoration amountStageDecoration(
+    BuildContext context, {
+    double radius = 22,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return BoxDecoration(
+      borderRadius: BorderRadius.circular(radius),
+      color: isDark ? darkCard : lightCard,
+      gradient: RadialGradient(
+        center: const Alignment(0.0, -1.0),
+        radius: 1.2,
+        colors: isDark
+            ? const [Color(0x2822C58B), Color(0x00171C23)]
+            : const [Color(0x1C10B981), Color(0x00FFFFFF)],
+        stops: const [0.0, 0.72],
+      ),
+      border: Border.all(
+        color: isDark
+            ? const Color(0x4022C58B)
+            : const Color(0x2E00A86B),
+        width: 1,
+      ),
+      boxShadow: isDark
+          ? null
+          : const [
+              BoxShadow(
+                color: Color(0x1F00A86B),
+                blurRadius: 24,
+                offset: Offset(0, 8),
+              ),
+            ],
+    );
+  }
+
   static ThemeData light() => _build(
         colorScheme: ColorScheme.fromSeed(
           seedColor: brandTeal,
@@ -147,8 +306,8 @@ class SpendWiseTheme {
         ).copyWith(
           primary: brandTeal,
           onPrimary: Colors.white,
-          primaryContainer: const Color(0xFFD6F1E8),
-          onPrimaryContainer: const Color(0xFF064E3B),
+          primaryContainer: mintSoftLight,
+          onPrimaryContainer: const Color(0xFF007A4D),
           surface: lightCanvas,
           surfaceContainerLowest: lightCard,
           surfaceContainerLow: lightCard,
@@ -156,14 +315,15 @@ class SpendWiseTheme {
           surfaceContainerHigh: lightTonalFill,
           surfaceContainerHighest: lightTonalFill,
           onSurface: const Color(0xFF111827),
-          onSurfaceVariant: const Color(0xFF6B7280),
-          outlineVariant: const Color(0xFFD1D1D6),
+          onSurfaceVariant: const Color(0xFF667085),
+          outlineVariant: const Color(0xFFD0D5DD),
+          error: const Color(0xFFE5484D),
         ),
         scaffoldBackground: lightCanvas,
         cardColor: lightCard,
         outline: lightOutline,
         inputFill: lightTonalFill,
-        snackBarColor: const Color(0xFF1C1C1E),
+        snackBarColor: const Color(0xFF171C23),
       );
 
   static ThemeData dark() => _build(
@@ -172,24 +332,25 @@ class SpendWiseTheme {
           brightness: Brightness.dark,
         ).copyWith(
           primary: brightEmerald,
-          onPrimary: const Color(0xFF022C22),
-          primaryContainer: const Color(0xFF103A2D),
-          onPrimaryContainer: const Color(0xFFA7F3D0),
+          onPrimary: const Color(0xFF03281A),
+          primaryContainer: const Color(0xFF11382A),
+          onPrimaryContainer: const Color(0xFF6EE7B7),
           surface: darkCanvas,
           surfaceContainerLowest: darkCanvas,
           surfaceContainerLow: darkCard,
           surfaceContainer: darkTonalFill,
           surfaceContainerHigh: darkTonalFill,
           surfaceContainerHighest: darkTonalFill,
-          onSurface: const Color(0xFFF5F5F7),
-          onSurfaceVariant: const Color(0xFF98989D),
-          outlineVariant: const Color(0xFF3A3A3C),
+          onSurface: const Color(0xFFF2F4F7),
+          onSurfaceVariant: const Color(0xFF98A2B3),
+          outlineVariant: const Color(0xFF344054),
+          error: const Color(0xFFF97066),
         ),
         scaffoldBackground: darkCanvas,
         cardColor: darkCard,
         outline: darkOutline,
         inputFill: darkTonalFill,
-        snackBarColor: const Color(0xFF2C2C2E),
+        snackBarColor: const Color(0xFF232934),
       );
 
   static ThemeData _build({
@@ -201,8 +362,6 @@ class SpendWiseTheme {
     required Color snackBarColor,
   }) {
     final isDark = colorScheme.brightness == Brightness.dark;
-    // Component styles replace the default text style instead of merging with
-    // it, so they start from the base text theme to keep its font family.
     final baseText = ThemeData(colorScheme: colorScheme).textTheme;
     final controlShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(controlRadius),
@@ -241,15 +400,15 @@ class SpendWiseTheme {
         systemOverlayStyle: overlayStyle,
         titleTextStyle: baseText.titleLarge!.copyWith(
           color: colorScheme.onSurface,
-          fontSize: 22,
-          fontWeight: FontWeight.w800,
+          fontSize: 24,
+          fontWeight: FontWeight.w700,
           letterSpacing: -0.6,
         ),
       ),
       cardTheme: CardThemeData(
         color: cardColor,
         elevation: 0,
-        shadowColor: const Color(0x0A000000),
+        shadowColor: const Color(0x0D111827),
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(cardRadius),
@@ -274,24 +433,24 @@ class SpendWiseTheme {
         errorMaxLines: 2,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
-          vertical: 15,
+          vertical: 14,
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(minTouchTarget, 52),
+          minimumSize: const Size(minTouchTarget, 50),
           elevation: 0,
           shape: controlShape,
           textStyle: baseText.labelLarge!.copyWith(
             fontSize: 15,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             letterSpacing: -0.1,
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(minTouchTarget, 52),
+          minimumSize: const Size(minTouchTarget, 50),
           shape: controlShape,
           side: BorderSide(color: outline, width: 1),
           textStyle: baseText.labelLarge!.copyWith(
@@ -306,7 +465,7 @@ class SpendWiseTheme {
           shape: controlShape,
           textStyle: baseText.labelLarge!.copyWith(
             fontSize: 14,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
@@ -320,11 +479,11 @@ class SpendWiseTheme {
         surfaceTintColor: Colors.transparent,
         indicatorColor: Colors.transparent,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        height: 64,
+        height: 60,
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final isSelected = states.contains(WidgetState.selected);
           return IconThemeData(
-            size: 24,
+            size: 22,
             color: isSelected
                 ? colorScheme.primary
                 : colorScheme.onSurfaceVariant,
@@ -333,10 +492,10 @@ class SpendWiseTheme {
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final isSelected = states.contains(WidgetState.selected);
           return baseText.labelMedium!.copyWith(
-            fontSize: 11,
+            fontSize: 10.5,
             height: 1.1,
             overflow: TextOverflow.ellipsis,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
             color: isSelected
                 ? colorScheme.primary
                 : colorScheme.onSurfaceVariant,
@@ -362,12 +521,12 @@ class SpendWiseTheme {
         labelStyle: baseText.labelLarge!.copyWith(
           color: colorScheme.onSurface,
           fontSize: 13,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
         ),
         secondaryLabelStyle: baseText.labelLarge!.copyWith(
           color: colorScheme.onPrimaryContainer,
           fontSize: 13,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
         ),
         side: BorderSide.none,
         shape: const StadiumBorder(),

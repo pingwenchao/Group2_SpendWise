@@ -17,7 +17,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appFooterVersion =>
-      'SpendWise v2.0.0 · Offline-First Personal Finance';
+      'SpendWise v3.0.0 · Offline-First Personal Finance';
 
   @override
   String get navHome => 'Home';
@@ -970,10 +970,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileVerifyEmail => 'Verify Email';
 
   @override
-  String get profileCopyUid => 'Copy UID';
+  String get profileCopyUid => 'Copy Account UID';
 
   @override
-  String get profileUidCopied => 'UID copied.';
+  String get profileUidCopied => 'UID copied to clipboard.';
 
   @override
   String get profileProTitle => 'SpendWise Pro';
@@ -2207,4 +2207,64 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupsEditExpense => 'Edit Expense';
+
+  @override
+  String get profileEditTitle => 'Edit Profile';
+
+  @override
+  String get profileBasicInfoSection => 'Basic Info';
+
+  @override
+  String get profileBioLabel => 'Bio / Tagline (optional)';
+
+  @override
+  String get profileBioHint => 'e.g. UPM Computer Science · Saving for laptop';
+
+  @override
+  String get profileChangeAvatar => 'Change Avatar';
+
+  @override
+  String get profileAvatarCamera => 'Take Photo';
+
+  @override
+  String get profileAvatarGallery => 'Choose from Gallery';
+
+  @override
+  String get profileAvatarPresets => 'Preset Avatars';
+
+  @override
+  String get profileAvatarReset => 'Use Initials';
+
+  @override
+  String get profileAvatarTooLarge =>
+      'Could not process image. Please choose another photo.';
+
+  @override
+  String get profileSavedMsg => 'Profile updated.';
+
+  @override
+  String get profileLedgerToolsSection => 'Ledger Tools';
+
+  @override
+  String get profileExportReports => 'Export Monthly Reports';
+
+  @override
+  String profileExportReportsSub(String month) {
+    return 'PDF & CSV summary for $month';
+  }
+
+  @override
+  String get dashExpandCharts => 'Show Charts';
+
+  @override
+  String get dashCollapseCharts => 'Hide Charts';
+
+  @override
+  String get historyFiltersTitle => 'Filter Transactions';
+
+  @override
+  String get historyTimeScope => 'Time Range';
+
+  @override
+  String get budgetsRemainingAvail => 'Remaining Available';
 }

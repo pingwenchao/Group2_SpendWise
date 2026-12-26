@@ -647,7 +647,10 @@ void main() {
         // Open Settings -> Ledger & Cloud Sync to verify Free X/50 sync bar.
         final settingsLabel = lang == 'zh' ? '设置中心' : 'Settings';
         final syncLabel = lang == 'zh' ? '账本与云同步' : 'Ledger & Cloud Sync';
-        await tester.tap(find.text(settingsLabel).last);
+        final settingsFinder = find.text(settingsLabel).last;
+        await tester.ensureVisible(settingsFinder);
+        await tester.pumpAndSettle();
+        await tester.tap(settingsFinder);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         await tester.tap(find.text(syncLabel));

@@ -27,6 +27,7 @@ import 'screens/auth_screen.dart';
 import 'screens/bill_splitter_screen.dart';
 import 'screens/budgets_goals_screen.dart';
 import 'screens/dashboard_screen.dart';
+import 'screens/edit_profile_screen.dart';
 import 'screens/family_groups_screen.dart';
 import 'screens/financial_health_screen.dart';
 import 'screens/history_screen.dart';
@@ -1176,6 +1177,108 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
     }
   }
 
+  Future<String?> _pickAvatarBase64({required bool fromCamera}) async {
+    final result = fromCamera
+        ? await widget.cameraService.captureFromCamera()
+        : await widget.cameraService.pickFromGallery();
+    if (!result.isCaptured || result.bytes == null || result.bytes!.isEmpty) {
+      return null;
+    }
+    if (result.fileName != null) {
+      unawaited(widget.cameraService.deleteReceiptFile(result.fileName!));
+    }
+    return widget.thumbnailService.encodeAvatarThumbnail(result.bytes!);
+  }
+
+  Future<void> _openEditProfile() async {
+    final authVm = context.read<AuthViewModel>();
+    final groupVm = context.read<GroupViewModel>();
+    final initialUser = authVm.currentUser ?? widget.user;
+
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => Consumer<AuthViewModel>(
+          builder: (_, vm, _) {
+            final current = vm.currentUser ?? initialUser;
+            return EditProfileScreen(
+              user: current,
+              isFirebaseBacked: vm.isFirebaseBacked,
+              onPickAvatarBase64: _pickAvatarBase64,
+              onSave: ({
+                required name,
+                bio,
+                avatarPreset,
+                avatarBase64,
+                clearBio = false,
+                clearAvatarPreset = false,
+                clearAvatarBase64 = false,
+              }) async {
+                final ok = await vm.updateProfileDetails(
+                  name: name,
+                  bio: bio,
+                  avatarPreset: avatarPreset,
+                  avatarBase64: avatarBase64,
+                  clearBio: clearBio,
+                  clearAvatarPreset: clearAvatarPreset,
+                  clearAvatarBase64: clearAvatarBase64,
+                );
+                if (ok && vm.currentUser != null) {
+                  unawaited(groupVm.syncDirectoryProfile(vm.currentUser!));
+                } else if (!ok && mounted) {
+                  _showSnack(vm.errorMessage ?? context.l10n.commonGenericError);
+                }
+                return ok;
+              },
+              onSendEmailVerification: () async {
+                final ok = await vm.sendEmailVerification();
+                if (!mounted) return;
+                final msgL10n = context.l10n;
+                _showSnack(
+                  ok
+                      ? (vm.isFirebaseBacked
+                          ? msgL10n.profileVerifySentCloud
+                          : msgL10n.profileVerifySentLocal)
+                      : (vm.errorMessage ?? msgL10n.commonGenericError),
+                );
+              },
+              onReloadVerification: () async {
+                final ok = await vm.reloadUser();
+                if (!mounted) return;
+                final msgL10n = context.l10n;
+                if (!ok) {
+                  _showSnack(vm.errorMessage ?? msgL10n.commonGenericError);
+                  return;
+                }
+                final verified = vm.currentUser?.emailVerified ?? false;
+                if (verified) {
+                  _showSnack(
+                    vm.isFirebaseBacked
+                        ? msgL10n.profileVerifiedSynced
+                        : msgL10n.profileEmailVerified,
+                  );
+                } else {
+                  _showSnack(msgL10n.profileStillUnverified);
+                }
+              },
+              onSendPasswordReset: () async {
+                final ok = await vm.sendPasswordReset(current.email);
+                if (!mounted) return;
+                final msgL10n = context.l10n;
+                _showSnack(
+                  ok
+                      ? (vm.isFirebaseBacked
+                          ? msgL10n.authResetSentCloud(current.email)
+                          : msgL10n.authResetSentLocal)
+                      : (vm.errorMessage ?? msgL10n.commonGenericError),
+                );
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   Future<void> _openSettings({SettingsSubSection? initialSection}) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -1422,7 +1525,6 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         onOpenBillSplitter: _openBillSplitter,
         onOpenRecurringBills: _openRecurringBills,
         onOpenFinancialHealth: _openFinancialHealth,
-        onOpenSettings: _openSettings,
         onOpenFamilyGroups: _openFamilyGroups,
         pendingGroupBadgeCount: groupBadgeCount,
         onQuickPayRecurring: _quickPayRecurringRule,
@@ -1604,6 +1706,8 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         onOpenSettingsSection: (section) =>
             _openSettings(initialSection: section),
         onOpenFamilyGroups: _openFamilyGroups,
+        onEditProfile: _openEditProfile,
+        onOpenExportReports: _openQuickExportSheet,
         groupCount: groupVm.groups.length,
         pendingGroupBadgeCount: groupBadgeCount,
         autoSyncGroupShares: settingsVm.autoSyncGroupShares,

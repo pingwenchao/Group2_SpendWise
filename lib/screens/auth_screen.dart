@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../l10n/l10n_extensions.dart';
 import '../theme/spendwise_theme.dart';
+import '../widgets/ios_components.dart';
 
 /// Sign in / register gateway.
 ///
@@ -137,52 +138,81 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     final navBarColor =
-        widget.isDarkMode ? SpendWiseTheme.darkCard : SpendWiseTheme.lightCard;
+        widget.isDarkMode ? SpendWiseTheme.darkCanvas : Colors.white;
     final navIconBrightness =
         widget.isDarkMode ? Brightness.light : Brightness.dark;
+    final overlay = (widget.isDarkMode
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark)
+        .copyWith(
+      statusBarColor: Colors.transparent,
+      systemNavigationBarColor: navBarColor,
+      systemNavigationBarDividerColor: Colors.transparent,
+      systemNavigationBarIconBrightness: navIconBrightness,
+    );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      // The header behind the status bar is always dark green.
-      value: SystemUiOverlayStyle.light.copyWith(
-        statusBarColor: Colors.transparent,
-        systemNavigationBarColor: navBarColor,
-        systemNavigationBarDividerColor: Colors.transparent,
-        systemNavigationBarIconBrightness: navIconBrightness,
-      ),
-      child: Scaffold(
-        body: SingleChildScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          child: Column(
-            children: [
-              _BrandHeader(
-                isFirebaseBacked: widget.isFirebaseBacked,
-                isDarkMode: widget.isDarkMode,
-                onToggleTheme: widget.onToggleTheme,
-              ),
-              // Pulls the form card up so it floats over the green header.
-              Transform.translate(
-                offset: const Offset(0, -_BrandHeader.cardOverlap),
-                child: SafeArea(
-                  top: false,
+      value: overlay,
+      child: DecoratedBox(
+        decoration: SpendWiseTheme.authAtmosphereDecoration(context),
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: (constraints.maxHeight - 32).clamp(0.0, 2000.0),
+                  ),
                   child: Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 440),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _buildFormCard(context),
-                            const SizedBox(height: 20),
-                            const _PrivacyNote(),
-                          ],
-                        ),
+                      constraints: const BoxConstraints(maxWidth: 420),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (widget.onToggleTheme != null)
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: AppleHeaderIconButton(
+                                icon: widget.isDarkMode
+                                    ? Icons.light_mode_rounded
+                                    : Icons.dark_mode_rounded,
+                                tooltip: widget.isDarkMode
+                                    ? context.l10n.commonLightMode
+                                    : context.l10n.commonDarkMode,
+                                surfaceColor: widget.isDarkMode
+                                    ? Colors.white.withValues(alpha: 0.10)
+                                    : Colors.white.withValues(alpha: 0.80),
+                                onPressed: widget.onToggleTheme!,
+                              ),
+                            ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _BrandHeader(
+                                  isFirebaseBacked: widget.isFirebaseBacked,
+                                  isDarkMode: widget.isDarkMode,
+                                  onToggleTheme: null,
+                                ),
+                                const SizedBox(height: 24),
+                                _buildFormCard(context),
+                              ],
+                            ),
+                          ),
+                          const _PrivacyNote(),
+                        ],
                       ),
                     ),
                   ),
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -194,11 +224,29 @@ class _AuthScreenState extends State<AuthScreen> {
     final error = _visibleError(l10n);
     final showLocalPreview =
         !widget.isFirebaseBacked && widget.onLocalDemoSignIn != null;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
-      decoration: SpendWiseTheme.elevatedCard(
-        context,
-        radius: SpendWiseTheme.heroRadius,
+      decoration: BoxDecoration(
+        color: isDark
+            ? SpendWiseTheme.darkCard.withValues(alpha: 0.90)
+            : Colors.white.withValues(alpha: 0.86),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: isDark
+              ? SpendWiseTheme.darkOutline
+              : Colors.white.withValues(alpha: 0.92),
+          width: 1,
+        ),
+        boxShadow: isDark
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x1400A86B),
+                  blurRadius: 28,
+                  offset: Offset(0, 12),
+                ),
+              ],
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -236,12 +284,19 @@ class _AuthScreenState extends State<AuthScreen> {
                     const SizedBox(height: 20),
                   _buildSubmitButton(l10n),
                   if (showLocalPreview) ...[
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
+                    const SizedBox(height: 10),
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        backgroundColor: SpendWiseTheme.tonalFill(context),
+                        foregroundColor:
+                            Theme.of(context).colorScheme.onSurface,
+                        minimumSize:
+                            const Size(SpendWiseTheme.minTouchTarget, 48),
+                      ),
                       onPressed: _isBusy
                           ? null
                           : () => _run(widget.onLocalDemoSignIn!),
-                      icon: const Icon(Icons.phone_android_rounded, size: 20),
+                      icon: const Icon(Icons.phone_android_rounded, size: 18),
                       label: Text(l10n.authContinueLocalPreview),
                     ),
                   ],
@@ -344,13 +399,14 @@ class _AuthScreenState extends State<AuthScreen> {
   Widget _buildSubmitButton(AppLocalizations l10n) {
     final label = _isRegister ? l10n.authCreateAccount : l10n.authSignIn;
 
-    return FilledButton(
+    return MintGradientButton(
       onPressed: _isBusy ? null : _submit,
       child: _isBusy
           ? SizedBox.square(
-              dimension: 22,
+              dimension: 20,
               child: CircularProgressIndicator(
-                strokeWidth: 2.5,
+                strokeWidth: 2.2,
+                color: Colors.white,
                 semanticsLabel: l10n.commonLoading,
               ),
             )
@@ -394,10 +450,8 @@ class _AuthValidators {
   }
 }
 
-/// Curved emerald header with logo, tagline, and connection status.
+/// Sunlit minimal brand identity with glowing mint squircle halo.
 class _BrandHeader extends StatelessWidget {
-  static const double cardOverlap = 44;
-
   final bool isFirebaseBacked;
   final bool isDarkMode;
   final VoidCallback? onToggleTheme;
@@ -411,97 +465,69 @@ class _BrandHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final themeLabel =
-        isDarkMode ? l10n.commonLightMode : l10n.commonDarkMode;
+    final scheme = Theme.of(context).colorScheme;
 
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: SpendWiseTheme.heroGradient,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(36)),
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: SafeArea(
-          bottom: false,
-          child: Stack(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  24,
-                  28,
-                  24,
-                  cardOverlap + 28,
-                ),
-                child: Center(
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 60,
-                        height: 60,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.18),
-                            width: 0.8,
-                          ),
-                        ),
-                        child: const Icon(
-                          Icons.account_balance_wallet_rounded,
-                          color: Colors.white,
-                          size: 30,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Semantics(
-                        header: true,
-                        child: const Text(
-                          'SpendWise',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 30,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.8,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        l10n.appTagline,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: SpendWiseTheme.mintOnGradient,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      _ConnectionPill(isFirebaseBacked: isFirebaseBacked),
-                    ],
-                  ),
+    return Column(
+      children: [
+        Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: 92,
+              height: 92,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    const Color(0xFF10B981)
+                        .withValues(alpha: isDarkMode ? 0.28 : 0.22),
+                    const Color(0x0010B981),
+                  ],
                 ),
               ),
-              if (onToggleTheme != null)
-                Positioned(
-                  top: 8,
-                  right: 8,
-                  child: IconButton(
-                    tooltip: themeLabel,
-                    onPressed: onToggleTheme,
-                    color: Colors.white,
-                    icon: Icon(
-                      isDarkMode
-                          ? Icons.light_mode_rounded
-                          : Icons.dark_mode_rounded,
-                      semanticLabel: themeLabel,
-                    ),
-                  ),
-                ),
-            ],
+            ),
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                gradient: SpendWiseTheme.primaryGradient,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: SpendWiseTheme.primaryCtaShadow,
+              ),
+              child: const Icon(
+                Icons.account_balance_wallet_rounded,
+                color: Colors.white,
+                size: 30,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Semantics(
+          header: true,
+          child: Text(
+            'SpendWise',
+            style: TextStyle(
+              color: scheme.onSurface,
+              fontSize: 28,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.8,
+            ),
           ),
         ),
-      ),
+        const SizedBox(height: 4),
+        Text(
+          l10n.appTagline,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: scheme.onSurfaceVariant,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 12),
+        _ConnectionPill(isFirebaseBacked: isFirebaseBacked),
+      ],
     );
   }
 }
@@ -513,10 +539,11 @@ class _ConnectionPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: SpendWiseTheme.deepEmerald.withValues(alpha: 0.42),
+        color: SpendWiseTheme.mintSoft(context),
         borderRadius: BorderRadius.circular(SpendWiseTheme.pillRadius),
       ),
       child: Row(
@@ -526,10 +553,10 @@ class _ConnectionPill extends StatelessWidget {
             isFirebaseBacked
                 ? Icons.cloud_done_rounded
                 : Icons.phonelink_lock_rounded,
-            color: Colors.white,
-            size: 16,
+            color: scheme.primary,
+            size: 14,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           Flexible(
             child: Text(
               isFirebaseBacked
@@ -537,9 +564,9 @@ class _ConnectionPill extends StatelessWidget {
                   : context.l10n.authLocalPreviewBadge,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 12,
+              style: TextStyle(
+                color: scheme.primary,
+                fontSize: 11.5,
                 fontWeight: FontWeight.w600,
               ),
             ),

@@ -3,13 +3,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:spendwise/app.dart';
+import 'package:spendwise/data/local/app_database.dart';
 import 'package:spendwise/data/local/prefs_service.dart';
 import 'package:spendwise/data/remote/auth_service.dart';
 import 'package:spendwise/data/remote/cloud_sync_backend.dart';
 import 'package:spendwise/data/repositories/fake_spendwise_repository.dart';
+import 'package:spendwise/data/repositories/sqlite_spendwise_repository.dart';
 import 'package:spendwise/l10n/generated/app_localizations.dart';
 import 'package:spendwise/models/user_profile.dart';
 import 'package:spendwise/screens/dashboard_screen.dart';
+import 'package:spendwise/screens/edit_profile_screen.dart';
 import 'package:spendwise/screens/settings_screen.dart';
 import 'package:spendwise/services/exchange_rate_service.dart';
 import 'package:spendwise/services/quota_service.dart';
@@ -19,6 +22,7 @@ import 'package:spendwise/viewmodels/finance_viewmodel.dart';
 import 'package:spendwise/viewmodels/settings_viewmodel.dart';
 import 'package:spendwise/viewmodels/theme_viewmodel.dart';
 import 'package:spendwise/widgets/hero_balance_card.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 SpendWiseApp _buildTestApp({
   PrefsService? prefsService,
@@ -51,7 +55,8 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('Dashboard gear icon and Profile tile both open SettingsScreen',
+  testWidgets(
+      'Dashboard AppBar hides Settings gear; Profile bottom Settings tile opens SettingsScreen',
       (tester) async {
     tester.view.physicalSize = const Size(400, 840);
     tester.view.devicePixelRatio = 1.0;
@@ -62,8 +67,35 @@ void main() {
     await tester.pumpAndSettle();
     await _signInLocalPreview(tester);
 
-    // 1. Open from Dashboard AppBar gear icon.
-    await tester.tap(find.byIcon(Icons.settings_rounded).first);
+    // 1. Dashboard AppBar strictly keeps only AI + Family Groups (no Settings gear).
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byIcon(Icons.settings_rounded),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byIcon(Icons.auto_awesome_rounded),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byIcon(Icons.group_rounded),
+      ),
+      findsOneWidget,
+    );
+
+    // 2. Open Settings from the bottom of the Profile tab.
+    await tester.tap(find.text('Profile').last);
+    await tester.pumpAndSettle();
+    final settingsTile = find.text('Settings').last;
+    await tester.ensureVisible(settingsTile);
+    await tester.tap(settingsTile);
     await tester.pumpAndSettle();
     expect(find.byType(SettingsScreen), findsOneWidget);
     expect(find.text('Account & Security'), findsOneWidget);
@@ -71,17 +103,6 @@ void main() {
     expect(find.text('Ledger & Cloud Sync'), findsOneWidget);
     expect(find.text('AI & Reports'), findsOneWidget);
     expect(find.text('Data & About'), findsOneWidget);
-
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.byType(SettingsScreen), findsNothing);
-
-    // 2. Open from Profile tab Settings tile.
-    await tester.tap(find.text('Profile').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Settings').last);
-    await tester.pumpAndSettle();
-    expect(find.byType(SettingsScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -221,8 +242,12 @@ void main() {
     await tester.pumpAndSettle();
     await _signInLocalPreview(tester);
 
-    // Open Settings Hub.
-    await tester.tap(find.byIcon(Icons.settings_rounded).first);
+    // Open Settings Hub from bottom of Profile tab.
+    await tester.tap(find.text('Profile').last);
+    await tester.pumpAndSettle();
+    final settingsTile = find.text('Settings').last;
+    await tester.ensureVisible(settingsTile);
+    await tester.tap(settingsTile);
     await tester.pumpAndSettle();
 
     // 1. Toggle Dark Mode in Appearance & Region.
@@ -282,7 +307,7 @@ void main() {
   });
 
   testWidgets(
-      'v2.0.0: Dashboard header stays unclipped with Ultra badge on 360x780 @ 1.3x',
+      'v3.0.0: Dashboard header stays unclipped (2 buttons + Ultra badge) and Show Charts expands cleanly',
       (tester) async {
     tester.view.physicalSize = const Size(360, 780);
     tester.view.devicePixelRatio = 1.0;
@@ -293,7 +318,7 @@ void main() {
 
     final financeVm = FinanceViewModel(repository: FakeSpendWiseRepository());
     addTearDown(financeVm.dispose);
-    await financeVm.bindUser('u_v2_header');
+    await financeVm.bindUser('u_v3_header');
 
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
@@ -309,7 +334,6 @@ void main() {
             pendingGroupBadgeCount: 2,
             onOpenAiAssistant: () {},
             onOpenFamilyGroups: () {},
-            onOpenSettings: () {},
             onSpeakSummary: () {},
           ),
         ),
@@ -322,7 +346,15 @@ void main() {
     expect(titleFinder, findsOneWidget);
     expect(tester.getSize(titleFinder).width, greaterThanOrEqualTo(85));
 
-    // Ultra badge moved inside HeroBalanceCard instead of AppBar.
+    // Settings gear is intentionally removed from Dashboard AppBar.
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byIcon(Icons.settings_rounded),
+      ),
+      findsNothing,
+    );
+
     final appBarUltra = find.descendant(
       of: find.byType(AppBar),
       matching: find.textContaining('ULTRA'),
@@ -334,11 +366,130 @@ void main() {
       matching: find.textContaining('ULTRA'),
     );
     expect(heroUltra, findsOneWidget);
+
+    // Collapsible charts toggle expands cleanly with zero overflow.
+    final showCharts = find.text('Show Charts');
+    expect(showCharts, findsOneWidget);
+    await tester.ensureVisible(showCharts);
+    await tester.tap(showCharts);
+    await tester.pumpAndSettle();
+    expect(find.text('Hide Charts'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'v3.0.0: EditProfileScreen edits name, bio, and preset avatar cleanly (EN & ZH @ 360x780 @ 1.3x)',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    final repo = FakeSpendWiseRepository();
+    final authVm = AuthViewModel(
+      authService: LocalPreviewAuthService(),
+      repository: repo,
+    );
+    addTearDown(authVm.dispose);
+    await authVm.signInAsLocalDemo();
+
+    for (final lang in ['en', 'zh']) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SpendWiseTheme.light(),
+          locale: Locale(lang),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: EditProfileScreen(
+            user: authVm.currentUser!,
+            isFirebaseBacked: false,
+            onSave: authVm.updateProfileDetails,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+
+    // Back to EN to test actual form save + AuthViewModel persistence.
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SpendWiseTheme.light(),
+        locale: const Locale('en'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: EditProfileScreen(
+          user: authVm.currentUser!,
+          isFirebaseBacked: false,
+          onSave: authVm.updateProfileDetails,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField).first, 'Alex Tan');
+    await tester.enterText(find.byType(TextFormField).at(1), 'UPM FCSIT');
+    await tester.tap(find.bySemanticsLabel('Avatar preset sky'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(authVm.currentUser?.name, 'Alex Tan');
+    expect(authVm.currentUser?.bio, 'UPM FCSIT');
+    expect(authVm.currentUser?.avatarPreset, 'sky');
+    expect(tester.takeException(), isNull);
+  });
+
+  test('v3.0.0: SQLite v5 -> v6 migration adds bio & avatar columns cleanly',
+      () async {
+    sqfliteFfiInit();
+    final db = await databaseFactoryFfi.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(version: 5, singleInstance: false),
+    );
+    addTearDown(db.close);
+
+    // Seed full v6 tables then downgrade users table to v5 shape to verify migration.
+    await AppDatabase.onCreateSchema(db, 5);
+    await db.execute('DROP TABLE ${AppDatabase.tableUsers}');
+    await db.execute('''
+      CREATE TABLE ${AppDatabase.tableUsers} (
+        uid TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL,
+        planTier TEXT NOT NULL DEFAULT 'free',
+        emailVerified INTEGER NOT NULL DEFAULT 0,
+        syncReceiptThumbnails INTEGER NOT NULL DEFAULT 0,
+        currencyCode TEXT NOT NULL DEFAULT 'MYR',
+        localeCode TEXT,
+        updatedAt INTEGER NOT NULL
+      )
+    ''');
+    await AppDatabase.onUpgradeSchema(db, 5, 6);
+
+    final repo = SqliteSpendWiseRepository(db: AppDatabase.forTest(db));
+    const user = UserProfile(
+      uid: 'uid_mig_v6',
+      name: 'Ping',
+      email: 'ping@upm.edu.my',
+      bio: 'CS Student',
+      avatarPreset: 'mint',
+      avatarBase64: 'AQID',
+      updatedAt: 100,
+    );
+    await repo.upsertUserProfile(user);
+    final loaded = await repo.getUserProfile('uid_mig_v6');
+    expect(loaded, isNotNull);
+    expect(loaded!.bio, 'CS Student');
+    expect(loaded.avatarPreset, 'mint');
+    expect(loaded.avatarBase64, 'AQID');
   });
 
   for (final isDark in [false, true]) {
     testWidgets(
-        'v2.0.0: All 5 tabs render cleanly in ${isDark ? 'Dark' : 'Light'} mode (360x780 @ 1.3x)',
+        'v3.0.0: All 5 tabs render cleanly in ${isDark ? 'Dark' : 'Light'} mode (360x780 @ 1.3x)',
         (tester) async {
       tester.view.physicalSize = const Size(360, 780);
       tester.view.devicePixelRatio = 1.0;

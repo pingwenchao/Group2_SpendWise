@@ -113,7 +113,7 @@ abstract class AppLocalizations {
   /// No description provided for @appFooterVersion.
   ///
   /// In en, this message translates to:
-  /// **'SpendWise v2.0.0 · Offline-First Personal Finance'**
+  /// **'SpendWise v3.0.0 · Offline-First Personal Finance'**
   String get appFooterVersion;
 
   /// No description provided for @navHome.
@@ -1768,13 +1768,13 @@ abstract class AppLocalizations {
   /// No description provided for @profileCopyUid.
   ///
   /// In en, this message translates to:
-  /// **'Copy UID'**
+  /// **'Copy Account UID'**
   String get profileCopyUid;
 
   /// No description provided for @profileUidCopied.
   ///
   /// In en, this message translates to:
-  /// **'UID copied.'**
+  /// **'UID copied to clipboard.'**
   String get profileUidCopied;
 
   /// No description provided for @profileProTitle.
@@ -3899,6 +3899,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Edit Expense'**
   String get groupsEditExpense;
+
+  /// No description provided for @profileEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Profile'**
+  String get profileEditTitle;
+
+  /// No description provided for @profileBasicInfoSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic Info'**
+  String get profileBasicInfoSection;
+
+  /// No description provided for @profileBioLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Bio / Tagline (optional)'**
+  String get profileBioLabel;
+
+  /// No description provided for @profileBioHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. UPM Computer Science · Saving for laptop'**
+  String get profileBioHint;
+
+  /// No description provided for @profileChangeAvatar.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Avatar'**
+  String get profileChangeAvatar;
+
+  /// No description provided for @profileAvatarCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Take Photo'**
+  String get profileAvatarCamera;
+
+  /// No description provided for @profileAvatarGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from Gallery'**
+  String get profileAvatarGallery;
+
+  /// No description provided for @profileAvatarPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset Avatars'**
+  String get profileAvatarPresets;
+
+  /// No description provided for @profileAvatarReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Initials'**
+  String get profileAvatarReset;
+
+  /// No description provided for @profileAvatarTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not process image. Please choose another photo.'**
+  String get profileAvatarTooLarge;
+
+  /// No description provided for @profileSavedMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile updated.'**
+  String get profileSavedMsg;
+
+  /// No description provided for @profileLedgerToolsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Ledger Tools'**
+  String get profileLedgerToolsSection;
+
+  /// No description provided for @profileExportReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Export Monthly Reports'**
+  String get profileExportReports;
+
+  /// No description provided for @profileExportReportsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF & CSV summary for {month}'**
+  String profileExportReportsSub(String month);
+
+  /// No description provided for @dashExpandCharts.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Charts'**
+  String get dashExpandCharts;
+
+  /// No description provided for @dashCollapseCharts.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide Charts'**
+  String get dashCollapseCharts;
+
+  /// No description provided for @historyFiltersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter Transactions'**
+  String get historyFiltersTitle;
+
+  /// No description provided for @historyTimeScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Time Range'**
+  String get historyTimeScope;
+
+  /// No description provided for @budgetsRemainingAvail.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining Available'**
+  String get budgetsRemainingAvail;
 }
 
 class _AppLocalizationsDelegate

@@ -13,6 +13,7 @@ import '../theme/spendwise_theme.dart';
 import '../utils/formatters.dart';
 import '../viewmodels/finance_viewmodel.dart';
 import '../viewmodels/settings_viewmodel.dart';
+import '../widgets/ios_components.dart';
 import 'manage_categories_screen.dart';
 
 /// Lightweight receipt payload returned by optional camera/gallery callbacks,
@@ -816,10 +817,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // 2. Centered large multi-currency amount hero card + quick chips
+                    // 2. Centered large multi-currency amount hero card + mint glow
                     Container(
                       padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
-                      decoration: SpendWiseTheme.elevatedCard(context),
+                      decoration: SpendWiseTheme.amountStageDecoration(context),
                       child: Column(
                         children: [
                           Text(
@@ -1267,38 +1268,68 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                         });
                       },
                     ),
-                    const SizedBox(height: 22),
-
-                    // 6. Save Action Button
-                    FilledButton.icon(
-                      onPressed: _isSaving
-                          ? null
-                          : () => _handleSave(vm, settingsVm),
-                      icon: _isSaving
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.2,
-                              ),
-                            )
-                          : Icon(
-                              _isEditing
-                                  ? Icons.check_circle_rounded
-                                  : Icons.save_rounded,
-                            ),
-                      label: Text(
-                        _isSaving
-                            ? l10n.commonSaving
-                            : _isEditing
-                                ? l10n.addUpdateTx
-                                : isIncome
-                                    ? l10n.addSaveIncome
-                                    : l10n.addSaveExpense,
-                      ),
-                    ),
                   ],
                 ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          color: theme.cardColor,
+          border: Border(
+            top: BorderSide(
+              color: theme.brightness == Brightness.dark
+                  ? SpendWiseTheme.darkOutline
+                  : SpendWiseTheme.lightOutline,
+              width: 0.5,
+            ),
+          ),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              SpendWiseTheme.pageHorizontalPadding,
+              10,
+              SpendWiseTheme.pageHorizontalPadding,
+              10,
+            ),
+            child: MintGradientButton(
+              onPressed: _isSaving ? null : () => _handleSave(vm, settingsVm),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_isSaving) ...[
+                    const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ] else ...[
+                    Icon(
+                      _isEditing
+                          ? Icons.check_circle_rounded
+                          : Icons.check_rounded,
+                      size: 19,
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  Text(
+                    _isSaving
+                        ? l10n.commonSaving
+                        : _isEditing
+                            ? l10n.addUpdateTx
+                            : isIncome
+                                ? l10n.addSaveIncome
+                                : l10n.addSaveExpense,
+                  ),
+                ],
               ),
             ),
           ),

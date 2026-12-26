@@ -3,15 +3,16 @@ import 'package:flutter/services.dart';
 
 import '../theme/spendwise_theme.dart';
 
-/// Compact circular tonal header button modeled after Apple Wallet / Wise.
-/// Renders a crisp `36x36` circular surface inside a `40x44` hit box so up to
-/// 3 header actions fit comfortably on narrow 360dp phones without clipping.
+/// Compact circular header button modeled after Apple Wallet / Wise.
+/// Uses crisp white surface with soft ambient shadow in light mode (floating
+/// cleanly over the sunlit mint mist) and neutral tonal fill in dark mode.
 class AppleHeaderIconButton extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final VoidCallback onPressed;
   final int badgeCount;
   final Color? iconColor;
+  final Color? surfaceColor;
 
   const AppleHeaderIconButton({
     super.key,
@@ -20,12 +21,15 @@ class AppleHeaderIconButton extends StatelessWidget {
     required this.onPressed,
     this.badgeCount = 0,
     this.iconColor,
+    this.surfaceColor,
   });
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final scheme = Theme.of(context).colorScheme;
-    final fill = SpendWiseTheme.tonalFill(context);
+    final fill = surfaceColor ??
+        (isDark ? SpendWiseTheme.darkTonalFill : SpendWiseTheme.lightCard);
     final rawIcon = Icon(
       icon,
       size: 19,
@@ -52,6 +56,15 @@ class AppleHeaderIconButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: fill,
           shape: BoxShape.circle,
+          boxShadow: isDark
+              ? null
+              : const [
+                  BoxShadow(
+                    color: Color(0x0F111827),
+                    blurRadius: 10,
+                    offset: Offset(0, 3),
+                  ),
+                ],
         ),
         alignment: Alignment.center,
         child: badgeCount > 0
@@ -104,7 +117,7 @@ class AppleSegmentedControl<T> extends StatelessWidget {
     required this.value,
     required this.segments,
     required this.onChanged,
-    this.height = 42,
+    this.height = 40,
     this.activeLabelColor,
     this.padding = const EdgeInsets.all(3),
   });
@@ -113,7 +126,7 @@ class AppleSegmentedControl<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final scheme = Theme.of(context).colorScheme;
-    final thumbColor = isDark ? const Color(0xFF3A3A3C) : Colors.white;
+    final thumbColor = isDark ? const Color(0xFF2F3744) : Colors.white;
 
     return Container(
       height: height,
@@ -156,10 +169,10 @@ class AppleSegmentedControl<T> extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 13.5,
+                        fontSize: 13,
                         fontWeight: seg.value == value
-                            ? FontWeight.w700
-                            : FontWeight.w600,
+                            ? FontWeight.w600
+                            : FontWeight.w500,
                         letterSpacing: -0.1,
                         color: seg.value == value
                             ? (activeLabelColor ?? scheme.onSurface)
@@ -171,6 +184,72 @@ class AppleSegmentedControl<T> extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Signature Mint Aura primary gradient pill/rounded CTA button.
+class MintGradientButton extends StatelessWidget {
+  final Widget child;
+  final VoidCallback? onPressed;
+  final double height;
+  final double borderRadius;
+
+  const MintGradientButton({
+    super.key,
+    required this.child,
+    required this.onPressed,
+    this.height = 50,
+    this.borderRadius = SpendWiseTheme.controlRadius,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null;
+    final radius = BorderRadius.circular(borderRadius);
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: enabled ? SpendWiseTheme.primaryGradient : null,
+        color: enabled ? null : SpendWiseTheme.tonalFill(context),
+        borderRadius: radius,
+        boxShadow: enabled ? SpendWiseTheme.primaryCtaShadow : null,
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: enabled
+              ? () {
+                  HapticFeedback.selectionClick();
+                  onPressed!();
+                }
+              : null,
+          child: SizedBox(
+            height: height,
+            child: Center(
+              child: DefaultTextStyle.merge(
+                style: TextStyle(
+                  color: enabled
+                      ? Colors.white
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.1,
+                ),
+                child: IconTheme.merge(
+                  data: IconThemeData(
+                    color: enabled
+                        ? Colors.white
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                  child: child,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
