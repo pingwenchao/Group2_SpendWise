@@ -16,7 +16,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appTagline => '专为学生打造的智能记账助手';
 
   @override
-  String get appFooterVersion => 'SpendWise v3.0.2 · 离线优先个人财务助手';
+  String get appFooterVersion => 'SpendWise v3.0.3 · 离线优先个人财务助手';
 
   @override
   String get navHome => '首页';
