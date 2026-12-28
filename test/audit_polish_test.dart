@@ -7,29 +7,37 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:spendwise/app.dart';
 import 'package:spendwise/data/local/app_database.dart';
+import 'package:spendwise/data/local/group_cache_store.dart';
 import 'package:spendwise/data/local/prefs_service.dart';
 import 'package:spendwise/data/remote/auth_service.dart';
 import 'package:spendwise/data/remote/cloud_sync_backend.dart';
+import 'package:spendwise/data/remote/group_sync_backend.dart';
 import 'package:spendwise/data/repositories/fake_spendwise_repository.dart';
 import 'package:spendwise/data/repositories/spendwise_repository.dart';
 import 'package:spendwise/data/repositories/sqlite_spendwise_repository.dart';
 import 'package:spendwise/l10n/generated/app_localizations.dart';
 import 'package:spendwise/models/category_item.dart';
+import 'package:spendwise/models/group_models.dart';
 import 'package:spendwise/models/recurring_rule.dart';
 import 'package:spendwise/models/transaction_item.dart';
 import 'package:spendwise/models/user_profile.dart';
 import 'package:spendwise/screens/ai_assistant_screen.dart';
+import 'package:spendwise/screens/bill_splitter_screen.dart';
 import 'package:spendwise/screens/dashboard_screen.dart';
 import 'package:spendwise/screens/financial_health_screen.dart';
+import 'package:spendwise/screens/group_detail_screen.dart';
+import 'package:spendwise/screens/manage_categories_screen.dart';
 import 'package:spendwise/screens/profile_sync_screen.dart';
 import 'package:spendwise/screens/recurring_bills_screen.dart';
 import 'package:spendwise/services/ai_advisor_service.dart';
+import 'package:spendwise/services/bill_splitter_service.dart';
 import 'package:spendwise/services/exchange_rate_service.dart';
 import 'package:spendwise/services/ledger_context_builder.dart';
 import 'package:spendwise/services/quota_service.dart';
 import 'package:spendwise/services/tts_summary_service.dart';
 import 'package:spendwise/theme/spendwise_theme.dart';
 import 'package:spendwise/viewmodels/finance_viewmodel.dart';
+import 'package:spendwise/viewmodels/group_viewmodel.dart';
 import 'package:spendwise/viewmodels/settings_viewmodel.dart';
 import 'package:spendwise/viewmodels/sync_viewmodel.dart';
 import 'package:spendwise/widgets/ios_components.dart';
@@ -749,6 +757,168 @@ void main() {
     await tester.pumpAndSettle();
     expect(opened, 1);
   });
+
+  testWidgets(
+      'v3.0.3: BillSplitterScreen uses AppleSegmentedControl and ManageCategoriesScreen renders cleanly (EN & ZH @ 360x780 @ 1.3x)',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    final repo = FakeSpendWiseRepository();
+    final financeVm = FinanceViewModel(repository: repo);
+    final settingsVm = SettingsViewModel(prefsService: PrefsService());
+    addTearDown(financeVm.dispose);
+    addTearDown(settingsVm.dispose);
+    await financeVm.bindUser('u_v303_ui');
+
+    for (final lang in ['en', 'zh']) {
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: financeVm),
+            ChangeNotifierProvider.value(value: settingsVm),
+          ],
+          child: MaterialApp(
+            theme: SpendWiseTheme.light(),
+            locale: Locale(lang),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: const BillSplitterScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(AppleSegmentedControl<SplitMode>), findsOneWidget);
+      expect(find.byType(SegmentedButton<SplitMode>), findsNothing);
+      await tester.tap(find.text(lang == 'zh' ? '按人自定义' : 'Custom'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: financeVm,
+          child: MaterialApp(
+            theme: SpendWiseTheme.light(),
+            locale: Locale(lang),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: const ManageCategoriesScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byType(AppleHeaderIconButton),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets(
+      'v3.0.3: GroupDetailScreen catches backend errors on delete cleanly with SnackBar',
+      (tester) async {
+    tester.view.physicalSize = const Size(400, 840);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const user = UserProfile(
+      uid: 'u_gd_err',
+      name: 'Ping',
+      email: 'ping@upm.edu.my',
+      planTier: PlanTier.pro,
+      updatedAt: 1,
+    );
+    final backend = _FailingDeleteGroupSyncBackend();
+    final groupVm = GroupViewModel(
+      backend: backend,
+      cache: InMemoryGroupCacheStore(),
+    );
+    final financeVm = FinanceViewModel(repository: FakeSpendWiseRepository());
+    final settingsVm = SettingsViewModel(prefsService: PrefsService());
+    addTearDown(groupVm.dispose);
+    addTearDown(financeVm.dispose);
+    addTearDown(settingsVm.dispose);
+
+    await financeVm.bindUser(user.uid);
+    await groupVm.bindUser(user);
+    final g = await groupVm.createGroup(
+      user: user,
+      name: 'Error Test Circle',
+      type: GroupType.friends,
+      currencyCode: 'MYR',
+    );
+    await groupVm.addSharedExpense(
+      group: g,
+      paidBy: user,
+      title: 'Test Dinner',
+      totalAmount: 50.0,
+      currencyCode: 'MYR',
+      shareAmountsByUid: {user.uid: 50.0},
+    );
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: groupVm),
+          ChangeNotifierProvider.value(value: financeVm),
+          ChangeNotifierProvider.value(value: settingsVm),
+        ],
+        child: MaterialApp(
+          theme: SpendWiseTheme.light(),
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: GroupDetailScreen(groupId: g.id, user: user),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byType(AppleHeaderIconButton),
+      ),
+      findsOneWidget,
+    );
+
+    final deleteBtn = find.byIcon(Icons.delete_outline_rounded);
+    await tester.dragUntilVisible(
+      deleteBtn,
+      find.byType(ListView),
+      const Offset(0, -250),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(deleteBtn);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.text('Something went wrong. Please try again.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class _FailingDeleteGroupSyncBackend extends FakeGroupSyncBackend {
+  @override
+  Future<void> softDeleteSharedExpense({
+    required String groupId,
+    required String expenseId,
+  }) async {
+    throw Exception('network error');
+  }
 }
 
 class _FakeTtsSummaryService extends TtsSummaryService {

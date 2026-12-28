@@ -11,6 +11,7 @@ import '../theme/spendwise_theme.dart';
 import '../utils/formatters.dart';
 import '../viewmodels/finance_viewmodel.dart';
 import '../viewmodels/settings_viewmodel.dart';
+import '../widgets/ios_components.dart';
 
 /// Callback invoked when publishing a calculated AA split to a linked circle.
 typedef PublishSplitToGroupCallback = Future<void> Function({
@@ -420,29 +421,13 @@ class _BillSplitterScreenState extends State<BillSplitterScreen> {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        SegmentedButton<SplitMode>(
+                        AppleSegmentedControl<SplitMode>(
+                          value: _mode,
                           segments: [
-                            ButtonSegment(
-                              value: SplitMode.equal,
-                              label: Text(
-                                l10n.splitterModeEqual,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            ButtonSegment(
-                              value: SplitMode.custom,
-                              label: Text(
-                                l10n.splitterModeCustom,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
+                            (value: SplitMode.equal, label: l10n.splitterModeEqual),
+                            (value: SplitMode.custom, label: l10n.splitterModeCustom),
                           ],
-                          selected: {_mode},
-                          onSelectionChanged: (set) {
-                            setState(() => _mode = set.first);
-                          },
+                          onChanged: (next) => setState(() => _mode = next),
                         ),
                         const SizedBox(height: 12),
                         Wrap(

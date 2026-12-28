@@ -7,6 +7,7 @@ import '../models/category_item.dart';
 import '../theme/spendwise_theme.dart';
 import '../viewmodels/finance_viewmodel.dart';
 import '../widgets/empty_state_card.dart';
+import '../widgets/ios_components.dart';
 import '../widgets/section_header.dart';
 
 /// Category management screen separating the 7 protected default categories
@@ -25,16 +26,24 @@ class ManageCategoriesScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.catsTitle),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openCategoryEditor(context, vm),
-        icon: const Icon(Icons.add_rounded),
-        label: Text(l10n.catsNewBtn),
+        actions: [
+          AppleHeaderIconButton(
+            icon: Icons.add_rounded,
+            tooltip: l10n.catsNewBtn,
+            onPressed: () => _openCategoryEditor(context, vm),
+          ),
+          const SizedBox(width: 14),
+        ],
       ),
       body: SafeArea(
         top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+          padding: const EdgeInsets.fromLTRB(
+            SpendWiseTheme.pageHorizontalPadding,
+            8,
+            SpendWiseTheme.pageHorizontalPadding,
+            32,
+          ),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 680),

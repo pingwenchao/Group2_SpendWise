@@ -12,6 +12,7 @@ import '../utils/formatters.dart';
 import '../viewmodels/finance_viewmodel.dart';
 import '../viewmodels/group_viewmodel.dart';
 import '../viewmodels/settings_viewmodel.dart';
+import '../widgets/ios_components.dart';
 import '../widgets/section_header.dart';
 import '../widgets/status_badge.dart';
 
@@ -73,14 +74,19 @@ class GroupDetailScreen extends StatelessWidget {
     final groupVm = context.read<GroupViewModel>();
     final financeVm = context.read<FinanceViewModel>();
     final settingsVm = context.read<SettingsViewModel>();
-    final count = await groupVm.syncPendingSharesForGroup(
-      groupId: group.id,
-      user: user,
-      financeVm: financeVm,
-      settingsVm: settingsVm,
-    );
-    if (!context.mounted) return;
-    _showSnack(context, l10n.groupsSyncedResult(count));
+    try {
+      final count = await groupVm.syncPendingSharesForGroup(
+        groupId: group.id,
+        user: user,
+        financeVm: financeVm,
+        settingsVm: settingsVm,
+      );
+      if (!context.mounted) return;
+      _showSnack(context, l10n.groupsSyncedResult(count));
+    } catch (e) {
+      if (!context.mounted) return;
+      _showSnack(context, _localizeError(context, e));
+    }
   }
 
   Future<void> _openInviteDialog(
@@ -162,9 +168,14 @@ class GroupDetailScreen extends StatelessWidget {
       ),
     );
     if (confirmed != true || !context.mounted) return;
-    await context
-        .read<GroupViewModel>()
-        .removeMember(groupId: group.id, targetUid: member.uid);
+    try {
+      await context
+          .read<GroupViewModel>()
+          .removeMember(groupId: group.id, targetUid: member.uid);
+    } catch (e) {
+      if (!context.mounted) return;
+      _showSnack(context, _localizeError(context, e));
+    }
   }
 
   Future<void> _confirmDeleteExpense(
@@ -196,9 +207,14 @@ class GroupDetailScreen extends StatelessWidget {
       ),
     );
     if (confirmed != true || !context.mounted) return;
-    await context
-        .read<GroupViewModel>()
-        .deleteSharedExpense(groupId: group.id, expenseId: exp.id);
+    try {
+      await context
+          .read<GroupViewModel>()
+          .deleteSharedExpense(groupId: group.id, expenseId: exp.id);
+    } catch (e) {
+      if (!context.mounted) return;
+      _showSnack(context, _localizeError(context, e));
+    }
   }
 
   Future<void> _confirmSettleTransfer(
@@ -233,11 +249,17 @@ class GroupDetailScreen extends StatelessWidget {
       ),
     );
     if (confirmed != true || !context.mounted) return;
-    await context.read<GroupViewModel>().settleTransfer(
-          group: group,
-          transfer: transfer,
-          label: l10n.groupsSettlementRecord(transfer.fromName, transfer.toName),
-        );
+    try {
+      await context.read<GroupViewModel>().settleTransfer(
+            group: group,
+            transfer: transfer,
+            label:
+                l10n.groupsSettlementRecord(transfer.fromName, transfer.toName),
+          );
+    } catch (e) {
+      if (!context.mounted) return;
+      _showSnack(context, _localizeError(context, e));
+    }
   }
 
   Future<void> _leaveGroup(BuildContext context, SpendGroup group) async {
@@ -265,10 +287,15 @@ class GroupDetailScreen extends StatelessWidget {
       ),
     );
     if (confirmed != true || !context.mounted) return;
-    await context
-        .read<GroupViewModel>()
-        .leaveGroup(groupId: group.id, uid: user.uid);
-    if (context.mounted) Navigator.of(context).pop();
+    try {
+      await context
+          .read<GroupViewModel>()
+          .leaveGroup(groupId: group.id, uid: user.uid);
+      if (context.mounted) Navigator.of(context).pop();
+    } catch (e) {
+      if (!context.mounted) return;
+      _showSnack(context, _localizeError(context, e));
+    }
   }
 
   @override
@@ -321,11 +348,12 @@ class GroupDetailScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(group.name, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
-          IconButton(
+          AppleHeaderIconButton(
+            icon: Icons.person_add_alt_1_rounded,
             tooltip: l10n.groupsInviteFriend,
             onPressed: () => _openInviteDialog(context, group),
-            icon: const Icon(Icons.person_add_alt_1_rounded),
           ),
+          const SizedBox(width: 4),
           PopupMenuButton<String>(
             onSelected: (value) {
               if (value == 'edit') {
@@ -346,6 +374,7 @@ class GroupDetailScreen extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(width: 8),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -358,7 +387,12 @@ class GroupDetailScreen extends StatelessWidget {
         child: RefreshIndicator(
           onRefresh: groupVm.refresh,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+            padding: const EdgeInsets.fromLTRB(
+              SpendWiseTheme.pageHorizontalPadding,
+              8,
+              SpendWiseTheme.pageHorizontalPadding,
+              96,
+            ),
             children: [
               Center(
                 child: ConstrainedBox(

@@ -11,7 +11,7 @@ An offline-first personal finance and receipt tracker for Malaysian university s
 
 ## Implemented Features (100% Complete & Integrated)
 
-- **Modern Fintech UI/UX (Material 3):** Deep emerald gradient `HeroBalanceCard`, subtle-shadow cards, tabular MYR typography, Light & Dark modes, adaptive `NavigationBar` (`<600 dp`) ↔ `NavigationRail` (`>=600 dp`), ≥48×48 dp touch targets, `Semantics` labels, and non-color-only `StatusBadge` (`On Track`, `Near Limit`, `Over Budget`).
+- **Modern Fintech UI/UX (Mint Aura · `v2.0`–`v3.0.3`):** Bright **Mint Aura** aesthetic with sunlit mist atmosphere, pure white radial-aurora `HeroBalanceCard` with tabular typography, unified **Option A** velvet-emerald layered wallet brand icon (`VectorDrawable` + legacy mipmaps + `CustomPainter` `SpendWiseBrandMark`), consistent `AppleSegmentedControl` / `AppleHeaderIconButton` / `20dp` gutters across screens, Light & Dark modes, adaptive `NavigationBar` (`<600 dp`) ↔ `NavigationRail` (`>=600 dp`, landscape-scrollable), ≥48×48 dp touch targets, `Semantics` labels, and non-color-only `StatusBadge` (`On Track`, `Near Limit`, `Over Budget`).
 - **Complete Auth Lifecycle (Week 9 Pattern):** Email/password register (with `updateDisplayName` + `reload`), sign-in, sign-out, password reset email, online display name editing, and email verification status — backed by `userChanges()` and friendly error mapping, with automatic **Local Offline Preview** fallback if Firebase config is omitted.
 - **Five Core Functions (Free Tier):**
   1. **Record Income & Expenses:** Centered large MYR entry, `+RM 5/+10/+20/+50` quick chips, inline validation, haptic confirmation, and SQLite primary persistence.
@@ -22,7 +22,7 @@ An offline-first personal finance and receipt tracker for Malaysian university s
 - **Mobile Hardware & Accessibility (Weeks 6, 8 & 11 Patterns):**
   - **Camera Receipts:** On-demand `CAMERA` permission (`permission_handler`), `1280×1280` / quality `75` compression (`image_picker`), private `receipts/` storage with path-traversal protection, gallery/manual/settings fallback, and full-screen `InteractiveViewer` (`1.0x–4.5x`) zoom.
   - **Optional Compact Cloud Thumbnails:** Week 8 `dart:ui` `instantiateImageCodec` progressive resizer (`400 → 320 → 240 → 180`) producing `<150 KB` Base64 thumbnails safe for Firebase's free Spark plan (off by default for privacy).
-  - **Text-to-Speech (TTS) Summary:** One-tap accessible monthly financial summary narration (`flutter_tts`) on the Dashboard Hero card with headless/emulator safety.
+  - **Text-to-Speech (TTS) Summary:** One-tap accessible monthly financial summary narration (`flutter_tts`) on the Dashboard Hero card with automatic stop on bottom-tab switch, route push/pop, and app backgrounding plus headless/emulator safety.
 - **SpendWise Plans — 3-Tier Membership & Real Quota Engine (RM 0 / RM 5.90 / RM 9.90 concept):**
   - Dedicated bilingual `Free / Pro / Ultra` comparison screen (`ProUpgradeScreen`) with billing toggle & honest Academic Demo 3-way switcher.
   - **Free:** Unlimited local SQLite, up to **50** cloud-synced records (`X/50` progress bar), **CSV export**, **1** savings goal, **2** recurring bills, **3** AI chats/mo, **2** AI receipt scans/mo, and Makan Bill Splitter.
@@ -48,7 +48,12 @@ An offline-first personal finance and receipt tracker for Malaysian university s
   - **Real-Time Group Streams**: Cloud Firestore `snapshots()` for live invites, group updates, and shared expenses with instant badge alerts and auto-sync hook.
   - **Full Group Management & Shared Monthly Budget**: Owner editing of group name/currency/monthly budget, member removal, and payer/owner edit & soft-delete of shared expenses.
   - **Member Spend Breakdown & 1-Tap Settle**: Proportional member paid bar with legend, native invite-code Share sheet, Copy Reminder message, and 1-tap Settlement record (zeroes out debt without duplicating personal expenses).
-  - **Animated `HeroBalanceCard` & Updated QA Matrix**: Smooth numeric `TweenAnimationBuilder` transition on month/balance updates and `TC-16`–`TC-20` in [`docs/functional_test_cases.md`](docs/functional_test_cases.md).
+  - **Animated `HeroBalanceCard` & Updated QA Matrix**: Smooth numeric `TweenAnimationBuilder` transition on month/balance updates and `TC-16`–`TC-22` in [`docs/functional_test_cases.md`](docs/functional_test_cases.md).
+- **Phase 6 — Mint Aura Redesign, Profile Editing, Icon Unification & Final Polish (`v2.0.0`–`v3.0.3`):**
+  - **Mint Aura Design System & 2-Button Dashboard Header (`v2.0`–`v3.0.0`)**: Replaced heavy dark hero blocks with bright pure-white aurora cards, simplified the Dashboard AppBar to **AI Assistant** + **Family Groups**, and moved **Settings** to the bottom of Profile.
+  - **Edit Profile & Avatar (`SQLite v6`)**: Added `bio`, `avatarPreset`, and `avatarBase64` columns with automatic `v5 → v6` migration and `EditProfileScreen` (camera/gallery upload, 8 preset avatars, or initials reset) synced to Firestore.
+  - **Option A Brand Icon, Clear Remaining Quotas & TTS Lifecycle (`v3.0.1`–`v3.0.2`)**: Unified desktop and in-app brand icons via `SpendWiseBrandMark`, switched AI quota displays to intuitive remaining counts (`3/3 left` / `剩 3/3 次`) and warm amber `Unlimited` / `不限次` badges, added `Popular`/`推荐` and `All-in`/`全能` table badges, refreshed AI Assistant & Financial Health hero cards to Mint Aura with tappable offline BYOK prompt and AI reply Copy button, and auto-stopped TTS on navigation/backgrounding.
+  - **Final Polish (`v3.0.3`)**: Unified `BillSplitterScreen` (`AppleSegmentedControl`), `GroupDetailScreen`, and `ManageCategoriesScreen` (`AppleHeaderIconButton`, `20dp` gutters), guarded all 5 `GroupDetailScreen` cloud write actions with `try/catch` SnackBar errors, upgraded CI actions to Node 24 (`@v7`), and synced docs/QA matrix.
 
 ---
 
@@ -99,9 +104,9 @@ flutter build apk --release
 
 ## Automated Tests & QA Documentation
 
-The automated suite runs deterministically without live Firebase or hardware (**10 test suites**):
+The automated suite runs deterministically without live Firebase or hardware (**10 test suites / 116 tests**):
 - [`test/contract_test.dart`](test/contract_test.dart) — Frozen model contracts, UUID v5 defaults, atomic category delete, nullable overall budget, thumbnail serialization, and AuthScreen boot check.
-- [`test/sqlite_repository_test.dart`](test/sqlite_repository_test.dart) — Real `sqflite_common_ffi` schema migrations (`v1 → v2/v3/v4/v5`), dirty tracking, custom category dedup, and LWW merge.
+- [`test/sqlite_repository_test.dart`](test/sqlite_repository_test.dart) — Real `sqflite_common_ffi` schema migrations (`v1 → v2/v3/v4/v5/v6`), dirty tracking, custom category dedup, and LWW merge.
 - [`test/mobile_services_test.dart`](test/mobile_services_test.dart) — Camera permissions/compression/path safety, Spark thumbnail decoding, FX conversion, multilingual TTS headless safety, and `ReceiptViewerPage`.
 - [`test/sync_and_isolation_test.dart`](test/sync_and_isolation_test.dart) — Two-device sync, soft-delete tombstones, thumbnail toggle, and strict multi-account isolation.
 - [`test/integration_app_test.dart`](test/integration_app_test.dart) — End-to-end Local Preview sign-in, responsive `NavigationBar`/`NavigationRail` (incl. landscape), EN/ZH multi-currency Quick Add, auto-sync deletes, combined Pro 80%/100% alert dialog, and Clear Data cloud tombstones.
@@ -112,7 +117,7 @@ The automated suite runs deterministically without live Firebase or hardware (**
 - [`test/family_groups_test.dart`](test/family_groups_test.dart) — SQLite v5 migration & cache, settlement calculator, email invite accept/decline, 6-char code join & regeneration, idempotent FX-converted 1-tap & auto sync, Free tier group cap, and EN/ZH overflow checks.
 
 QA & research packs:
-- [`docs/functional_test_cases.md`](docs/functional_test_cases.md) — 20 manual functional test cases (`TC-01`–`TC-20`) & defect log.
+- [`docs/functional_test_cases.md`](docs/functional_test_cases.md) — 22 manual functional test cases (`TC-01`–`TC-22`) & defect log.
 - [`docs/usability_and_market_survey.md`](docs/usability_and_market_survey.md) — ≥5 external user usability study protocol & 5-question Rubric D market survey.
 
 ---
