@@ -1,4 +1,4 @@
-# SpendWise v3.0.4 — Functional Test Cases & QA Execution Checklist
+# SpendWise v3.0.5 — Functional Test Cases & QA Execution Checklist
 
 - **Course:** SSW3401 Mobile Application Development (Sem 1, 2026/2027)
 - **Group:** Group 2 — SpendWise (`com.upm.ssw3401.group2.spendwise`)
@@ -14,7 +14,7 @@
 | **Device / AVD Model** | _e.g. Pixel 7 API 34 (x86_64)_ | _e.g. Android 13/14 Student Phone_ |
 | **Screen Widths Tested** | Narrow (`400 dp`) & Tablet (`>=600 dp`) | Portrait (`<600 dp`) & Landscape (`>=600 dp`) |
 | **Firebase Mode** | Online (`group2-spendwise-app`) & Offline Preview | Online (`group2-spendwise-app`) & Airplane Mode |
-| **App Version / Branch** | `3.0.4+17` (`main`) | `3.0.4+17` (`SpendWise-v3.0.4.apk`) |
+| **App Version / Branch** | `3.0.5+18` (`main`) | `3.0.5+18` (`SpendWise-v3.0.5.apk`) |
 | **Tester & Date** | PAN ZIHENG · _YYYY-MM-DD_ | PAN ZIHENG · _YYYY-MM-DD_ |
 
 ---

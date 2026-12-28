@@ -250,7 +250,7 @@ class SettingsScreen extends StatelessWidget {
                       icon: Icons.info_outline_rounded,
                       iconColor: const Color(0xFF636366),
                       title: l10n.settingsCatDataAbout,
-                      subtitle: 'v3.0.4 · ${lang.toUpperCase()}',
+                      subtitle: 'v3.0.5 · ${lang.toUpperCase()}',
                       onTap: () =>
                           _openSection(context, SettingsSubSection.dataAbout),
                     ),
@@ -972,13 +972,13 @@ class SettingsSubScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'SpendWise v3.0.4',
+                          'SpendWise v3.0.5',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                         Text(
-                          'Build 17 · Flutter + SQLite + Firebase',
+                          'Build 18 · Flutter + SQLite + Firebase',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
@@ -1491,7 +1491,7 @@ class _EditDisplayNameDialogState extends State<_EditDisplayNameDialog> {
       if (!mounted) return;
       setState(() {
         _isSaving = false;
-        _error = 'Could not update your name. Please try again.';
+        _error = context.l10n.profileNameUpdateFailed;
       });
     }
   }

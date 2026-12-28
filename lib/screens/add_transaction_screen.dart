@@ -474,7 +474,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       }
     } catch (e) {
       if (mounted) {
-        _showSnack('Could not attach receipt: $e');
+        _showSnack(context.l10n.receiptAttachFailed);
       }
     } finally {
       if (mounted) {

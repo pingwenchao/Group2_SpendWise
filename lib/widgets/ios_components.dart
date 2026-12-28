@@ -9,7 +9,7 @@ import '../theme/spendwise_theme.dart';
 class AppleHeaderIconButton extends StatelessWidget {
   final IconData icon;
   final String tooltip;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final int badgeCount;
   final Color? iconColor;
   final Color? surfaceColor;
@@ -30,18 +30,24 @@ class AppleHeaderIconButton extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final fill = surfaceColor ??
         (isDark ? SpendWiseTheme.darkTonalFill : SpendWiseTheme.lightCard);
+    final isEnabled = onPressed != null;
+    final resolvedIconColor = iconColor ?? scheme.onSurface;
     final rawIcon = Icon(
       icon,
       size: 19,
-      color: iconColor ?? scheme.onSurface,
+      color: isEnabled
+          ? resolvedIconColor
+          : resolvedIconColor.withValues(alpha: 0.4),
     );
 
     return IconButton(
       tooltip: tooltip,
-      onPressed: () {
-        HapticFeedback.selectionClick();
-        onPressed();
-      },
+      onPressed: isEnabled
+          ? () {
+              HapticFeedback.selectionClick();
+              onPressed!();
+            }
+          : null,
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints.tightFor(width: 40, height: 44),
       style: IconButton.styleFrom(

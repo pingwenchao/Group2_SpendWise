@@ -2,7 +2,7 @@
   "@@locale": "zh",
   "appName": "SpendWise",
   "appTagline": "专为学生打造的智能记账助手",
-  "appFooterVersion": "SpendWise v3.0.4 · 离线优先个人财务助手",
+  "appFooterVersion": "SpendWise v3.0.5 · 离线优先个人财务助手",
 
   "navHome": "首页",
   "navHistory": "账单",
@@ -706,5 +706,8 @@
   "aiScanQuotaChip": "识图：{label}",
   "aiOfflineTapHint": "离线模式 · 点此配置 Key",
   "aiCopyReply": "复制回复",
-  "aiReplyCopied": "已复制 AI 回复。"
+  "aiReplyCopied": "已复制 AI 回复。",
+  "authResetPasswordFailed": "无法发送重置邮件，请检查邮箱地址与网络连接后重试。",
+  "goalsDeletedMsg": "已删除储蓄目标“{title}”。",
+  "profileNameUpdateFailed": "昵称更新失败，请稍后重试。"
 }

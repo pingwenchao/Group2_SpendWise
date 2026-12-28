@@ -538,7 +538,7 @@ class BudgetsGoalsScreen extends StatelessWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('Could not save budget: $e')));
+        ..showSnackBar(SnackBar(content: Text(context.l10n.commonGenericError)));
     }
   }
 
@@ -586,7 +586,7 @@ class BudgetsGoalsScreen extends StatelessWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('Could not remove budget: $e')));
+        ..showSnackBar(SnackBar(content: Text(context.l10n.commonGenericError)));
     }
   }
 
@@ -790,7 +790,7 @@ class BudgetsGoalsScreen extends StatelessWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('Could not save goal: $e')));
+        ..showSnackBar(SnackBar(content: Text(context.l10n.commonGenericError)));
     }
   }
 
@@ -916,7 +916,7 @@ class BudgetsGoalsScreen extends StatelessWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('Could not top up goal: $e')));
+        ..showSnackBar(SnackBar(content: Text(context.l10n.commonGenericError)));
     }
   }
 
@@ -956,12 +956,14 @@ class BudgetsGoalsScreen extends StatelessWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('Deleted "${goal.title}".')));
+        ..showSnackBar(
+          SnackBar(content: Text(context.l10n.goalsDeletedMsg(goal.title))),
+        );
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('Could not delete goal: $e')));
+        ..showSnackBar(SnackBar(content: Text(context.l10n.commonGenericError)));
     }
   }
 }

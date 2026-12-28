@@ -105,7 +105,7 @@ class RecurringBillsScreen extends StatelessWidget {
             SpendWiseTheme.pageHorizontalPadding,
             8,
             SpendWiseTheme.pageHorizontalPadding,
-            96,
+            32,
           ),
           child: Center(
             child: ConstrainedBox(
@@ -138,7 +138,9 @@ class RecurringBillsScreen extends StatelessWidget {
                                 ScaffoldMessenger.of(context)
                                   ..hideCurrentSnackBar()
                                   ..showSnackBar(
-                                    SnackBar(content: Text('$e')),
+                                    SnackBar(
+                                      content: Text(l10n.commonGenericError),
+                                    ),
                                   );
                               }
                             },
@@ -170,7 +172,9 @@ class RecurringBillsScreen extends StatelessWidget {
                                 ScaffoldMessenger.of(context)
                                   ..hideCurrentSnackBar()
                                   ..showSnackBar(
-                                    SnackBar(content: Text('$e')),
+                                    SnackBar(
+                                      content: Text(l10n.commonGenericError),
+                                    ),
                                   );
                               }
                             },
@@ -186,11 +190,6 @@ class RecurringBillsScreen extends StatelessWidget {
             ),
           ),
         ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: handleAdd,
-        icon: const Icon(Icons.add_rounded),
-        label: Text(l10n.recurringNewBtn),
       ),
     );
   }
@@ -277,20 +276,19 @@ class RecurringBillsScreen extends StatelessWidget {
                           (v ?? '').trim().isEmpty ? dL10n.recurringTitleEmpty : null,
                     ),
                     const SizedBox(height: 10),
-                    SegmentedButton<TransactionType>(
+                    AppleSegmentedControl<TransactionType>(
+                      value: type,
                       segments: [
-                        ButtonSegment(
+                        (
                           value: TransactionType.expense,
-                          label: Text(dL10n.commonExpense),
+                          label: dL10n.commonExpense,
                         ),
-                        ButtonSegment(
+                        (
                           value: TransactionType.income,
-                          label: Text(dL10n.commonIncome),
+                          label: dL10n.commonIncome,
                         ),
                       ],
-                      selected: {type},
-                      onSelectionChanged: (s) =>
-                          setModalState(() => type = s.first),
+                      onChanged: (next) => setModalState(() => type = next),
                     ),
                     const SizedBox(height: 10),
                     TextFormField(
@@ -426,7 +424,9 @@ class RecurringBillsScreen extends StatelessWidget {
         if (context.mounted) {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text('$e')));
+            ..showSnackBar(
+              SnackBar(content: Text(context.l10n.commonGenericError)),
+            );
         }
       }
     }
@@ -472,7 +472,9 @@ class RecurringBillsScreen extends StatelessWidget {
         if (context.mounted) {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text('$e')));
+            ..showSnackBar(
+              SnackBar(content: Text(context.l10n.commonGenericError)),
+            );
         }
       }
     }

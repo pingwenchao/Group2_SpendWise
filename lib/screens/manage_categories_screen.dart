@@ -171,7 +171,7 @@ class ManageCategoriesScreen extends StatelessWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('Could not save category: $e')));
+        ..showSnackBar(SnackBar(content: Text(context.l10n.commonGenericError)));
     }
   }
 
@@ -227,16 +227,25 @@ class ManageCategoriesScreen extends StatelessWidget {
 
     if (confirmed != true) return;
 
-    await vm.deleteCustomCategory(category.id);
-    HapticFeedback.lightImpact();
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(context.l10n.catsDeletedMsg(category.name)),
-        ),
-      );
+    try {
+      await vm.deleteCustomCategory(category.id);
+      HapticFeedback.lightImpact();
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(context.l10n.catsDeletedMsg(category.name)),
+          ),
+        );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(context.l10n.commonGenericError)),
+        );
+    }
   }
 }
 

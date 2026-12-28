@@ -17,7 +17,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appFooterVersion =>
-      'SpendWise v3.0.4 · Offline-First Personal Finance';
+      'SpendWise v3.0.5 · Offline-First Personal Finance';
 
   @override
   String get navHome => 'Home';
@@ -2375,4 +2375,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiReplyCopied => 'Reply copied to clipboard.';
+
+  @override
+  String get authResetPasswordFailed =>
+      'Could not send the reset email. Check the address and your connection, then try again.';
+
+  @override
+  String goalsDeletedMsg(String title) {
+    return 'Deleted \"$title\".';
+  }
+
+  @override
+  String get profileNameUpdateFailed =>
+      'Could not update your name. Please try again.';
 }
