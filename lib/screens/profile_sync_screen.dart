@@ -923,7 +923,7 @@ class _EditNameDialogState extends State<_EditNameDialog> {
       if (!mounted) return;
       setState(() {
         _isSaving = false;
-        _error = 'Could not update your name. Please try again.';
+        _error = context.l10n.profileNameUpdateFailed;
       });
     }
   }

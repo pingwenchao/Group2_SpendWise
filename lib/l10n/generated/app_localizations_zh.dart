@@ -16,7 +16,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appTagline => '专为学生打造的智能记账助手';
 
   @override
-  String get appFooterVersion => 'SpendWise v3.0.4 · 离线优先个人财务助手';
+  String get appFooterVersion => 'SpendWise v3.0.5 · 离线优先个人财务助手';
 
   @override
   String get navHome => '首页';
@@ -2285,4 +2285,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aiReplyCopied => '已复制 AI 回复。';
+
+  @override
+  String get authResetPasswordFailed => '无法发送重置邮件，请检查邮箱地址与网络连接后重试。';
+
+  @override
+  String goalsDeletedMsg(String title) {
+    return '已删除储蓄目标“$title”。';
+  }
+
+  @override
+  String get profileNameUpdateFailed => '昵称更新失败，请稍后重试。';
 }

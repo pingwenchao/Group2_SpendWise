@@ -11,7 +11,7 @@ An offline-first personal finance and receipt tracker for Malaysian university s
 
 ## Implemented Features (100% Complete & Integrated)
 
-- **Modern Fintech UI/UX (Mint Aura · `v2.0`–`v3.0.3`):** Bright **Mint Aura** aesthetic with sunlit mist atmosphere, pure white radial-aurora `HeroBalanceCard` with tabular typography, unified **Option A** velvet-emerald layered wallet brand icon (`VectorDrawable` + legacy mipmaps + `CustomPainter` `SpendWiseBrandMark`), consistent `AppleSegmentedControl` / `AppleHeaderIconButton` / `20dp` gutters across screens, Light & Dark modes, adaptive `NavigationBar` (`<600 dp`) ↔ `NavigationRail` (`>=600 dp`, landscape-scrollable), ≥48×48 dp touch targets, `Semantics` labels, and non-color-only `StatusBadge` (`On Track`, `Near Limit`, `Over Budget`).
+- **Modern Fintech UI/UX (Mint Aura · `v2.0`–`v3.0.5`):** Bright **Mint Aura** aesthetic with sunlit mist atmosphere, pure white radial-aurora `HeroBalanceCard` with tabular typography, unified **Option A** velvet-emerald layered wallet brand icon (`VectorDrawable` + legacy mipmaps + `CustomPainter` `SpendWiseBrandMark`), consistent `AppleSegmentedControl` / `AppleHeaderIconButton` / `20dp` gutters across screens, Light & Dark modes, adaptive `NavigationBar` (`<600 dp`) ↔ `NavigationRail` (`>=600 dp`, landscape-scrollable), ≥48×48 dp touch targets, `Semantics` labels, and non-color-only `StatusBadge` (`On Track`, `Near Limit`, `Over Budget`).
 - **Complete Auth Lifecycle (Week 9 Pattern):** Email/password register (with `updateDisplayName` + `reload`), sign-in, sign-out, password reset email, online display name editing, and email verification status — backed by `userChanges()` and friendly error mapping, with automatic **Local Offline Preview** fallback if Firebase config is omitted.
 - **Five Core Functions (Free Tier):**
   1. **Record Income & Expenses:** Centered large MYR entry, `+RM 5/+10/+20/+50` quick chips, inline validation, haptic confirmation, and SQLite primary persistence.
@@ -49,11 +49,11 @@ An offline-first personal finance and receipt tracker for Malaysian university s
   - **Full Group Management & Shared Monthly Budget**: Owner editing of group name/currency/monthly budget, member removal, and payer/owner edit & soft-delete of shared expenses.
   - **Member Spend Breakdown & 1-Tap Settle**: Proportional member paid bar with legend, native invite-code Share sheet, Copy Reminder message, and 1-tap Settlement record (zeroes out debt without duplicating personal expenses).
   - **Animated `HeroBalanceCard` & Updated QA Matrix**: Smooth numeric `TweenAnimationBuilder` transition on month/balance updates and `TC-16`–`TC-22` in [`docs/functional_test_cases.md`](docs/functional_test_cases.md).
-- **Phase 6 — Mint Aura Redesign, Profile Editing, Icon Unification & Final Polish (`v2.0.0`–`v3.0.3`):**
+- **Phase 6 — Mint Aura Redesign, Profile Editing, Icon Unification & Final Polish (`v2.0.0`–`v3.0.5`):**
   - **Mint Aura Design System & 2-Button Dashboard Header (`v2.0`–`v3.0.0`)**: Replaced heavy dark hero blocks with bright pure-white aurora cards, simplified the Dashboard AppBar to **AI Assistant** + **Family Groups**, and moved **Settings** to the bottom of Profile.
   - **Edit Profile & Avatar (`SQLite v6`)**: Added `bio`, `avatarPreset`, and `avatarBase64` columns with automatic `v5 → v6` migration and `EditProfileScreen` (camera/gallery upload, 8 preset avatars, or initials reset) synced to Firestore.
   - **Option A Brand Icon, Clear Remaining Quotas & TTS Lifecycle (`v3.0.1`–`v3.0.2`)**: Unified desktop and in-app brand icons via `SpendWiseBrandMark`, switched AI quota displays to intuitive remaining counts (`3/3 left` / `剩 3/3 次`) and warm amber `Unlimited` / `不限次` badges, added `Popular`/`推荐` and `All-in`/`全能` table badges, refreshed AI Assistant & Financial Health hero cards to Mint Aura with tappable offline BYOK prompt and AI reply Copy button, and auto-stopped TTS on navigation/backgrounding.
-  - **Final Polish (`v3.0.3`–`v3.0.4`)**: Unified `BillSplitterScreen` (`AppleSegmentedControl`), `GroupDetailScreen`, and `ManageCategoriesScreen` (`AppleHeaderIconButton`, `20dp` gutters), guarded all 5 `GroupDetailScreen` cloud write actions with `try/catch` SnackBar errors, upgraded CI actions to Node 24 (`@v7`), migrated Gemini endpoint to **`gemini-3.5-flash-lite`** for active Free Tier text & multimodal receipt OCR, and synced docs/QA matrix.
+  - **Final Polish (`v3.0.3`–`v3.0.5`)**: Unified `BillSplitterScreen` (`AppleSegmentedControl`), `GroupDetailScreen`, `ManageCategoriesScreen`, `RecurringBillsScreen` (removed duplicate FAB + dialog `AppleSegmentedControl`), and `FamilyGroupsScreen` (`AppleHeaderIconButton`, `20dp` gutters); guarded `GroupDetailScreen` cloud writes and `ManageCategoriesScreen` deletion with `try/catch`; localized every remaining English fallback/dialog string; upgraded CI actions to Node 24 (`@v7`); migrated Gemini endpoint to **`gemini-3.5-flash-lite`** for active Free Tier text & multimodal receipt OCR; and synced docs/QA matrix.
 
 ---
 
@@ -104,7 +104,7 @@ flutter build apk --release
 
 ## Automated Tests & QA Documentation
 
-The automated suite runs deterministically without live Firebase or hardware (**10 test suites / 116 tests**):
+The automated suite runs deterministically without live Firebase or hardware (**10 test suites / 118 tests**):
 - [`test/contract_test.dart`](test/contract_test.dart) — Frozen model contracts, UUID v5 defaults, atomic category delete, nullable overall budget, thumbnail serialization, and AuthScreen boot check.
 - [`test/sqlite_repository_test.dart`](test/sqlite_repository_test.dart) — Real `sqflite_common_ffi` schema migrations (`v1 → v2/v3/v4/v5/v6`), dirty tracking, custom category dedup, and LWW merge.
 - [`test/mobile_services_test.dart`](test/mobile_services_test.dart) — Camera permissions/compression/path safety, Spark thumbnail decoding, FX conversion, multilingual TTS headless safety, and `ReceiptViewerPage`.

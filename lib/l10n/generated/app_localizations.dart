@@ -113,7 +113,7 @@ abstract class AppLocalizations {
   /// No description provided for @appFooterVersion.
   ///
   /// In en, this message translates to:
-  /// **'SpendWise v3.0.4 · Offline-First Personal Finance'**
+  /// **'SpendWise v3.0.5 · Offline-First Personal Finance'**
   String get appFooterVersion;
 
   /// No description provided for @navHome.
@@ -4168,6 +4168,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reply copied to clipboard.'**
   String get aiReplyCopied;
+
+  /// No description provided for @authResetPasswordFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send the reset email. Check the address and your connection, then try again.'**
+  String get authResetPasswordFailed;
+
+  /// No description provided for @goalsDeletedMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted \"{title}\".'**
+  String goalsDeletedMsg(String title);
+
+  /// No description provided for @profileNameUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update your name. Please try again.'**
+  String get profileNameUpdateFailed;
 }
 
 class _AppLocalizationsDelegate

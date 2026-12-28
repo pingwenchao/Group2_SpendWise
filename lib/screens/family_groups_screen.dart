@@ -10,6 +10,7 @@ import '../viewmodels/finance_viewmodel.dart';
 import '../viewmodels/group_viewmodel.dart';
 import '../viewmodels/settings_viewmodel.dart';
 import '../widgets/empty_state_card.dart';
+import '../widgets/ios_components.dart';
 import '../widgets/section_header.dart';
 import 'group_detail_screen.dart';
 
@@ -161,11 +162,12 @@ class FamilyGroupsScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(l10n.groupsTitle),
         actions: [
-          IconButton(
+          AppleHeaderIconButton(
+            icon: Icons.refresh_rounded,
             tooltip: l10n.profileRefresh,
             onPressed: groupVm.isLoading ? null : groupVm.refresh,
-            icon: const Icon(Icons.refresh_rounded),
           ),
+          const SizedBox(width: 14),
         ],
       ),
       body: SafeArea(

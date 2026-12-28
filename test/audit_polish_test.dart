@@ -22,8 +22,10 @@ import 'package:spendwise/models/recurring_rule.dart';
 import 'package:spendwise/models/transaction_item.dart';
 import 'package:spendwise/models/user_profile.dart';
 import 'package:spendwise/screens/ai_assistant_screen.dart';
+import 'package:spendwise/screens/auth_screen.dart';
 import 'package:spendwise/screens/bill_splitter_screen.dart';
 import 'package:spendwise/screens/dashboard_screen.dart';
+import 'package:spendwise/screens/family_groups_screen.dart';
 import 'package:spendwise/screens/financial_health_screen.dart';
 import 'package:spendwise/screens/group_detail_screen.dart';
 import 'package:spendwise/screens/manage_categories_screen.dart';
@@ -907,6 +909,133 @@ void main() {
 
     expect(find.byType(SnackBar), findsOneWidget);
     expect(find.text('Something went wrong. Please try again.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'v3.0.5: RecurringBillsScreen has single AppBar add button + AppleSegmentedControl dialog & FamilyGroupsScreen uses AppleHeaderIconButton (EN & ZH @ 360x780 @ 1.3x)',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    final repo = FakeSpendWiseRepository();
+    final financeVm = FinanceViewModel(repository: repo);
+    final groupVm = GroupViewModel(
+      backend: FakeGroupSyncBackend(),
+      cache: InMemoryGroupCacheStore(),
+    );
+    final settingsVm = SettingsViewModel(prefsService: PrefsService());
+    addTearDown(financeVm.dispose);
+    addTearDown(groupVm.dispose);
+    addTearDown(settingsVm.dispose);
+    const user = UserProfile(
+      uid: 'u_v305_ui',
+      name: 'Ping',
+      email: 'p@upm.edu.my',
+      planTier: PlanTier.pro,
+      updatedAt: 1,
+    );
+    await financeVm.bindUser(user.uid);
+    await groupVm.bindUser(user);
+
+    for (final lang in ['en', 'zh']) {
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: financeVm,
+          child: MaterialApp(
+            theme: SpendWiseTheme.light(),
+            locale: Locale(lang),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: const RecurringBillsScreen(planTier: PlanTier.pro),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(FloatingActionButton), findsNothing);
+      final appBarAdd = find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byType(AppleHeaderIconButton),
+      );
+      expect(appBarAdd, findsOneWidget);
+      await tester.tap(appBarAdd);
+      await tester.pumpAndSettle();
+      expect(find.byType(AppleSegmentedControl<TransactionType>), findsOneWidget);
+      expect(find.byType(SegmentedButton<TransactionType>), findsNothing);
+      await tester.tap(find.text(lang == 'zh' ? '取消' : 'Cancel'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: groupVm),
+            ChangeNotifierProvider.value(value: financeVm),
+            ChangeNotifierProvider.value(value: settingsVm),
+          ],
+          child: MaterialApp(
+            theme: SpendWiseTheme.light(),
+            locale: Locale(lang),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: const FamilyGroupsScreen(user: user),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byType(AppleHeaderIconButton),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets(
+      'v3.0.5: AuthScreen password reset dialog is fully localized in Chinese',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SpendWiseTheme.light(),
+        locale: const Locale('zh'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: AuthScreen(
+          isFirebaseBacked: true,
+          onSignIn: (_, _) async => false,
+          onRegister: (_, _, _) async => false,
+          onSendPasswordReset: (_) async => false,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final forgotBtn = find.text('忘记密码？');
+    await tester.ensureVisible(forgotBtn);
+    await tester.tap(forgotBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('取消'), findsOneWidget);
+    expect(find.text('发送链接'), findsOneWidget);
+    expect(find.text('Cancel'), findsNothing);
+    expect(find.text('Send Link'), findsNothing);
+
+    final dialogField = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(TextFormField),
+    );
+    await tester.enterText(dialogField, 'ping@upm.edu.my');
+    await tester.tap(find.text('发送链接'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('无法发送重置邮件，请检查邮箱地址与网络连接后重试。'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

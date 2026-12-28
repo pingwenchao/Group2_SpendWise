@@ -835,10 +835,7 @@ class _PasswordResetDialogState extends State<_PasswordResetDialog> {
             ),
             if (_hasFailed) ...[
               const SizedBox(height: 12),
-              const _ErrorBanner(
-                message: 'Could not send the reset email. Check the address '
-                    'and your connection, then try again.',
-              ),
+              _ErrorBanner(message: l10n.authResetPasswordFailed),
             ],
           ],
         ),
@@ -846,7 +843,7 @@ class _PasswordResetDialogState extends State<_PasswordResetDialog> {
       actions: [
         TextButton(
           onPressed: _isSending ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           onPressed: _isSending ? null : _send,
@@ -858,7 +855,7 @@ class _PasswordResetDialogState extends State<_PasswordResetDialog> {
                     semanticsLabel: 'Sending',
                   ),
                 )
-              : const Text('Send Link'),
+              : Text(l10n.authSendLink),
         ),
       ],
     );

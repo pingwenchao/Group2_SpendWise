@@ -2,7 +2,7 @@
   "@@locale": "en",
   "appName": "SpendWise",
   "appTagline": "Smart money habits for students",
-  "appFooterVersion": "SpendWise v3.0.4 · Offline-First Personal Finance",
+  "appFooterVersion": "SpendWise v3.0.5 · Offline-First Personal Finance",
 
   "navHome": "Home",
   "navHistory": "History",
@@ -1022,5 +1022,9 @@
   "@aiScanQuotaChip": { "placeholders": { "label": { "type": "String" } } },
   "aiOfflineTapHint": "Offline · Tap to set Key",
   "aiCopyReply": "Copy reply",
-  "aiReplyCopied": "Reply copied to clipboard."
+  "aiReplyCopied": "Reply copied to clipboard.",
+  "authResetPasswordFailed": "Could not send the reset email. Check the address and your connection, then try again.",
+  "goalsDeletedMsg": "Deleted \"{title}\".",
+  "@goalsDeletedMsg": { "placeholders": { "title": { "type": "String" } } },
+  "profileNameUpdateFailed": "Could not update your name. Please try again."
 }
