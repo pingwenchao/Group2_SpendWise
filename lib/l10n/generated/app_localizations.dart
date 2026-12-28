@@ -113,7 +113,7 @@ abstract class AppLocalizations {
   /// No description provided for @appFooterVersion.
   ///
   /// In en, this message translates to:
-  /// **'SpendWise v3.0.3 · Offline-First Personal Finance'**
+  /// **'SpendWise v3.0.4 · Offline-First Personal Finance'**
   String get appFooterVersion;
 
   /// No description provided for @navHome.
@@ -2452,7 +2452,7 @@ abstract class AppLocalizations {
   /// No description provided for @plansFooter3Tier.
   ///
   /// In en, this message translates to:
-  /// **'Free stays practical for daily campus tracking. Pro & Ultra unlock cloud scale and Gemini 2.5 Flash AI — no bank login required.'**
+  /// **'Free stays practical for daily campus tracking. Pro & Ultra unlock cloud scale and Gemini 3.5 Flash Lite AI — no bank login required.'**
   String get plansFooter3Tier;
 
   /// No description provided for @syncQuotaLabel.
@@ -2584,7 +2584,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiBadgeGemini.
   ///
   /// In en, this message translates to:
-  /// **'Gemini 2.5 Flash'**
+  /// **'Gemini 3.5 Flash Lite'**
   String get aiBadgeGemini;
 
   /// No description provided for @aiBadgeOffline.
@@ -2626,7 +2626,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiByokDesc.
   ///
   /// In en, this message translates to:
-  /// **'Use your own Google AI Studio key for Gemini 2.5 Flash chat and receipt scanning. Stored privately on this device. Leave blank to use the built-in key or Offline Smart Mode.'**
+  /// **'Use your own Google AI Studio key for Gemini 3.5 Flash Lite chat and receipt scanning. Stored privately on this device. Leave blank to use the built-in key or Offline Smart Mode.'**
   String get aiByokDesc;
 
   /// No description provided for @aiByokLabel.
@@ -2638,7 +2638,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiByokHint.
   ///
   /// In en, this message translates to:
-  /// **'AIza...'**
+  /// **'AQ... / AIza...'**
   String get aiByokHint;
 
   /// No description provided for @aiByokSaved.
@@ -3160,7 +3160,7 @@ abstract class AppLocalizations {
   /// No description provided for @healthUltraDesc.
   ///
   /// In en, this message translates to:
-  /// **'Get a tailored diagnosis of unusual spending spikes and a practical action plan powered by Gemini 2.5 Flash.'**
+  /// **'Get a tailored diagnosis of unusual spending spikes and a practical action plan powered by Gemini 3.5 Flash Lite.'**
   String get healthUltraDesc;
 
   /// No description provided for @healthUltraBtn.

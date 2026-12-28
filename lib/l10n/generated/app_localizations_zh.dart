@@ -16,7 +16,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appTagline => '专为学生打造的智能记账助手';
 
   @override
-  String get appFooterVersion => 'SpendWise v3.0.3 · 离线优先个人财务助手';
+  String get appFooterVersion => 'SpendWise v3.0.4 · 离线优先个人财务助手';
 
   @override
   String get navHome => '首页';
@@ -1297,7 +1297,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get plansFooter3Tier =>
-      '免费版满足日常记账，Pro 与 Ultra 解锁更大云端容量和 Gemini 2.5 Flash AI —— 无需绑定银行卡。';
+      '免费版满足日常记账，Pro 与 Ultra 解锁更大云端容量和 Gemini 3.5 Flash Lite AI —— 无需绑定银行卡。';
 
   @override
   String syncQuotaLabel(int used, int max) {
@@ -1373,7 +1373,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiPromptSave => '给我一个实用的省钱建议';
 
   @override
-  String get aiBadgeGemini => 'Gemini 2.5 Flash';
+  String get aiBadgeGemini => 'Gemini 3.5 Flash Lite';
 
   @override
   String get aiBadgeOffline => '离线智能模式';
@@ -1395,13 +1395,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aiByokDesc =>
-      '填入你的 Google AI Studio 免费 Key 即可启用 Gemini 2.5 Flash 问答与识图，仅保存在本机。留空将使用内置 Key 或离线智能模式。';
+      '填入你的 Google AI Studio 免费 Key 即可启用 Gemini 3.5 Flash Lite 问答与识图，仅保存在本机。留空将使用内置 Key 或离线智能模式。';
 
   @override
   String get aiByokLabel => 'API Key';
 
   @override
-  String get aiByokHint => 'AIza...';
+  String get aiByokHint => 'AQ... / AIza...';
 
   @override
   String get aiByokSaved => '已保存 Gemini API Key。';
@@ -1689,7 +1689,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get healthUltraTitle => 'Ultra AI 深度异常诊断';
 
   @override
-  String get healthUltraDesc => '由 Gemini 2.5 Flash 结合异常波动为你生成定制化改善建议。';
+  String get healthUltraDesc => '由 Gemini 3.5 Flash Lite 结合异常波动为你生成定制化改善建议。';
 
   @override
   String get healthUltraBtn => '开始 AI 诊断';

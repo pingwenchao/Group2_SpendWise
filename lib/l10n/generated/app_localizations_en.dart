@@ -17,7 +17,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appFooterVersion =>
-      'SpendWise v3.0.3 · Offline-First Personal Finance';
+      'SpendWise v3.0.4 · Offline-First Personal Finance';
 
   @override
   String get navHome => 'Home';
@@ -1352,7 +1352,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get plansFooter3Tier =>
-      'Free stays practical for daily campus tracking. Pro & Ultra unlock cloud scale and Gemini 2.5 Flash AI — no bank login required.';
+      'Free stays practical for daily campus tracking. Pro & Ultra unlock cloud scale and Gemini 3.5 Flash Lite AI — no bank login required.';
 
   @override
   String syncQuotaLabel(int used, int max) {
@@ -1432,7 +1432,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiPromptSave => 'Give me a practical saving tip';
 
   @override
-  String get aiBadgeGemini => 'Gemini 2.5 Flash';
+  String get aiBadgeGemini => 'Gemini 3.5 Flash Lite';
 
   @override
   String get aiBadgeOffline => 'Offline Smart Mode';
@@ -1456,13 +1456,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiByokDesc =>
-      'Use your own Google AI Studio key for Gemini 2.5 Flash chat and receipt scanning. Stored privately on this device. Leave blank to use the built-in key or Offline Smart Mode.';
+      'Use your own Google AI Studio key for Gemini 3.5 Flash Lite chat and receipt scanning. Stored privately on this device. Leave blank to use the built-in key or Offline Smart Mode.';
 
   @override
   String get aiByokLabel => 'API Key';
 
   @override
-  String get aiByokHint => 'AIza...';
+  String get aiByokHint => 'AQ... / AIza...';
 
   @override
   String get aiByokSaved => 'Gemini API key saved.';
@@ -1760,7 +1760,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get healthUltraDesc =>
-      'Get a tailored diagnosis of unusual spending spikes and a practical action plan powered by Gemini 2.5 Flash.';
+      'Get a tailored diagnosis of unusual spending spikes and a practical action plan powered by Gemini 3.5 Flash Lite.';
 
   @override
   String get healthUltraBtn => 'Run AI Diagnosis';

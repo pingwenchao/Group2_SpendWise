@@ -6,7 +6,7 @@ import 'dart:typed_data';
 import '../models/currency_config.dart';
 import 'ledger_context_builder.dart';
 
-/// Injectable HTTP POST signature so unit tests can mock Gemini 2.5 Flash
+/// Injectable HTTP POST signature so unit tests can mock Gemini 3.5 Flash Lite
 /// responses deterministically offline.
 typedef GeminiPostHandler = Future<({int statusCode, String body})> Function(
   Uri uri,
@@ -69,12 +69,12 @@ class ReceiptScanResult {
       (amount != null || (merchantNote != null && merchantNote!.isNotEmpty));
 }
 
-/// Google Gemini 2.5 Flash REST client for:
+/// Google Gemini 3.5 Flash Lite REST client for:
 /// 1. Grounded multi-turn financial Q&A with deterministic offline fallback.
 /// 2. Multimodal receipt photo parsing into structured transaction fields.
 class AiAdvisorService {
   static const String buildTimeApiKey = String.fromEnvironment('GEMINI_API_KEY');
-  static const String modelName = 'gemini-2.5-flash';
+  static const String modelName = 'gemini-3.5-flash-lite';
   static const Duration requestTimeout = Duration(seconds: 20);
   static const String noApiKeyCode = 'NO_API_KEY';
 
@@ -119,7 +119,7 @@ class AiAdvisorService {
   bool hasEffectiveApiKey({String? overrideApiKey}) =>
       _resolveApiKey(overrideApiKey).isNotEmpty;
 
-  /// Sends a ledger-grounded question to Gemini 2.5 Flash, automatically
+  /// Sends a ledger-grounded question to Gemini 3.5 Flash Lite, automatically
   /// falling back to [LedgerContextBuilder.answerOffline] if no key is set or
   /// the network request fails.
   Future<AiChatReply> askLedgerQuestion({
@@ -260,7 +260,7 @@ class AiAdvisorService {
     return 'image/jpeg';
   }
 
-  /// Extracts transaction fields from a receipt photo using Gemini 2.5 Flash
+  /// Extracts transaction fields from a receipt photo using Gemini 3.5 Flash Lite
   /// multimodal JSON output.
   Future<ReceiptScanResult> extractReceiptFromImage({
     required Uint8List imageBytes,
