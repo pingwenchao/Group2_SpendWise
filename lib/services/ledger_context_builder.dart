@@ -7,7 +7,7 @@ import '../models/transaction_item.dart';
 import '../utils/formatters.dart';
 import '../viewmodels/finance_viewmodel.dart';
 
-/// Compact PII-free financial summary passed to Gemini 2.5 Flash and the local
+/// Compact PII-free financial summary passed to Gemini 3.5 Flash Lite and the local
 /// offline Q&A responder.
 class LedgerSummaryContext {
   final String selectedMonth;

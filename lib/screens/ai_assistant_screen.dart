@@ -16,7 +16,7 @@ import '../viewmodels/settings_viewmodel.dart';
 import '../widgets/ios_components.dart';
 
 /// Multi-turn AI Financial Advisor chat grounded strictly in the user's exact
-/// local ledger figures, backed by Gemini 2.5 Flash with automatic Offline
+/// local ledger figures, backed by Gemini 3.5 Flash Lite with automatic Offline
 /// Smart Mode fallback and per-message TTS read-aloud.
 class AiAssistantScreen extends StatefulWidget {
   final UserProfile user;

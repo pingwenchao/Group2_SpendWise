@@ -31,7 +31,7 @@ An offline-first personal finance and receipt tracker for Malaysian university s
 - **Phase 1 — Bilingual i18n (EN/ZH) & Full Multi-Currency (`v1.1.0`):**
   - Complete English & Simplified Chinese localization (`flutter_localizations` + ARB) across screens, dialogs, sync/auth messages, built-in category search, and TTS summaries.
   - **8 Currencies** (`MYR`, `CNY`, `USD`, `SGD`, `GBP`, `EUR`, `JPY`, `AUD`) with live/offline FX (`ExchangeRateService`), base currency switching, per-transaction foreign currency conversion (`originalAmount`/`originalCurrency`), UTF-8 BOM CSV export, and ASCII-safe PDF export.
-- **Phase 2 — Gemini 2.5 Flash AI Financial Advisor & Receipt Auto-Fill (`v1.2.0`):**
+- **Phase 2 — Gemini 3.5 Flash Lite AI Financial Advisor & Receipt Auto-Fill (`v1.2.0`, migrated `v3.0.4`):**
   - Exact sen-computed, PII-free ledger context (`LedgerContextBuilder`) with multi-turn Q&A (`AiAssistantScreen`), quick prompts, TTS read-aloud, and automatic **Offline Smart Mode** fallback (never burns cloud quota on offline fallback or errors).
   - 1-tap **AI Scan & Auto-Fill** on receipt photos inside `AddTransactionScreen` with PNG/WebP/JPEG MIME detection and confirmation dialog.
   - Supports build-time `GEMINI_API_KEY` GitHub Secret (`--dart-define`) and per-UID in-app BYOK key storage.
@@ -53,7 +53,7 @@ An offline-first personal finance and receipt tracker for Malaysian university s
   - **Mint Aura Design System & 2-Button Dashboard Header (`v2.0`–`v3.0.0`)**: Replaced heavy dark hero blocks with bright pure-white aurora cards, simplified the Dashboard AppBar to **AI Assistant** + **Family Groups**, and moved **Settings** to the bottom of Profile.
   - **Edit Profile & Avatar (`SQLite v6`)**: Added `bio`, `avatarPreset`, and `avatarBase64` columns with automatic `v5 → v6` migration and `EditProfileScreen` (camera/gallery upload, 8 preset avatars, or initials reset) synced to Firestore.
   - **Option A Brand Icon, Clear Remaining Quotas & TTS Lifecycle (`v3.0.1`–`v3.0.2`)**: Unified desktop and in-app brand icons via `SpendWiseBrandMark`, switched AI quota displays to intuitive remaining counts (`3/3 left` / `剩 3/3 次`) and warm amber `Unlimited` / `不限次` badges, added `Popular`/`推荐` and `All-in`/`全能` table badges, refreshed AI Assistant & Financial Health hero cards to Mint Aura with tappable offline BYOK prompt and AI reply Copy button, and auto-stopped TTS on navigation/backgrounding.
-  - **Final Polish (`v3.0.3`)**: Unified `BillSplitterScreen` (`AppleSegmentedControl`), `GroupDetailScreen`, and `ManageCategoriesScreen` (`AppleHeaderIconButton`, `20dp` gutters), guarded all 5 `GroupDetailScreen` cloud write actions with `try/catch` SnackBar errors, upgraded CI actions to Node 24 (`@v7`), and synced docs/QA matrix.
+  - **Final Polish (`v3.0.3`–`v3.0.4`)**: Unified `BillSplitterScreen` (`AppleSegmentedControl`), `GroupDetailScreen`, and `ManageCategoriesScreen` (`AppleHeaderIconButton`, `20dp` gutters), guarded all 5 `GroupDetailScreen` cloud write actions with `try/catch` SnackBar errors, upgraded CI actions to Node 24 (`@v7`), migrated Gemini endpoint to **`gemini-3.5-flash-lite`** for active Free Tier text & multimodal receipt OCR, and synced docs/QA matrix.
 
 ---
 
@@ -84,7 +84,7 @@ Real credentials are **never committed** (`.gitignore` excludes `android/app/goo
    - `GOOGLE_SERVICES_JSON`: contents of `android/app/google-services.json` (used for cloud-enabled Release APK builds).
    - `FIREBASE_APP_ID`: Firebase Android App ID (`1:390499161672:android:...`).
    - `CREDENTIAL_FILE_CONTENT`: Google Cloud Service Account JSON with the `Firebase App Distribution Admin` role (enables automatic upload to the Firebase App Distribution `testers` group on pushes to `main`).
-   - `GEMINI_API_KEY`: optional Google AI Studio Gemini 2.5 Flash API key injected at build time via `--dart-define` (when omitted, users can supply a per-UID BYOK key inside **SpendWise AI** settings or use **Offline Smart Mode**).
+   - `GEMINI_API_KEY`: optional Google AI Studio Gemini 3.5 Flash Lite API key (`AQ...` / `AIza...`) injected at build time via `--dart-define` (when omitted, users can supply a per-UID BYOK key inside **SpendWise AI** settings or use **Offline Smart Mode**).
    - `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`: optional fixed Release Keystore secrets so every CI APK shares the same signing certificate for seamless in-place upgrades (falls back to debug signing when omitted).
 
 ---
@@ -110,7 +110,7 @@ The automated suite runs deterministically without live Firebase or hardware (**
 - [`test/mobile_services_test.dart`](test/mobile_services_test.dart) — Camera permissions/compression/path safety, Spark thumbnail decoding, FX conversion, multilingual TTS headless safety, and `ReceiptViewerPage`.
 - [`test/sync_and_isolation_test.dart`](test/sync_and_isolation_test.dart) — Two-device sync, soft-delete tombstones, thumbnail toggle, and strict multi-account isolation.
 - [`test/integration_app_test.dart`](test/integration_app_test.dart) — End-to-end Local Preview sign-in, responsive `NavigationBar`/`NavigationRail` (incl. landscape), EN/ZH multi-currency Quick Add, auto-sync deletes, combined Pro 80%/100% alert dialog, and Clear Data cloud tombstones.
-- [`test/phase2_tiers_ai_test.dart`](test/phase2_tiers_ai_test.dart) — 3-tier `PlanTier` & `QuotaService` limits/rollover, Free 50-record sync cap, `LedgerContextBuilder`, mocked Gemini 2.5 Flash chat & receipt JSON parser, and EN/ZH narrow-screen overflow tests.
+- [`test/phase2_tiers_ai_test.dart`](test/phase2_tiers_ai_test.dart) — 3-tier `PlanTier` & `QuotaService` limits/rollover, Free 50-record sync cap, `LedgerContextBuilder`, mocked Gemini 3.5 Flash Lite chat & receipt JSON parser, and EN/ZH narrow-screen overflow tests.
 - [`test/phase3_student_tools_test.dart`](test/phase3_student_tools_test.dart) — `BillSplitterService`, `RecurringRule` quick-pay/sync/quotas, `FinancialHealthService` scoring & anomaly detection, and EN/ZH narrow-screen overflow tests.
 - [`test/audit_polish_test.dart`](test/audit_polish_test.dart) — Regression suite covering Chinese category search, `recurring_rules` dedup migration, per-UID BYOK key isolation, PNG/JPEG MIME detection, offline AI no-quota-burn, `bypassFreeQuota`, cross-account locale reset, and Dashboard layout.
 - [`test/settings_hub_test.dart`](test/settings_hub_test.dart) — 2-level Settings Hub navigation, EN/ZH overflow checks on all 5 sub-screens, and live reactivity for Dark Mode, Language, `autoSyncGroupShares`, and BYOK key.

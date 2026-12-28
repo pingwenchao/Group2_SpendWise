@@ -370,9 +370,14 @@ void main() {
       expect(noKeyReply.text, contains('RM 42.00'));
 
       // 2. HTTP 200 Gemini reply.
+      expect(AiAdvisorService.modelName, 'gemini-3.5-flash-lite');
       final okAi = AiAdvisorService(
         defaultApiKey: 'test-key',
         postHandler: (uri, headers, body) async {
+          expect(
+            uri.path,
+            contains('models/gemini-3.5-flash-lite:generateContent'),
+          );
           expect(headers['x-goog-api-key'], 'test-key');
           return (
             statusCode: 200,

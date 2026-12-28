@@ -1,4 +1,4 @@
-# SpendWise v3.0.3 — Functional Test Cases & QA Execution Checklist
+# SpendWise v3.0.4 — Functional Test Cases & QA Execution Checklist
 
 - **Course:** SSW3401 Mobile Application Development (Sem 1, 2026/2027)
 - **Group:** Group 2 — SpendWise (`com.upm.ssw3401.group2.spendwise`)
@@ -14,7 +14,7 @@
 | **Device / AVD Model** | _e.g. Pixel 7 API 34 (x86_64)_ | _e.g. Android 13/14 Student Phone_ |
 | **Screen Widths Tested** | Narrow (`400 dp`) & Tablet (`>=600 dp`) | Portrait (`<600 dp`) & Landscape (`>=600 dp`) |
 | **Firebase Mode** | Online (`group2-spendwise-app`) & Offline Preview | Online (`group2-spendwise-app`) & Airplane Mode |
-| **App Version / Branch** | `3.0.3+16` (`main`) | `3.0.3+16` (`SpendWise-v3.0.3.apk`) |
+| **App Version / Branch** | `3.0.4+17` (`main`) | `3.0.4+17` (`SpendWise-v3.0.4.apk`) |
 | **Tester & Date** | PAN ZIHENG · _YYYY-MM-DD_ | PAN ZIHENG · _YYYY-MM-DD_ |
 
 ---
@@ -59,7 +59,7 @@ Executed deterministically via `flutter analyze --no-fatal-infos` and `flutter t
 | `test/mobile_services_test.dart` | `ReceiptCaptureResult` states, `ReceiptCameraService` permission denial/compression/path-traversal guard, `ReceiptThumbnailService`, `ExchangeRateService`, `TtsSummaryService`, `ReceiptViewerPage` | Pass (0 failures) |
 | `test/sync_and_isolation_test.dart` | Two-device Pro incremental sync (`create` → `update` → `soft-delete tombstone` without resurrection), `includeThumbnails: false/true` toggle, strict multi-account UID isolation | Pass (0 failures) |
 | `test/integration_app_test.dart` | End-to-end sign-in, responsive `NavigationBar`/`NavigationRail`, EN/ZH multi-currency Quick Add, auto-sync deletes, Pro 80%/100% alert dialog, Clear Data tombstones | Pass (0 failures) |
-| `test/phase2_tiers_ai_test.dart` | 3-tier `PlanTier` & `QuotaService` limits, Free 50-record sync cap, `LedgerContextBuilder`, mocked Gemini 2.5 Flash chat & receipt JSON parser, EN/ZH overflow checks | Pass (0 failures) |
+| `test/phase2_tiers_ai_test.dart` | 3-tier `PlanTier` & `QuotaService` limits, Free 50-record sync cap, `LedgerContextBuilder`, mocked Gemini 3.5 Flash Lite chat & receipt JSON parser, EN/ZH overflow checks | Pass (0 failures) |
 | `test/phase3_student_tools_test.dart` | `BillSplitterService`, `RecurringRule` quick-pay/sync/quotas, `FinancialHealthService` scoring & anomaly detection, EN/ZH overflow checks | Pass (0 failures) |
 | `test/audit_polish_test.dart` | Chinese category search, `recurring_rules` dedup migration, per-UID BYOK key isolation, MIME detection, offline AI no-quota-burn, `bypassFreeQuota`, cross-account locale reset | Pass (0 failures) |
 | `test/settings_hub_test.dart` | 2-level Settings Hub navigation, EN/ZH overflow checks across all 5 sub-screens, live reactivity for Dark Mode, Language, `autoSyncGroupShares`, and BYOK key | Pass (0 failures) |
