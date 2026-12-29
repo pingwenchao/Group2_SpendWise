@@ -250,7 +250,7 @@ class SettingsScreen extends StatelessWidget {
                       icon: Icons.info_outline_rounded,
                       iconColor: const Color(0xFF636366),
                       title: l10n.settingsCatDataAbout,
-                      subtitle: 'v4.0.0 · ${lang.toUpperCase()}',
+                      subtitle: 'v4.0.1 · ${lang.toUpperCase()}',
                       onTap: () =>
                           _openSection(context, SettingsSubSection.dataAbout),
                     ),
@@ -972,13 +972,13 @@ class SettingsSubScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'SpendWise v4.0.0',
+                          'SpendWise v4.0.1',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                         Text(
-                          'Build 19 · Flutter + SQLite + Firebase',
+                          'Build 20 · Flutter + SQLite + Firebase',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),

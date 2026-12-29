@@ -247,7 +247,7 @@ class ProfileSyncScreen extends StatelessWidget {
                               onTap: onOpenFamilyGroups,
                               leading: const AppleSettingsIconBadge(
                                 icon: Icons.group_rounded,
-                                color: SpendWiseTheme.brandTeal,
+                                color: Color(0xFF007AFF),
                               ),
                               title: Text(
                                 l10n.profileFamilyPlaceholderTitle,

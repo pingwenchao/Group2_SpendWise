@@ -1011,7 +1011,7 @@ class _HealthSummaryCard extends StatelessWidget {
     );
 
     return Container(
-      decoration: SpendWiseTheme.aiStageCardDecoration(context),
+      decoration: SpendWiseTheme.elevatedCard(context),
       clipBehavior: Clip.antiAlias,
       child: Material(
         type: MaterialType.transparency,

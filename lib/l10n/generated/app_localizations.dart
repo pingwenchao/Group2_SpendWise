@@ -4220,7 +4220,7 @@ abstract class AppLocalizations {
   /// No description provided for @addModeAiQuick.
   ///
   /// In en, this message translates to:
-  /// **'✨ AI Quick Log'**
+  /// **'AI Quick Log'**
   String get addModeAiQuick;
 
   /// No description provided for @addModeManual.

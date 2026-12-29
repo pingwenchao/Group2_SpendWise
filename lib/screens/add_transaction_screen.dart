@@ -903,10 +903,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // 1. Natural language quick-log card
+        // 1. Natural language quick-log card (pure white + integrated Apple input bar)
         Container(
           padding: const EdgeInsets.all(16),
-          decoration: SpendWiseTheme.aiStageCardDecoration(context),
+          decoration: SpendWiseTheme.elevatedCard(context),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -933,9 +933,11 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                         Text(
                           l10n.addAiInputTitle,
                           style: theme.textTheme.titleSmall?.copyWith(
+                            fontSize: 15,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
+                        const SizedBox(height: 1),
                         Text(
                           l10n.addAiInputSubtitle,
                           maxLines: 2,
@@ -949,63 +951,99 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _aiPromptController,
-                      enabled: !_isParsingText,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => _runQuickParse(),
-                      decoration: InputDecoration(
-                        hintText: l10n.addAiInputHint,
-                        prefixIcon: const Icon(Icons.bolt_rounded, size: 19),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
+                decoration: BoxDecoration(
+                  color: SpendWiseTheme.tonalFill(context),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _aiPromptController,
+                        enabled: !_isParsingText,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _runQuickParse(),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontSize: 14,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: l10n.addAiInputHint,
+                          hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                            fontSize: 13.5,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                          filled: false,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          isDense: true,
+                          contentPadding:
+                              const EdgeInsets.symmetric(vertical: 10),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  MintGradientButton(
-                    height: 48,
-                    borderRadius: SpendWiseTheme.controlRadius,
-                    onPressed: _isParsingText ? null : _runQuickParse,
-                    child: _isParsingText
-                        ? const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
+                    const SizedBox(width: 6),
+                    MintGradientButton(
+                      height: 40,
+                      minWidth: 68,
+                      borderRadius: 12,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      onPressed: _isParsingText ? null : _runQuickParse,
+                      child: _isParsingText
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(
+                              l10n.addAiParseBtn,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                          )
-                        : Text(
-                            l10n.addAiParseBtn,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
-                runSpacing: 6,
+                runSpacing: 8,
                 children: [
                   for (final sample in samples)
-                    ActionChip(
-                      label: Text(sample),
-                      onPressed: _isParsingText
-                          ? null
-                          : () {
-                              _aiPromptController.text = sample;
-                              _runQuickParse();
-                            },
+                    Material(
+                      color: SpendWiseTheme.tonalFill(context),
+                      borderRadius: BorderRadius.circular(999),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: _isParsingText
+                            ? null
+                            : () {
+                                _aiPromptController.text = sample;
+                                _runQuickParse();
+                              },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 7,
+                          ),
+                          child: Text(
+                            sample,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurface,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                 ],
               ),
@@ -1046,7 +1084,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           const SizedBox(height: 14),
         ],
 
-        // 3. 1-Tap AI Receipt Auto-Scan Card
+        // 3. 1-Tap AI Receipt Auto-Scan Card (matched icon badge & tonal secondary)
         Container(
           padding: const EdgeInsets.all(16),
           decoration: SpendWiseTheme.elevatedCard(context),
@@ -1055,16 +1093,25 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             children: [
               Row(
                 children: [
-                  Icon(
-                    Icons.document_scanner_rounded,
-                    color: scheme.primary,
-                    size: 21,
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: SpendWiseTheme.mintSoft(context),
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Icon(
+                      Icons.document_scanner_rounded,
+                      color: scheme.primary,
+                      size: 19,
+                    ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       l10n.addAiReceiptTitle,
                       style: theme.textTheme.titleSmall?.copyWith(
+                        fontSize: 15,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -1090,7 +1137,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                     ),
                 ],
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 8),
               Text(
                 l10n.addAiReceiptSubtitle,
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -1098,7 +1145,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   height: 1.35,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               if (_isScanningReceipt || _isPickingReceipt)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
@@ -1131,6 +1178,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                     Expanded(
                       child: MintGradientButton(
                         height: 46,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
                         onPressed: () => _handleReceiptPick(fromCamera: true),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -1154,9 +1202,17 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
+                      child: FilledButton.tonalIcon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: SpendWiseTheme.tonalFill(context),
+                          foregroundColor: scheme.onSurface,
                           minimumSize: const Size(48, 46),
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              SpendWiseTheme.controlRadius,
+                            ),
+                          ),
                         ),
                         onPressed: () => _handleReceiptPick(fromCamera: false),
                         icon: const Icon(
@@ -1291,34 +1347,32 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,
-            runSpacing: 6,
+            runSpacing: 8,
             children: [
               if (matchedCat != null)
-                Chip(
-                  visualDensity: VisualDensity.compact,
-                  avatar: Icon(matchedCat.icon, size: 16, color: matchedCat.color),
-                  label: Text(matchedCat.localizedName(l10n)),
+                _InlineMetaPill(
+                  icon: matchedCat.icon,
+                  iconColor: matchedCat.color,
+                  label: matchedCat.localizedName(l10n),
                 ),
-              Chip(
-                visualDensity: VisualDensity.compact,
-                avatar: const Icon(Icons.calendar_today_rounded, size: 14),
-                label: Text(
-                  SpendWiseFormatters.formatShortDate(
-                    parsed.date ?? DateTime.now(),
-                    localeCode: localeCode,
-                  ),
+              _InlineMetaPill(
+                icon: Icons.calendar_today_rounded,
+                iconColor: scheme.onSurfaceVariant,
+                label: SpendWiseFormatters.formatShortDate(
+                  parsed.date ?? DateTime.now(),
+                  localeCode: localeCode,
                 ),
               ),
               if (_receiptFile != null || _receiptThumbBase64 != null)
-                Chip(
-                  visualDensity: VisualDensity.compact,
-                  avatar: const Icon(Icons.receipt_long_rounded, size: 14),
-                  label: Text(l10n.addReceiptAttached),
+                _InlineMetaPill(
+                  icon: Icons.receipt_long_rounded,
+                  iconColor: scheme.primary,
+                  label: l10n.addReceiptAttached,
                 ),
             ],
           ),
           if (parsed.note != null && parsed.note!.isNotEmpty) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
               parsed.note!,
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -1330,9 +1384,17 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
+                child: FilledButton.tonal(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: SpendWiseTheme.tonalFill(context),
+                    foregroundColor: scheme.onSurface,
                     minimumSize: const Size(48, 46),
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(
+                        SpendWiseTheme.controlRadius,
+                      ),
+                    ),
                   ),
                   onPressed: _isSaving
                       ? null
@@ -1358,6 +1420,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 flex: 2,
                 child: MintGradientButton(
                   height: 46,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
                   onPressed: _isSaving
                       ? null
                       : () => _confirmAndSaveAiResult(
@@ -2026,6 +2089,43 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _InlineMetaPill extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String label;
+
+  const _InlineMetaPill({
+    required this.icon,
+    required this.iconColor,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: SpendWiseTheme.tonalFill(context),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: iconColor),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }
