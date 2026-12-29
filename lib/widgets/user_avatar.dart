@@ -31,7 +31,7 @@ class AvatarPresetCatalog {
     AvatarPreset(
       id: 'mint',
       icon: Icons.eco_rounded,
-      colors: [Color(0xFF00A86B), Color(0xFF2DD4A3)],
+      colors: [Color(0xFF1F7A63), Color(0xFF4FB89A)],
     ),
     AvatarPreset(
       id: 'sky',
@@ -152,7 +152,7 @@ class UserAvatar extends StatelessWidget {
           border: borderSide,
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF00A86B).withValues(alpha: 0.22),
+              color: const Color(0xFF1F7A63).withValues(alpha: 0.22),
               blurRadius: size >= 72 ? 18 : 10,
               offset: Offset(0, size >= 72 ? 6 : 3),
             ),
@@ -182,7 +182,7 @@ class UserAvatar extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF00A86B), Color(0xFF2DD4A3)],
+          colors: [Color(0xFF1F7A63), Color(0xFF4FB89A)],
         ),
       ),
       child: Center(

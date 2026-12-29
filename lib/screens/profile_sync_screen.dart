@@ -5,7 +5,6 @@ import '../models/currency_config.dart';
 import '../models/user_profile.dart';
 import '../theme/spendwise_theme.dart';
 import '../widgets/ios_components.dart';
-import '../widgets/section_header.dart';
 import '../widgets/status_badge.dart';
 import '../widgets/user_avatar.dart';
 import 'settings_screen.dart';
@@ -195,63 +194,6 @@ class ProfileSyncScreen extends StatelessWidget {
     );
   }
 
-  void _openExportOptions(BuildContext context) {
-    if (onOpenExportReports != null) {
-      onOpenExportReports!();
-      return;
-    }
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetCtx) {
-        final l10n = sheetCtx.l10n;
-        return SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(left: 8, bottom: 8),
-                  child: Text(
-                    l10n.profileExportReports,
-                    style: Theme.of(sheetCtx).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                  ),
-                ),
-                ListTile(
-                  leading: const AppleSettingsIconBadge(
-                    icon: Icons.picture_as_pdf_rounded,
-                    color: Color(0xFFE5484D),
-                  ),
-                  title: Text(l10n.profileExportPdfBtn),
-                  onTap: () {
-                    Navigator.of(sheetCtx).pop();
-                    onExportPdf();
-                  },
-                ),
-                ListTile(
-                  leading: const AppleSettingsIconBadge(
-                    icon: Icons.table_chart_rounded,
-                    color: SpendWiseTheme.brandTeal,
-                  ),
-                  title: Text(l10n.profileExportCsvBtn),
-                  onTap: () {
-                    Navigator.of(sheetCtx).pop();
-                    onExportCsv();
-                  },
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -263,11 +205,6 @@ class ProfileSyncScreen extends StatelessWidget {
       _ => l10n.profileLangSystem,
     };
     final modeLabel = isDarkMode ? l10n.commonDarkMode : l10n.commonLightMode;
-    final hasSmartGroup = onOpenFamilyGroups != null ||
-        onOpenAiAssistant != null ||
-        onOpenFinancialHealth != null ||
-        onOpenBillSplitter != null ||
-        onOpenRecurringBills != null;
 
     return DecoratedBox(
       decoration: SpendWiseTheme.topMistDecoration(context),
@@ -296,23 +233,76 @@ class ProfileSyncScreen extends StatelessWidget {
                     _buildUserCard(context),
                     const SizedBox(height: 14),
 
-                    // 2. Bright Champagne-Gold Membership Card
+                    // 2. Soft Champagne-Gold Membership Card
                     _buildPlanBanner(context),
 
-                    // 3. Smart & Collaboration Group
-                    if (hasSmartGroup) ...[
-                      const SizedBox(height: 18),
-                      SectionHeader(title: l10n.profileToolsSection),
-                      _buildToolsPanel(context),
-                    ],
-
-                    // 4. Ledger Tools Group (Categories + Report Export)
+                    // 3. Slimmed Community & Categories Group (People & System only)
                     const SizedBox(height: 18),
-                    SectionHeader(title: l10n.profileLedgerToolsSection),
                     _Panel(
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Column(
                         children: [
+                          if (onOpenFamilyGroups != null) ...[
+                            ListTile(
+                              onTap: onOpenFamilyGroups,
+                              leading: const AppleSettingsIconBadge(
+                                icon: Icons.group_rounded,
+                                color: SpendWiseTheme.brandTeal,
+                              ),
+                              title: Text(
+                                l10n.profileFamilyPlaceholderTitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              subtitle: Text(
+                                pendingGroupBadgeCount > 0
+                                    ? l10n.groupPendingBadge(
+                                        pendingGroupBadgeCount,
+                                      )
+                                    : (groupCount > 0
+                                        ? l10n.groupJoinedCount(groupCount)
+                                        : l10n.groupEmptyShort),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (pendingGroupBadgeCount > 0)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 2,
+                                      ),
+                                      margin: const EdgeInsets.only(right: 6),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFE5484D),
+                                        borderRadius:
+                                            BorderRadius.circular(999),
+                                      ),
+                                      child: Text(
+                                        '$pendingGroupBadgeCount',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 20,
+                                    color: chevronColor,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Divider(indent: 60, endIndent: 16),
+                          ],
                           ListTile(
                             onTap: onManageCategories,
                             leading: const AppleSettingsIconBadge(
@@ -321,35 +311,12 @@ class ProfileSyncScreen extends StatelessWidget {
                             ),
                             title: Text(
                               l10n.profileManageCategories,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            trailing: Icon(
-                              Icons.chevron_right_rounded,
-                              size: 20,
-                              color: chevronColor,
-                            ),
-                          ),
-                          const Divider(indent: 60, endIndent: 16),
-                          ListTile(
-                            onTap: () => _openExportOptions(context),
-                            leading: const AppleSettingsIconBadge(
-                              icon: Icons.ios_share_rounded,
-                              color: Color(0xFF10B981),
-                            ),
-                            title: Text(
-                              l10n.profileExportReports,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            subtitle: Text(
-                              l10n.profileExportReportsSub(selectedMonthLabel),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                             trailing: Icon(
                               Icons.chevron_right_rounded,
@@ -361,7 +328,7 @@ class ProfileSyncScreen extends StatelessWidget {
                       ),
                     ),
 
-                    // 5. Settings placed cleanly at the BOTTOM
+                    // 4. Settings placed cleanly at the BOTTOM
                     const SizedBox(height: 16),
                     _Panel(
                       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -668,104 +635,6 @@ class ProfileSyncScreen extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  // 3. Smart & Collaboration Panel -------------------------------------------
-
-  Widget _buildToolsPanel(BuildContext context) {
-    final l10n = context.l10n;
-    final chevronColor =
-        Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.45);
-    const titleStyle = TextStyle(fontSize: 15, fontWeight: FontWeight.w600);
-    final rows = <Widget>[
-      if (onOpenFamilyGroups != null)
-        ListTile(
-          onTap: onOpenFamilyGroups,
-          leading: const AppleSettingsIconBadge(
-            icon: Icons.group_rounded,
-            color: Color(0xFF007AFF),
-          ),
-          title: Text(l10n.profileFamilyPlaceholderTitle, style: titleStyle),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (pendingGroupBadgeCount > 0)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: Badge.count(count: pendingGroupBadgeCount),
-                )
-              else if (groupCount > 0)
-                Padding(
-                  padding: const EdgeInsets.only(right: 4),
-                  child: Text(
-                    '$groupCount',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                  ),
-                ),
-              Icon(Icons.chevron_right_rounded, size: 20, color: chevronColor),
-            ],
-          ),
-        ),
-      if (onOpenAiAssistant != null)
-        ListTile(
-          onTap: onOpenAiAssistant,
-          leading: const AppleSettingsIconBadge(
-            icon: Icons.auto_awesome_rounded,
-            color: Color(0xFFFF9500),
-          ),
-          title: Text(l10n.aiProfileTileTitle, style: titleStyle),
-          subtitle: aiUsageSubtitle != null ? Text(aiUsageSubtitle!) : null,
-          trailing:
-              Icon(Icons.chevron_right_rounded, size: 20, color: chevronColor),
-        ),
-      if (onOpenFinancialHealth != null)
-        ListTile(
-          onTap: onOpenFinancialHealth,
-          leading: const AppleSettingsIconBadge(
-            icon: Icons.health_and_safety_rounded,
-            color: SpendWiseTheme.brandTeal,
-          ),
-          title: Text(l10n.healthTitle, style: titleStyle),
-          trailing:
-              Icon(Icons.chevron_right_rounded, size: 20, color: chevronColor),
-        ),
-      if (onOpenBillSplitter != null)
-        ListTile(
-          onTap: onOpenBillSplitter,
-          leading: const AppleSettingsIconBadge(
-            icon: Icons.receipt_long_rounded,
-            color: Color(0xFF5856D6),
-          ),
-          title: Text(l10n.splitterTitle, style: titleStyle),
-          trailing:
-              Icon(Icons.chevron_right_rounded, size: 20, color: chevronColor),
-        ),
-      if (onOpenRecurringBills != null)
-        ListTile(
-          onTap: onOpenRecurringBills,
-          leading: const AppleSettingsIconBadge(
-            icon: Icons.event_repeat_rounded,
-            color: Color(0xFFF59E0B),
-          ),
-          title: Text(l10n.recurringTitle, style: titleStyle),
-          trailing:
-              Icon(Icons.chevron_right_rounded, size: 20, color: chevronColor),
-        ),
-    ];
-
-    return _Panel(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Column(
-        children: [
-          for (int i = 0; i < rows.length; i++) ...[
-            if (i > 0) const Divider(indent: 60, endIndent: 16),
-            rows[i],
-          ],
-        ],
       ),
     );
   }

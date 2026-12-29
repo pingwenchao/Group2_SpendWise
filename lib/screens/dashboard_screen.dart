@@ -36,6 +36,8 @@ class DashboardScreen extends StatefulWidget {
   final VoidCallback? onOpenHistory;
   final VoidCallback? onOpenProUpgrade;
   final VoidCallback? onOpenAiAssistant;
+  final ValueChanged<String>? onAiQuickLogText;
+  final VoidCallback? onAiScanReceipt;
   final VoidCallback? onOpenBillSplitter;
   final VoidCallback? onOpenRecurringBills;
   final VoidCallback? onOpenFinancialHealth;
@@ -61,6 +63,8 @@ class DashboardScreen extends StatefulWidget {
     this.onOpenHistory,
     this.onOpenProUpgrade,
     this.onOpenAiAssistant,
+    this.onAiQuickLogText,
+    this.onAiScanReceipt,
     this.onOpenBillSplitter,
     this.onOpenRecurringBills,
     this.onOpenFinancialHealth,
@@ -304,16 +308,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                     const SizedBox(height: 20),
 
-                    // 2. 4 Wise-Style Circular Quick Action Buttons
-                    _QuickActionsRow(
-                      onExpense: widget.onOpenAdd,
-                      onReceipt:
-                          widget.onOpenAddWithReceipt ?? widget.onOpenAdd,
-                      onThird: widget.onOpenBillSplitter ?? widget.onOpenExport,
-                      thirdIsSplit: widget.onOpenBillSplitter != null,
-                      onBudget: widget.onOpenBudgets,
+                    // 2. C-position AI Quick-Log Card + compact 2-pill tool row
+                    _AiQuickLogHeroCard(
+                      onSubmitText: widget.onAiQuickLogText ??
+                          ((_) => widget.onOpenAdd?.call()),
+                      onScanReceipt: widget.onAiScanReceipt ??
+                          widget.onOpenAddWithReceipt ??
+                          widget.onOpenAdd,
+                      onAskAdvisor: widget.onOpenAiAssistant,
                     ),
-                    const SizedBox(height: 20),
+                    if (widget.onOpenBillSplitter != null ||
+                        widget.onOpenRecurringBills != null) ...[
+                      const SizedBox(height: 12),
+                      _CompactToolsRow(
+                        onSplitBill: widget.onOpenBillSplitter,
+                        onRecurring: widget.onOpenRecurringBills,
+                        dueRecurringCount: vm.upcomingDueRules.length,
+                      ),
+                    ],
+                    const SizedBox(height: 18),
 
                     // 3. Single Unified Smart Alert Strip (at most 1 banner)
                     if (vm.upcomingDueRules.isNotEmpty) ...[
@@ -1160,19 +1173,242 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 }
 
-class _QuickActionsRow extends StatelessWidget {
-  final VoidCallback? onExpense;
-  final VoidCallback? onReceipt;
-  final VoidCallback? onThird;
-  final bool thirdIsSplit;
-  final VoidCallback? onBudget;
+class _AiQuickLogHeroCard extends StatefulWidget {
+  final ValueChanged<String> onSubmitText;
+  final VoidCallback? onScanReceipt;
+  final VoidCallback? onAskAdvisor;
 
-  const _QuickActionsRow({
-    required this.onExpense,
-    required this.onReceipt,
-    required this.onThird,
-    required this.thirdIsSplit,
-    required this.onBudget,
+  const _AiQuickLogHeroCard({
+    required this.onSubmitText,
+    this.onScanReceipt,
+    this.onAskAdvisor,
+  });
+
+  @override
+  State<_AiQuickLogHeroCard> createState() => _AiQuickLogHeroCardState();
+}
+
+class _AiQuickLogHeroCardState extends State<_AiQuickLogHeroCard> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final text = _controller.text.trim();
+    _controller.clear();
+    FocusScope.of(context).unfocus();
+    widget.onSubmitText(text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: SpendWiseTheme.aiStageCardDecoration(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: SpendWiseTheme.mintSoft(context),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(
+                  Icons.auto_awesome_rounded,
+                  size: 16,
+                  color: scheme.primary,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  l10n.dashAiQuickTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: SpendWiseTheme.mintSoft(context),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  'Gemini',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 10.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _controller,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) => _submit(),
+                  decoration: InputDecoration(
+                    hintText: l10n.dashAiQuickHint,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 13,
+                      vertical: 11,
+                    ),
+                    filled: true,
+                    fillColor: theme.brightness == Brightness.dark
+                        ? SpendWiseTheme.darkTonalFill
+                        : Colors.white.withValues(alpha: 0.92),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(13),
+                      borderSide: BorderSide(
+                        color: scheme.primary.withValues(alpha: 0.16),
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(13),
+                      borderSide: BorderSide(
+                        color: scheme.primary.withValues(alpha: 0.14),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              MintGradientButton(
+                height: 42,
+                borderRadius: 13,
+                onPressed: _submit,
+                child: Text(
+                  l10n.dashAiQuickBtn,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (widget.onScanReceipt != null || widget.onAskAdvisor != null) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                if (widget.onScanReceipt != null)
+                  Expanded(
+                    child: _AiActionPill(
+                      icon: Icons.document_scanner_rounded,
+                      label: l10n.dashAiSnapReceipt,
+                      onTap: widget.onScanReceipt!,
+                    ),
+                  ),
+                if (widget.onScanReceipt != null && widget.onAskAdvisor != null)
+                  const SizedBox(width: 8),
+                if (widget.onAskAdvisor != null)
+                  Expanded(
+                    child: _AiActionPill(
+                      icon: Icons.chat_bubble_outline_rounded,
+                      label: l10n.dashAiAskAdvisor,
+                      onTap: widget.onAskAdvisor!,
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _AiActionPill extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _AiActionPill({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    return Material(
+      color: isDark
+          ? SpendWiseTheme.darkTonalFill
+          : Colors.white.withValues(alpha: 0.9),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 38),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: scheme.primary.withValues(alpha: 0.14),
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 16, color: scheme.primary),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: scheme.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CompactToolsRow extends StatelessWidget {
+  final VoidCallback? onSplitBill;
+  final VoidCallback? onRecurring;
+  final int dueRecurringCount;
+
+  const _CompactToolsRow({
+    this.onSplitBill,
+    this.onRecurring,
+    this.dueRecurringCount = 0,
   });
 
   @override
@@ -1180,103 +1416,101 @@ class _QuickActionsRow extends StatelessWidget {
     final l10n = context.l10n;
     return Row(
       children: [
-        Expanded(
-          child: MintGradientButton(
-            height: 46,
-            borderRadius: SpendWiseTheme.pillRadius,
-            onPressed: onExpense,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.add_rounded, size: 19),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    l10n.dashQuickExpense,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
+        if (onSplitBill != null)
+          Expanded(
+            child: _CompactToolPill(
+              icon: Icons.receipt_long_rounded,
+              iconColor: const Color(0xFF2563EB),
+              label: l10n.dashQuickSplit,
+              onTap: onSplitBill!,
             ),
           ),
-        ),
-        const SizedBox(width: 10),
-        _SecondaryCircleAction(
-          icon: Icons.photo_camera_rounded,
-          tooltip: l10n.dashQuickReceipt,
-          color: SpendWiseTheme.brandTeal,
-          onTap: onReceipt,
-        ),
-        const SizedBox(width: 10),
-        _SecondaryCircleAction(
-          icon: thirdIsSplit
-              ? Icons.receipt_long_rounded
-              : Icons.ios_share_rounded,
-          tooltip: thirdIsSplit ? l10n.dashQuickSplit : l10n.dashQuickExport,
-          color: const Color(0xFF2563EB),
-          onTap: onThird,
-        ),
-        const SizedBox(width: 10),
-        _SecondaryCircleAction(
-          icon: Icons.pie_chart_rounded,
-          tooltip: l10n.dashQuickBudget,
-          color: const Color(0xFFF59E0B),
-          onTap: onBudget,
-        ),
+        if (onSplitBill != null && onRecurring != null)
+          const SizedBox(width: 10),
+        if (onRecurring != null)
+          Expanded(
+            child: _CompactToolPill(
+              icon: Icons.event_repeat_rounded,
+              iconColor: SpendWiseTheme.brandTeal,
+              label: l10n.recurringTitle,
+              badgeCount: dueRecurringCount,
+              onTap: onRecurring!,
+            ),
+          ),
       ],
     );
   }
 }
 
-class _SecondaryCircleAction extends StatelessWidget {
+class _CompactToolPill extends StatelessWidget {
   final IconData icon;
-  final String tooltip;
-  final Color color;
-  final VoidCallback? onTap;
+  final Color iconColor;
+  final String label;
+  final int badgeCount;
+  final VoidCallback onTap;
 
-  const _SecondaryCircleAction({
+  const _CompactToolPill({
     required this.icon,
-    required this.tooltip,
-    required this.color,
+    required this.iconColor,
+    required this.label,
+    this.badgeCount = 0,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Semantics(
-      button: true,
-      label: tooltip,
-      child: Tooltip(
-        message: tooltip,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onTap == null
-                ? null
-                : () {
-                    HapticFeedback.selectionClick();
-                    onTap!();
-                  },
-            child: Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                color: isDark ? SpendWiseTheme.darkCard : SpendWiseTheme.lightCard,
-                shape: BoxShape.circle,
-                border: isDark
-                    ? Border.all(color: SpendWiseTheme.darkOutline, width: 0.5)
-                    : null,
-                boxShadow: isDark ? null : SpendWiseTheme.softCardShadow,
-              ),
-              child: Icon(icon, color: color, size: 20),
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      decoration: SpendWiseTheme.elevatedCard(context, radius: 16),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 18, color: iconColor),
+                const SizedBox(width: 7),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                ),
+                if (badgeCount > 0) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: SpendWiseStatus.nearLimit
+                          .color(context)
+                          .withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '$badgeCount',
+                      style: TextStyle(
+                        color: SpendWiseStatus.nearLimit.color(context),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ),

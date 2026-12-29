@@ -61,6 +61,13 @@ class AddTransactionScreen extends StatefulWidget {
     Uint8List? rawBytes,
     List<CategoryItem> categories,
   )? onScanReceipt;
+  final Future<QuickExpenseParseResult?> Function(
+    String text,
+    List<CategoryItem> categories,
+  )? onParseQuickText;
+  final bool initialAiMode;
+  final String? initialAiPrompt;
+  final bool autoAiScanOnReceipt;
   final String? aiScanQuotaLabel;
   final double? prefillAmount;
   final String? prefillNote;
@@ -77,6 +84,10 @@ class AddTransactionScreen extends StatefulWidget {
     this.onDeleteOrphanReceipt,
     this.onAfterSaveBudgetCheck,
     this.onScanReceipt,
+    this.onParseQuickText,
+    this.initialAiMode = false,
+    this.initialAiPrompt,
+    this.autoAiScanOnReceipt = false,
     this.aiScanQuotaLabel,
     this.prefillAmount,
     this.prefillNote,
@@ -106,16 +117,26 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   bool _isSaving = false;
   bool _isPickingReceipt = false;
   bool _isScanningReceipt = false;
+  bool _isAiMode = false;
+  bool _isParsingText = false;
+  late final TextEditingController _aiPromptController;
+  QuickExpenseParseResult? _pendingAiResult;
+  String? _aiParseError;
 
   String? _entryCurrencyCode;
   double? _customFxRate;
 
   bool get _isEditing => widget.initialTransaction != null;
+  bool get _supportsAiMode => !_isEditing && widget.onParseQuickText != null;
 
   @override
   void initState() {
     super.initState();
     final tx = widget.initialTransaction;
+    _isAiMode = _supportsAiMode && widget.initialAiMode;
+    _aiPromptController = TextEditingController(
+      text: widget.initialAiPrompt?.trim() ?? '',
+    );
     _type = tx?.type ?? TransactionType.expense;
     _selectedCategoryId = tx?.categoryId;
     _selectedDate = tx?.date ?? DateTime.now();
@@ -149,7 +170,13 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       text: tx?.note ?? widget.prefillNote ?? '',
     );
 
-    if (widget.autoTriggerCamera && widget.onCaptureReceipt != null) {
+    if (widget.initialAiPrompt != null &&
+        widget.initialAiPrompt!.trim().isNotEmpty &&
+        _supportsAiMode) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _runQuickParse();
+      });
+    } else if (widget.autoTriggerCamera && widget.onCaptureReceipt != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _handleReceiptPick(fromCamera: true);
       });
@@ -167,6 +194,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     }
     _amountController.dispose();
     _noteController.dispose();
+    _aiPromptController.dispose();
     super.dispose();
   }
 
@@ -469,6 +497,17 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         if (result.message != null && result.message!.isNotEmpty) {
           _showSnack(result.message!);
         }
+        if ((widget.autoAiScanOnReceipt || _isAiMode) &&
+            widget.onScanReceipt != null &&
+            !_isScanningReceipt) {
+          final vm = context.read<FinanceViewModel>();
+          final baseCode = _activeBaseCurrency(context);
+          await _handleScanReceipt(
+            vm.categories,
+            baseCode,
+            buildInlineCard: _isAiMode,
+          );
+        }
       } else if (result.message != null && result.message!.isNotEmpty) {
         _showSnack(result.message!);
       }
@@ -485,11 +524,12 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   Future<void> _handleSave(
     FinanceViewModel vm,
-    SettingsViewModel? settingsVm,
-  ) async {
+    SettingsViewModel? settingsVm, {
+    bool skipFormValidation = false,
+  }) async {
     if (_isSaving) return;
     FocusScope.of(context).unfocus();
-    if (_formKey.currentState?.validate() != true) return;
+    if (!skipFormValidation && _formKey.currentState?.validate() != true) return;
 
     final l10n = context.l10n;
     final rawAmount = double.tryParse(_amountController.text.trim());
@@ -604,13 +644,17 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   Future<void> _handleScanReceipt(
     List<CategoryItem> categories,
-    String baseCode,
-  ) async {
+    String baseCode, {
+    bool buildInlineCard = false,
+  }) async {
     final scanner = widget.onScanReceipt;
     if (scanner == null || _isScanningReceipt) return;
     final l10n = context.l10n;
 
-    setState(() => _isScanningReceipt = true);
+    setState(() {
+      _isScanningReceipt = true;
+      if (buildInlineCard) _aiParseError = null;
+    });
     ReceiptScanResult? scanned;
     try {
       scanned = await scanner(
@@ -632,15 +676,34 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
     if (!mounted || scanned == null) return;
     if (!scanned.isSuccess) {
-      if (scanned.errorMessage == AiAdvisorService.noApiKeyCode) {
-        _showSnack(l10n.aiScanNoKey);
+      final errText = scanned.errorMessage == AiAdvisorService.noApiKeyCode
+          ? l10n.aiScanNoKey
+          : l10n.aiScanFailed(scanned.errorMessage ?? 'UNKNOWN');
+      if (buildInlineCard) {
+        setState(() => _aiParseError = errText);
       } else {
-        _showSnack(l10n.aiScanFailed(scanned.errorMessage ?? 'UNKNOWN'));
+        _showSnack(errText);
       }
       return;
     }
 
     final result = scanned;
+    if (buildInlineCard && result.amount != null && result.amount! > 0) {
+      setState(() {
+        _pendingAiResult = QuickExpenseParseResult(
+          type: TransactionType.expense,
+          amount: result.amount,
+          currencyCode: result.currencyCode ?? baseCode,
+          categoryHint: result.suggestedCategoryName,
+          date: result.date ?? DateTime.now(),
+          note: result.merchantNote,
+          usedCloudAi: true,
+        );
+        _aiParseError = null;
+      });
+      return;
+    }
+
     final localeCode = Localizations.localeOf(context).languageCode;
     final apply = await showDialog<bool>(
       context: context,
@@ -719,6 +782,614 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       }
     });
     _showSnack(l10n.aiScanApplied);
+  }
+
+  Future<void> _runQuickParse() async {
+    final parser = widget.onParseQuickText;
+    if (parser == null || _isParsingText) return;
+    final text = _aiPromptController.text.trim();
+    final l10n = context.l10n;
+    if (text.isEmpty) {
+      setState(() => _aiParseError = l10n.addAiEmptyPrompt);
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _isParsingText = true;
+      _aiParseError = null;
+    });
+    try {
+      final vm = context.read<FinanceViewModel>();
+      final parsed = await parser(text, vm.categories);
+      if (!mounted) return;
+      if (parsed == null || !parsed.isSuccess) {
+        setState(() {
+          _pendingAiResult = null;
+          _aiParseError = l10n.addAiNoAmountFound;
+        });
+        return;
+      }
+      HapticFeedback.lightImpact();
+      setState(() {
+        _pendingAiResult = parsed;
+        _aiParseError = null;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => _aiParseError = l10n.addAiNoAmountFound);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isParsingText = false);
+      }
+    }
+  }
+
+  String? _matchCategoryIdByHint(
+    String? hint,
+    List<CategoryItem> categories,
+    dynamic l10n,
+  ) {
+    if (hint == null || hint.trim().isEmpty || categories.isEmpty) return null;
+    final target = hint.trim().toLowerCase();
+    for (final cat in categories) {
+      if (cat.name.trim().toLowerCase() == target ||
+          cat.localizedName(l10n).trim().toLowerCase() == target) {
+        return cat.id;
+      }
+    }
+    for (final cat in categories) {
+      if (cat.name.trim().toLowerCase().contains(target) ||
+          target.contains(cat.name.trim().toLowerCase())) {
+        return cat.id;
+      }
+    }
+    return null;
+  }
+
+  void _applyParsedResultToForm(
+    QuickExpenseParseResult parsed,
+    List<CategoryItem> categories,
+    String baseCode,
+  ) {
+    final l10n = context.l10n;
+    _type = parsed.type;
+    if (parsed.currencyCode != null &&
+        CurrencyCatalog.supported.any((c) => c.code == parsed.currencyCode)) {
+      _entryCurrencyCode =
+          parsed.currencyCode == baseCode ? null : parsed.currencyCode;
+      _customFxRate = null;
+    } else {
+      _entryCurrencyCode = null;
+      _customFxRate = null;
+    }
+    if (parsed.amount != null && parsed.amount! > 0) {
+      final cfg = CurrencyCatalog.byCode(_effectiveEntryCurrency(baseCode));
+      _amountController.text = parsed.amount!.toStringAsFixed(cfg.decimals);
+    }
+    if (parsed.date != null) {
+      _selectedDate = parsed.date!;
+    }
+    _noteController.text = parsed.note ?? '';
+    final matchedCat =
+        _matchCategoryIdByHint(parsed.categoryHint, categories, l10n);
+    _selectedCategoryId = matchedCat;
+  }
+
+  Future<void> _confirmAndSaveAiResult(
+    FinanceViewModel vm,
+    SettingsViewModel? settingsVm,
+    String baseCode,
+  ) async {
+    final parsed = _pendingAiResult;
+    if (parsed == null || !parsed.isSuccess || _isSaving) return;
+    _applyParsedResultToForm(parsed, vm.categories, baseCode);
+    setState(() => _pendingAiResult = null);
+    _aiPromptController.clear();
+    await _handleSave(vm, settingsVm, skipFormValidation: true);
+  }
+
+  Widget _buildAiQuickLogBody(
+    BuildContext context,
+    FinanceViewModel vm,
+    SettingsViewModel? settingsVm,
+    String baseCode,
+  ) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final samples = [l10n.addAiSample1, l10n.addAiSample2, l10n.addAiSample3];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // 1. Natural language quick-log card
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: SpendWiseTheme.aiStageCardDecoration(context),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: SpendWiseTheme.mintSoft(context),
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Icon(
+                      Icons.auto_awesome_rounded,
+                      color: scheme.primary,
+                      size: 19,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.addAiInputTitle,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          l10n.addAiInputSubtitle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _aiPromptController,
+                      enabled: !_isParsingText,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _runQuickParse(),
+                      decoration: InputDecoration(
+                        hintText: l10n.addAiInputHint,
+                        prefixIcon: const Icon(Icons.bolt_rounded, size: 19),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  MintGradientButton(
+                    height: 48,
+                    borderRadius: SpendWiseTheme.controlRadius,
+                    onPressed: _isParsingText ? null : _runQuickParse,
+                    child: _isParsingText
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text(
+                            l10n.addAiParseBtn,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  for (final sample in samples)
+                    ActionChip(
+                      label: Text(sample),
+                      onPressed: _isParsingText
+                          ? null
+                          : () {
+                              _aiPromptController.text = sample;
+                              _runQuickParse();
+                            },
+                    ),
+                ],
+              ),
+              if (_aiParseError != null) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: scheme.errorContainer,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    _aiParseError!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onErrorContainer,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // 2. Unified AI Parsed Confirmation Card
+        if (_pendingAiResult != null && _pendingAiResult!.isSuccess) ...[
+          _buildAiConfirmCard(
+            context,
+            _pendingAiResult!,
+            vm,
+            settingsVm,
+            baseCode,
+          ),
+          const SizedBox(height: 14),
+        ],
+
+        // 3. 1-Tap AI Receipt Auto-Scan Card
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: SpendWiseTheme.elevatedCard(context),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.document_scanner_rounded,
+                    color: scheme.primary,
+                    size: 21,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l10n.addAiReceiptTitle,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (widget.aiScanQuotaLabel != null &&
+                      widget.aiScanQuotaLabel!.isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: SpendWiseTheme.mintSoft(context),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        widget.aiScanQuotaLabel!,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                l10n.addAiReceiptSubtitle,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  height: 1.35,
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (_isScanningReceipt || _isPickingReceipt)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Text(
+                          _isScanningReceipt
+                              ? l10n.aiScanning
+                              : l10n.addReceiptProcessing,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                Row(
+                  children: [
+                    Expanded(
+                      child: MintGradientButton(
+                        height: 46,
+                        onPressed: () => _handleReceiptPick(fromCamera: true),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.photo_camera_rounded, size: 18),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                l10n.addAiSnapAutoLog,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(48, 46),
+                        ),
+                        onPressed: () => _handleReceiptPick(fromCamera: false),
+                        icon: const Icon(
+                          Icons.photo_library_rounded,
+                          size: 18,
+                        ),
+                        label: Text(
+                          l10n.addReceiptGallery,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAiConfirmCard(
+    BuildContext context,
+    QuickExpenseParseResult parsed,
+    FinanceViewModel vm,
+    SettingsViewModel? settingsVm,
+    String baseCode,
+  ) {
+    final l10n = context.l10n;
+    final localeCode = Localizations.localeOf(context).languageCode;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final entryCode =
+        CurrencyCatalog.normalizeCode(parsed.currencyCode ?? baseCode);
+    final amountVal = parsed.amount ?? 0.0;
+    final isForeign = entryCode != baseCode;
+    final convertedBase = isForeign
+        ? (settingsVm != null
+            ? settingsVm.exchangeRateService.convert(
+                amountVal,
+                from: entryCode,
+                to: baseCode,
+              )
+            : amountVal *
+                (CurrencyCatalog.byCode(baseCode).fallbackRateFromMyr /
+                    CurrencyCatalog.byCode(entryCode).fallbackRateFromMyr))
+        : amountVal;
+    final matchedCatId =
+        _matchCategoryIdByHint(parsed.categoryHint, vm.categories, l10n);
+    CategoryItem? matchedCat;
+    for (final c in vm.categories) {
+      if (c.id == matchedCatId) {
+        matchedCat = c;
+        break;
+      }
+    }
+    matchedCat ??= vm.categories.isNotEmpty ? vm.categories.first : null;
+    final isIncome = parsed.type == TransactionType.income;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: SpendWiseTheme.aiStageCardDecoration(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: SpendWiseTheme.mintSoft(context),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  parsed.usedCloudAi ? l10n.aiBadgeGemini : l10n.aiBadgeOffline,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: SpendWiseTheme.tonalFill(context),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  parsed.type.localizedLabel(l10n),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                tooltip: l10n.commonClear,
+                onPressed: () => setState(() => _pendingAiResult = null),
+                icon: const Icon(Icons.close_rounded, size: 18),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            SpendWiseFormatters.formatMoney(
+              amountVal,
+              currencyCode: entryCode,
+            ),
+            style: SpendWiseTheme.tabular(
+              theme.textTheme.headlineSmall!.copyWith(
+                fontWeight: FontWeight.w800,
+                color: isIncome
+                    ? SpendWiseStatus.onTrack.color(context)
+                    : scheme.onSurface,
+              ),
+            ),
+          ),
+          if (isForeign)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                '≈ ${SpendWiseFormatters.formatMoney(convertedBase, currencyCode: baseCode)}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              if (matchedCat != null)
+                Chip(
+                  visualDensity: VisualDensity.compact,
+                  avatar: Icon(matchedCat.icon, size: 16, color: matchedCat.color),
+                  label: Text(matchedCat.localizedName(l10n)),
+                ),
+              Chip(
+                visualDensity: VisualDensity.compact,
+                avatar: const Icon(Icons.calendar_today_rounded, size: 14),
+                label: Text(
+                  SpendWiseFormatters.formatShortDate(
+                    parsed.date ?? DateTime.now(),
+                    localeCode: localeCode,
+                  ),
+                ),
+              ),
+              if (_receiptFile != null || _receiptThumbBase64 != null)
+                Chip(
+                  visualDensity: VisualDensity.compact,
+                  avatar: const Icon(Icons.receipt_long_rounded, size: 14),
+                  label: Text(l10n.addReceiptAttached),
+                ),
+            ],
+          ),
+          if (parsed.note != null && parsed.note!.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              parsed.note!,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(48, 46),
+                  ),
+                  onPressed: _isSaving
+                      ? null
+                      : () {
+                          setState(() {
+                            _applyParsedResultToForm(
+                              parsed,
+                              vm.categories,
+                              baseCode,
+                            );
+                            _isAiMode = false;
+                          });
+                        },
+                  child: Text(
+                    l10n.addAiTweakBtn,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 2,
+                child: MintGradientButton(
+                  height: 46,
+                  onPressed: _isSaving
+                      ? null
+                      : () => _confirmAndSaveAiResult(
+                            vm,
+                            settingsVm,
+                            baseCode,
+                          ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.check_rounded, size: 18),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          l10n.addAiConfirmSaveBtn,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   void _showSnack(String message) {
@@ -801,6 +1472,24 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (_supportsAiMode) ...[
+                      AppleSegmentedControl<bool>(
+                        value: _isAiMode,
+                        onChanged: (next) {
+                          if (next == _isAiMode) return;
+                          HapticFeedback.selectionClick();
+                          setState(() => _isAiMode = next);
+                        },
+                        segments: [
+                          (value: true, label: l10n.addModeAiQuick),
+                          (value: false, label: l10n.addModeManual),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+                    if (_isAiMode)
+                      _buildAiQuickLogBody(context, vm, settingsVm, baseCode)
+                    else ...[
                     // 1. Pill Expense / Income toggle
                     _TypePillSwitch(
                       selected: _type,
@@ -1268,6 +1957,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                         });
                       },
                     ),
+                    ],
                   ],
                 ),
               ),
@@ -1275,7 +1965,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: DecoratedBox(
+      bottomNavigationBar: _isAiMode
+          ? null
+          : DecoratedBox(
         decoration: BoxDecoration(
           color: theme.cardColor,
           border: Border(

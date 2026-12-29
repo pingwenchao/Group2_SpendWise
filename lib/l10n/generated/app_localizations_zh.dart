@@ -28,7 +28,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get navAdd => '记账';
 
   @override
-  String get navBudgets => '预算';
+  String get navBudgets => '规划';
 
   @override
   String get navProfile => '我的';
@@ -601,7 +601,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get detailCloudThumb => '云端压缩缩略图';
 
   @override
-  String get budgetsTitle => '预算与目标';
+  String get budgetsTitle => '规划';
 
   @override
   String get budgetsCategoriesBtn => '分类';
@@ -2296,4 +2296,109 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get profileNameUpdateFailed => '昵称更新失败，请稍后重试。';
+
+  @override
+  String get dashAiQuickTitle => 'AI 一键速记';
+
+  @override
+  String get dashAiQuickHint => '试试：“午餐椰浆饭 12.5”';
+
+  @override
+  String get dashAiQuickBtn => '速记';
+
+  @override
+  String get dashAiSnapReceipt => 'AI 拍小票入账';
+
+  @override
+  String get dashAiAskAdvisor => '问 AI 顾问';
+
+  @override
+  String get addModeAiQuick => '✨ AI 速记';
+
+  @override
+  String get addModeManual => '手动记账';
+
+  @override
+  String get addAiInputTitle => '一句话 AI 速记';
+
+  @override
+  String get addAiInputSubtitle => '输入收支描述，自动识别金额、币种、分类与日期。';
+
+  @override
+  String get addAiInputHint => '例如：昨晚 Mamak 椰浆饭 14.5';
+
+  @override
+  String get addAiParseBtn => '解析';
+
+  @override
+  String get addAiSample1 => '午餐椰浆饭 12.5';
+
+  @override
+  String get addAiSample2 => 'Grab 去学院 18';
+
+  @override
+  String get addAiSample3 => '收到生活费 1000';
+
+  @override
+  String get addAiEmptyPrompt => '请先输入一句话收支描述。';
+
+  @override
+  String get addAiNoAmountFound => '未能识别到有效金额，请加上数字（如 12.50）。';
+
+  @override
+  String get addAiReceiptTitle => 'AI 拍小票自动识图';
+
+  @override
+  String get addAiReceiptSubtitle => '拍照或选图后立即自动识别，生成确认卡一键入账。';
+
+  @override
+  String get addAiSnapAutoLog => '拍照识图';
+
+  @override
+  String get addAiTweakBtn => '微调';
+
+  @override
+  String get addAiConfirmSaveBtn => '确认入账';
+
+  @override
+  String get aiScanning => 'AI 正在识别小票...';
+
+  @override
+  String get addReceiptProcessing => '正在处理小票图片...';
+
+  @override
+  String aiChatQuickLogBtn(String amount) {
+    return '一键入账 · $amount';
+  }
+
+  @override
+  String get aiChatLoggedDone => '已记入账本';
+
+  @override
+  String planHealthForecast(String amount) {
+    return '预计月末总支出：$amount';
+  }
+
+  @override
+  String planRecurringActiveSub(int count) {
+    return '共 $count 条周期规则';
+  }
+
+  @override
+  String planRecurringDueSub(int active, int due) {
+    return '$active 条启用 · $due 笔待付';
+  }
+
+  @override
+  String groupPendingBadge(int count) {
+    return '$count 条待处理邀请或账单';
+  }
+
+  @override
+  String groupJoinedCount(int count) {
+    return '已加入 $count 个组';
+  }
+
+  @override
+  String get groupEmptyShort => '与朋友或家人共享同步账单';
 }

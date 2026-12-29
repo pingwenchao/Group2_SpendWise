@@ -137,7 +137,7 @@ abstract class AppLocalizations {
   /// No description provided for @navBudgets.
   ///
   /// In en, this message translates to:
-  /// **'Budgets'**
+  /// **'Plan'**
   String get navBudgets;
 
   /// No description provided for @navProfile.
@@ -1211,7 +1211,7 @@ abstract class AppLocalizations {
   /// No description provided for @budgetsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Budgets & Goals'**
+  /// **'Plan'**
   String get budgetsTitle;
 
   /// No description provided for @budgetsCategoriesBtn.
@@ -4186,6 +4186,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not update your name. Please try again.'**
   String get profileNameUpdateFailed;
+
+  /// No description provided for @dashAiQuickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Quick Log'**
+  String get dashAiQuickTitle;
+
+  /// No description provided for @dashAiQuickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. \"Lunch Nasi Lemak 12.5\"'**
+  String get dashAiQuickHint;
+
+  /// No description provided for @dashAiQuickBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Log'**
+  String get dashAiQuickBtn;
+
+  /// No description provided for @dashAiSnapReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Receipt Scan'**
+  String get dashAiSnapReceipt;
+
+  /// No description provided for @dashAiAskAdvisor.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask AI Advisor'**
+  String get dashAiAskAdvisor;
+
+  /// No description provided for @addModeAiQuick.
+  ///
+  /// In en, this message translates to:
+  /// **'✨ AI Quick Log'**
+  String get addModeAiQuick;
+
+  /// No description provided for @addModeManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get addModeManual;
+
+  /// No description provided for @addAiInputTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'One-sentence expense logging'**
+  String get addAiInputTitle;
+
+  /// No description provided for @addAiInputSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Type what you spent or received — AI extracts amount, currency, category & date.'**
+  String get addAiInputSubtitle;
+
+  /// No description provided for @addAiInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Mamak dinner RM 14.5 yesterday'**
+  String get addAiInputHint;
+
+  /// No description provided for @addAiParseBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Parse'**
+  String get addAiParseBtn;
+
+  /// No description provided for @addAiSample1.
+  ///
+  /// In en, this message translates to:
+  /// **'Lunch Nasi Lemak 12.5'**
+  String get addAiSample1;
+
+  /// No description provided for @addAiSample2.
+  ///
+  /// In en, this message translates to:
+  /// **'Grab to campus 18'**
+  String get addAiSample2;
+
+  /// No description provided for @addAiSample3.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowance received 1000'**
+  String get addAiSample3;
+
+  /// No description provided for @addAiEmptyPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a short expense or income note first.'**
+  String get addAiEmptyPrompt;
+
+  /// No description provided for @addAiNoAmountFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not find a valid amount. Try adding a number like 12.50.'**
+  String get addAiNoAmountFound;
+
+  /// No description provided for @addAiReceiptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Receipt Auto-Scan'**
+  String get addAiReceiptTitle;
+
+  /// No description provided for @addAiReceiptSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Snap or pick a receipt photo to auto-extract fields into a ready-to-save card.'**
+  String get addAiReceiptSubtitle;
+
+  /// No description provided for @addAiSnapAutoLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Snap & Scan'**
+  String get addAiSnapAutoLog;
+
+  /// No description provided for @addAiTweakBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Details'**
+  String get addAiTweakBtn;
+
+  /// No description provided for @addAiConfirmSaveBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm & Save'**
+  String get addAiConfirmSaveBtn;
+
+  /// No description provided for @aiScanning.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning receipt with AI...'**
+  String get aiScanning;
+
+  /// No description provided for @addReceiptProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing receipt image...'**
+  String get addReceiptProcessing;
+
+  /// No description provided for @aiChatQuickLogBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Log · {amount}'**
+  String aiChatQuickLogBtn(String amount);
+
+  /// No description provided for @aiChatLoggedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged to ledger'**
+  String get aiChatLoggedDone;
+
+  /// No description provided for @planHealthForecast.
+  ///
+  /// In en, this message translates to:
+  /// **'Projected month-end: {amount}'**
+  String planHealthForecast(String amount);
+
+  /// No description provided for @planRecurringActiveSub.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} active rules'**
+  String planRecurringActiveSub(int count);
+
+  /// No description provided for @planRecurringDueSub.
+  ///
+  /// In en, this message translates to:
+  /// **'{active} active · {due} due soon'**
+  String planRecurringDueSub(int active, int due);
+
+  /// No description provided for @groupPendingBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} pending requests'**
+  String groupPendingBadge(int count);
+
+  /// No description provided for @groupJoinedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} groups'**
+  String groupJoinedCount(int count);
+
+  /// No description provided for @groupEmptyShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Share & sync expenses with friends'**
+  String get groupEmptyShort;
 }
 
 class _AppLocalizationsDelegate

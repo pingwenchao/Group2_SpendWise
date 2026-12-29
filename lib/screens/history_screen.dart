@@ -25,12 +25,14 @@ class HistoryScreen extends StatefulWidget {
   final void Function(TransactionItem tx)? onEditTransaction;
   final void Function(TransactionItem tx)? onPreviewReceipt;
   final VoidCallback? onOpenAdd;
+  final VoidCallback? onOpenExport;
 
   const HistoryScreen({
     super.key,
     this.onEditTransaction,
     this.onPreviewReceipt,
     this.onOpenAdd,
+    this.onOpenExport,
   });
 
   @override
@@ -301,7 +303,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         title: Text(l10n.historyTitle),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 16),
+            padding: EdgeInsets.only(right: widget.onOpenExport != null ? 8 : 16),
             child: vm.filterSelectedMonthOnly
                 ? Container(
                     decoration: BoxDecoration(
@@ -385,6 +387,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     ),
                   ),
           ),
+          if (widget.onOpenExport != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 14),
+              child: AppleHeaderIconButton(
+                icon: Icons.ios_share_rounded,
+                tooltip: l10n.dashQuickExport,
+                onPressed: widget.onOpenExport!,
+              ),
+            ),
         ],
       ),
       body: SafeArea(
