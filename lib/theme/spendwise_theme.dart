@@ -25,7 +25,7 @@ enum SpendWiseStatus {
     return isDark
         ? onDarkColor
         : switch (this) {
-            SpendWiseStatus.onTrack => const Color(0xFF00A86B),
+            SpendWiseStatus.onTrack => const Color(0xFF1F7A63),
             SpendWiseStatus.nearLimit => const Color(0xFFB45309),
             SpendWiseStatus.overBudget => const Color(0xFFE5484D),
           };
@@ -33,42 +33,43 @@ enum SpendWiseStatus {
 
   /// Bright variant for dark surfaces.
   Color get onDarkColor => switch (this) {
-        SpendWiseStatus.onTrack => const Color(0xFF22C58B),
+        SpendWiseStatus.onTrack => const Color(0xFF4FB89A),
         SpendWiseStatus.nearLimit => const Color(0xFFFBBF24),
         SpendWiseStatus.overBudget => const Color(0xFFF97066),
       };
 }
 
-/// SpendWise 3.0 design tokens and Material 3 themes following the
-/// **Bright Mint Aura Fintech** aesthetic:
-/// - Clean airy canvas (`#F6F8FA` light / `#0E1116` soft charcoal dark)
-/// - Borderless pure white cards with delicate radial mint aurora accents
-/// - Sunlit mint mist atmosphere on Dashboard, Profile, and Auth screens
-/// - Zero gloomy dark bricks in light mode
+/// SpendWise 4.0 design tokens and Material 3 themes following the
+/// **Jade Mist (青玉晨雾)** aesthetic:
+/// - Clean airy mist canvas (`#F7F9F8` light / `#0E1116` soft charcoal dark)
+/// - Low-saturation refined jade primary (`#1F7A63` light / `#4FB89A` dark)
+/// - Borderless pure white cards with delicate radial jade aurora accents
+/// - Fresh morning mist atmosphere on Dashboard, Profile, and Auth screens
+/// - Soft desaturated champagne gold (`#B88228`) for Pro / Ultra highlights
 class SpendWiseTheme {
   SpendWiseTheme._();
 
-  // Brand colors (fresh sunlit emerald-mint palette).
-  static const Color deepEmerald = Color(0xFF065F46);
-  static const Color brandTeal = Color(0xFF00A86B);
-  static const Color brightEmerald = Color(0xFF22C58B);
-  static const Color warmGold = Color(0xFFF59E0B);
+  // Brand colors (Jade Mist / 青玉晨雾 low-saturation emerald palette).
+  static const Color deepEmerald = Color(0xFF134E3F);
+  static const Color brandTeal = Color(0xFF1F7A63);
+  static const Color brightEmerald = Color(0xFF4FB89A);
+  static const Color warmGold = Color(0xFFB88228);
 
-  /// Secondary text on top of bright emerald gradients.
-  static const Color mintOnGradient = Color(0xFFD1FAE5);
+  /// Secondary text on top of jade gradients.
+  static const Color mintOnGradient = Color(0xFFD6EFE6);
 
-  /// Soft translucent mint pill fill.
-  static const Color mintSoftLight = Color(0xFFE6F7F0);
-  static const Color mintSoftDark = Color(0x2922C58B);
+  /// Soft translucent jade pill fill.
+  static const Color mintSoftLight = Color(0xFFE5F3ED);
+  static const Color mintSoftDark = Color(0x294FB89A);
 
   // Neutral canvas, card, tonal fill, and hairline outline colors.
-  static const Color lightCanvas = Color(0xFFF6F8FA);
+  static const Color lightCanvas = Color(0xFFF7F9F8);
   static const Color darkCanvas = Color(0xFF0E1116);
   static const Color lightCard = Color(0xFFFFFFFF);
   static const Color darkCard = Color(0xFF171C23);
-  static const Color lightTonalFill = Color(0xFFEEF1F5);
+  static const Color lightTonalFill = Color(0xFFEDF1EF);
   static const Color darkTonalFill = Color(0xFF232934);
-  static const Color lightOutline = Color(0x10111827);
+  static const Color lightOutline = Color(0x1013221D);
   static const Color darkOutline = Color(0x14FFFFFF);
 
   /// Standard horizontal page gutter matching modern fintech rhythm.
@@ -88,28 +89,28 @@ class SpendWiseTheme {
   static const LinearGradient primaryGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF00A86B), Color(0xFF10B981), Color(0xFF2DD4A3)],
-    stops: [0.0, 0.58, 1.0],
+    colors: [Color(0xFF1B6B57), Color(0xFF2D8E74), Color(0xFF53B398)],
+    stops: [0.0, 0.56, 1.0],
   );
 
   /// Backward-compatible alias kept bright & fresh (no more oppressive black).
   static const LinearGradient heroGradient = primaryGradient;
 
-  /// Warm champagne-amber accent gradient reserved for Pro / Ultra highlights.
+  /// Soft champagne-gold accent gradient reserved for Pro / Ultra highlights.
   static const LinearGradient proBannerGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
+    colors: [Color(0xFFC89438), Color(0xFFA9741F)],
   );
 
   static const List<BoxShadow> softCardShadow = [
     BoxShadow(
-      color: Color(0x0F111827),
+      color: Color(0x0D13221D),
       blurRadius: 22,
       offset: Offset(0, 6),
     ),
     BoxShadow(
-      color: Color(0x08111827),
+      color: Color(0x0713221D),
       blurRadius: 3,
       offset: Offset(0, 1),
     ),
@@ -117,7 +118,7 @@ class SpendWiseTheme {
 
   static const List<BoxShadow> primaryCtaShadow = [
     BoxShadow(
-      color: Color(0x4000A86B),
+      color: Color(0x331F7A63),
       blurRadius: 18,
       offset: Offset(0, 8),
     ),
@@ -144,7 +145,7 @@ class SpendWiseTheme {
     return isDark ? mintSoftDark : mintSoftLight;
   }
 
-  /// Soft top mint mist fading into the neutral page canvas (Dashboard/Profile).
+  /// Soft top jade mist fading into the neutral page canvas (Dashboard/Profile).
   static BoxDecoration topMistDecoration(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return BoxDecoration(
@@ -152,14 +153,14 @@ class SpendWiseTheme {
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: isDark
-            ? const [Color(0xFF0F271F), Color(0xFF0E1518), darkCanvas]
-            : const [Color(0xFFDFF5EA), Color(0xFFF1FAF6), lightCanvas],
-        stops: const [0.0, 0.22, 0.44],
+            ? const [Color(0xFF10241E), Color(0xFF0E1617), darkCanvas]
+            : const [Color(0xFFE4F2EC), Color(0xFFF2F8F5), lightCanvas],
+        stops: const [0.0, 0.44, 1.0],
       ),
     );
   }
 
-  /// Sunlit full-screen mint-to-white atmosphere for the Auth screen.
+  /// Fresh jade-mist-to-white atmosphere for the Auth screen.
   static BoxDecoration authAtmosphereDecoration(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return BoxDecoration(
@@ -167,8 +168,8 @@ class SpendWiseTheme {
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: isDark
-            ? const [Color(0xFF0F2D23), Color(0xFF101A1D), darkCanvas]
-            : const [Color(0xFFD5F3E4), Color(0xFFEEF9F4), Color(0xFFFFFFFF)],
+            ? const [Color(0xFF112922), Color(0xFF0E1816), darkCanvas]
+            : const [Color(0xFFDCEEE6), Color(0xFFEFF7F3), Color(0xFFFFFFFF)],
         stops: const [0.0, 0.42, 0.78],
       ),
     );
@@ -194,7 +195,7 @@ class SpendWiseTheme {
     );
   }
 
-  /// Pure-white Hero balance card with subtle top-right radial mint aurora glow.
+  /// Pure-white Hero balance card with subtle top-right radial jade aurora glow.
   static BoxDecoration heroAuroraDecoration(
     BuildContext context, {
     double radius = heroRadius,
@@ -207,21 +208,34 @@ class SpendWiseTheme {
         center: const Alignment(0.88, -0.88),
         radius: 1.35,
         colors: isDark
-            ? const [Color(0x2E22C58B), Color(0x0B10B981), Color(0x00171C23)]
-            : const [Color(0x2410B981), Color(0x0C2DD4A3), Color(0x00FFFFFF)],
-        stops: const [0.0, 0.42, 0.78],
+            ? [
+                const Color(0xFF4FB89A).withValues(alpha: 0.22),
+                const Color(0xFF161D1C),
+                darkCard,
+              ]
+            : [
+                const Color(0xFF2D8E74).withValues(alpha: 0.14),
+                const Color(0xFFF7FBF9),
+                lightCard,
+              ],
+        stops: const [0.0, 0.45, 0.85],
       ),
-      border: isDark ? Border.all(color: darkOutline, width: 0.5) : null,
+      border: Border.all(
+        color: isDark
+            ? const Color(0xFF4FB89A).withValues(alpha: 0.24)
+            : const Color(0xFF1F7A63).withValues(alpha: 0.16),
+        width: isDark ? 0.7 : 0.8,
+      ),
       boxShadow: isDark
           ? null
           : const [
               BoxShadow(
-                color: Color(0x12111827),
+                color: Color(0x10134E3F),
                 blurRadius: 28,
                 offset: Offset(0, 8),
               ),
               BoxShadow(
-                color: Color(0x08111827),
+                color: Color(0x0613221D),
                 blurRadius: 3,
                 offset: Offset(0, 1),
               ),
@@ -229,7 +243,41 @@ class SpendWiseTheme {
     );
   }
 
-  /// Bright pure-white membership card with subtle champagne-amber aurora glow.
+  /// Jade-tinted AI stage card for the Home C-position quick-log bar and
+  /// parsed AI confirmation cards.
+  static BoxDecoration aiStageCardDecoration(
+    BuildContext context, {
+    double radius = cardRadius,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return BoxDecoration(
+      borderRadius: BorderRadius.circular(radius),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: isDark
+            ? const [Color(0xFF132520), Color(0xFF181C20)]
+            : const [Color(0xFFF2FAF6), Color(0xFFFFFFFF)],
+      ),
+      border: Border.all(
+        color: isDark
+            ? const Color(0xFF4FB89A).withValues(alpha: 0.24)
+            : const Color(0xFF1F7A63).withValues(alpha: 0.18),
+        width: 1,
+      ),
+      boxShadow: isDark
+          ? null
+          : [
+              BoxShadow(
+                color: const Color(0xFF134E3F).withValues(alpha: 0.06),
+                blurRadius: 20,
+                offset: const Offset(0, 6),
+              ),
+            ],
+    );
+  }
+
+  /// Soft champagne-gold membership card with subtle aurora glow.
   static BoxDecoration proAuroraDecoration(
     BuildContext context, {
     double radius = cardRadius,
@@ -238,33 +286,30 @@ class SpendWiseTheme {
     return BoxDecoration(
       borderRadius: BorderRadius.circular(radius),
       color: isDark ? darkCard : lightCard,
-      gradient: RadialGradient(
-        center: const Alignment(1.0, -0.9),
-        radius: 1.25,
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
         colors: isDark
-            ? const [Color(0x2AF59E0B), Color(0x00171C23)]
-            : const [Color(0x1FF59E0B), Color(0x00FFFFFF)],
-        stops: const [0.0, 0.65],
+            ? const [Color(0xFF282114), Color(0xFF1B1D24)]
+            : const [Color(0xFFFBF4E4), Color(0xFFFFFFFF)],
       ),
       border: Border.all(
-        color: isDark
-            ? const Color(0x47F59E0B)
-            : const Color(0x38D97706),
+        color: warmGold.withValues(alpha: isDark ? 0.32 : 0.28),
         width: 1,
       ),
       boxShadow: isDark
           ? null
-          : const [
+          : [
               BoxShadow(
-                color: Color(0x1AD97706),
-                blurRadius: 22,
-                offset: Offset(0, 8),
+                color: warmGold.withValues(alpha: 0.10),
+                blurRadius: 20,
+                offset: const Offset(0, 6),
               ),
             ],
     );
   }
 
-  /// Pure-white Quick Add amount stage with delicate top-center mint glow.
+  /// Quick Add amount stage with delicate jade wash.
   static BoxDecoration amountStageDecoration(
     BuildContext context, {
     double radius = 22,
@@ -272,28 +317,20 @@ class SpendWiseTheme {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return BoxDecoration(
       borderRadius: BorderRadius.circular(radius),
-      color: isDark ? darkCard : lightCard,
-      gradient: RadialGradient(
-        center: const Alignment(0.0, -1.0),
-        radius: 1.2,
-        colors: isDark
-            ? const [Color(0x2822C58B), Color(0x00171C23)]
-            : const [Color(0x1C10B981), Color(0x00FFFFFF)],
-        stops: const [0.0, 0.72],
-      ),
+      color: isDark ? const Color(0xFF142520) : const Color(0xFFF1F7F4),
       border: Border.all(
         color: isDark
-            ? const Color(0x4022C58B)
-            : const Color(0x2E00A86B),
+            ? const Color(0xFF4FB89A).withValues(alpha: 0.22)
+            : const Color(0xFF1F7A63).withValues(alpha: 0.14),
         width: 1,
       ),
       boxShadow: isDark
           ? null
-          : const [
+          : [
               BoxShadow(
-                color: Color(0x1F00A86B),
-                blurRadius: 24,
-                offset: Offset(0, 8),
+                color: const Color(0xFF134E3F).withValues(alpha: 0.08),
+                blurRadius: 20,
+                offset: const Offset(0, 6),
               ),
             ],
     );
@@ -307,16 +344,18 @@ class SpendWiseTheme {
           primary: brandTeal,
           onPrimary: Colors.white,
           primaryContainer: mintSoftLight,
-          onPrimaryContainer: const Color(0xFF007A4D),
+          onPrimaryContainer: deepEmerald,
+          secondary: const Color(0xFF2E856E),
           surface: lightCanvas,
           surfaceContainerLowest: lightCard,
           surfaceContainerLow: lightCard,
           surfaceContainer: lightTonalFill,
           surfaceContainerHigh: lightTonalFill,
           surfaceContainerHighest: lightTonalFill,
-          onSurface: const Color(0xFF111827),
-          onSurfaceVariant: const Color(0xFF667085),
-          outlineVariant: const Color(0xFFD0D5DD),
+          onSurface: const Color(0xFF13221D),
+          onSurfaceVariant: const Color(0xFF5D6E68),
+          outline: const Color(0xFFCBD6D2),
+          outlineVariant: const Color(0xFFE3EAE7),
           error: const Color(0xFFE5484D),
         ),
         scaffoldBackground: lightCanvas,
@@ -332,9 +371,9 @@ class SpendWiseTheme {
           brightness: Brightness.dark,
         ).copyWith(
           primary: brightEmerald,
-          onPrimary: const Color(0xFF03281A),
-          primaryContainer: const Color(0xFF11382A),
-          onPrimaryContainer: const Color(0xFF6EE7B7),
+          onPrimary: const Color(0xFF0A241C),
+          primaryContainer: const Color(0xFF153B30),
+          onPrimaryContainer: const Color(0xFFCFF2E5),
           surface: darkCanvas,
           surfaceContainerLowest: darkCanvas,
           surfaceContainerLow: darkCard,

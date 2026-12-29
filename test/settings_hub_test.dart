@@ -505,7 +505,7 @@ void main() {
       await tester.pumpAndSettle();
       await _signInLocalPreview(tester);
 
-      for (final label in ['Home', 'History', 'Add', 'Budgets', 'Profile']) {
+      for (final label in ['Home', 'History', 'Add', 'Plan', 'Profile']) {
         await tester.tap(find.text(label).last);
         await tester.pumpAndSettle();
         expect(

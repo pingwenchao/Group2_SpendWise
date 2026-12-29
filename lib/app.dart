@@ -18,6 +18,7 @@ import 'data/repositories/spendwise_repository.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'l10n/l10n_extensions.dart';
 import 'models/category_item.dart';
+import 'models/currency_config.dart';
 import 'models/recurring_rule.dart';
 import 'models/transaction_item.dart';
 import 'models/user_profile.dart';
@@ -748,6 +749,102 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
     return scanned;
   }
 
+  Future<QuickExpenseParseResult?> _handleQuickParseText(
+    String text,
+    List<CategoryItem> categories,
+  ) async {
+    final authVm = context.read<AuthViewModel>();
+    final quotaService = context.read<QuotaService>();
+    final settingsVm = context.read<SettingsViewModel>();
+    final user = authVm.currentUser ?? widget.user;
+    final categoryNames = [for (final c in categories) c.name];
+
+    final byok = await quotaService.getUserGeminiApiKey(uid: user.uid);
+    final hasKey = widget.aiAdvisorService.hasEffectiveApiKey(
+      overrideApiKey: byok,
+    );
+    final canCloud = hasKey && await quotaService.canUseAiChat(user);
+    if (!canCloud) {
+      return AiAdvisorService.parseQuickExpenseOffline(
+        text: text,
+        categoryNames: categoryNames,
+        baseCurrencyCode: settingsVm.currencyCode,
+        now: DateTime.now(),
+      );
+    }
+
+    final parsed = await widget.aiAdvisorService.parseQuickExpenseText(
+      text: text,
+      categoryNames: categoryNames,
+      baseCurrencyCode: settingsVm.currencyCode,
+      now: DateTime.now(),
+      overrideApiKey: byok,
+    );
+    if (parsed.usedCloudAi) {
+      await quotaService.consumeAiChat(user);
+    }
+    return parsed;
+  }
+
+  Future<bool> _quickLogFromAiChat(QuickExpenseParseResult parsed) async {
+    if (!parsed.isSuccess) return false;
+    final financeVm = context.read<FinanceViewModel>();
+    final settingsVm = context.read<SettingsViewModel>();
+    final l10n = context.l10n;
+    final baseCode = settingsVm.currencyCode;
+    final entryCode =
+        CurrencyCatalog.normalizeCode(parsed.currencyCode ?? baseCode);
+    final isForeign = entryCode != baseCode;
+    final rawAmount = parsed.amount!;
+    final baseAmount = isForeign
+        ? settingsVm.exchangeRateService.convert(
+            rawAmount,
+            from: entryCode,
+            to: baseCode,
+          )
+        : rawAmount;
+
+    String? categoryId;
+    final hint = parsed.categoryHint?.trim().toLowerCase() ?? '';
+    if (hint.isNotEmpty) {
+      for (final c in financeVm.categories) {
+        if (c.name.toLowerCase() == hint ||
+            c.localizedName(l10n).toLowerCase() == hint) {
+          categoryId = c.id;
+          break;
+        }
+      }
+    }
+    categoryId ??= financeVm.categories.isNotEmpty
+        ? financeVm.categories.first.id
+        : null;
+    if (categoryId == null) return false;
+
+    try {
+      final saved = await financeVm.saveTransaction(
+        type: parsed.type,
+        amount: baseAmount,
+        categoryId: categoryId,
+        date: parsed.date ?? DateTime.now(),
+        note: parsed.note ?? '',
+        originalAmount: isForeign ? rawAmount : null,
+        originalCurrency: isForeign ? entryCode : null,
+      );
+      if (!mounted) return true;
+      _showSnack(
+        l10n.addSavedMsg(
+          parsed.type.localizedLabel(l10n),
+          SpendWiseFormatters.formatMoney(saved.amount, currencyCode: baseCode),
+        ),
+      );
+      await _runBudgetAlertAfterPaid(saved);
+      return true;
+    } catch (_) {
+      if (mounted) _showSnack(l10n.commonGenericError);
+      return false;
+    }
+  }
+
   Future<void> _openAiAssistant() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -756,6 +853,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
             user: vm.currentUser ?? widget.user,
             aiService: widget.aiAdvisorService,
             onOpenPlans: () => unawaited(_openProUpgrade()),
+            onQuickLogExpense: _quickLogFromAiChat,
           ),
         ),
       ),
@@ -904,6 +1002,9 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
   Future<void> _openAddScreen({
     TransactionItem? editing,
     bool autoTriggerCamera = false,
+    bool autoAiScanOnReceipt = false,
+    bool initialAiMode = false,
+    String? initialAiPrompt,
     double? prefillAmount,
     String? prefillNote,
     String? prefillCategoryName,
@@ -919,11 +1020,15 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         builder: (_) => AddTransactionScreen(
           initialTransaction: editing,
           autoTriggerCamera: autoTriggerCamera,
+          autoAiScanOnReceipt: autoAiScanOnReceipt,
+          initialAiMode: initialAiMode,
+          initialAiPrompt: initialAiPrompt,
           prefillAmount: prefillAmount,
           prefillNote: prefillNote,
           prefillCategoryName: prefillCategoryName,
           onCaptureReceipt: () => _handleReceiptPick(fromCamera: true),
           onPickGallery: () => _handleReceiptPick(fromCamera: false),
+          onParseQuickText: _handleQuickParseText,
           onScanReceipt: (file, thumb, bytes, cats) => _handleScanReceipt(
             receiptFile: file,
             thumbBase64: thumb,
@@ -1634,6 +1739,19 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
         onOpenExport: _openQuickExportSheet,
         onOpenProUpgrade: _openProUpgrade,
         onOpenAiAssistant: _openAiAssistant,
+        onAiQuickLogText: (text) => unawaited(
+          _openAddScreen(
+            initialAiMode: true,
+            initialAiPrompt: text.isEmpty ? null : text,
+          ),
+        ),
+        onAiScanReceipt: () => unawaited(
+          _openAddScreen(
+            initialAiMode: true,
+            autoTriggerCamera: true,
+            autoAiScanOnReceipt: true,
+          ),
+        ),
         onOpenBillSplitter: _openBillSplitter,
         onOpenRecurringBills: _openRecurringBills,
         onOpenFinancialHealth: _openFinancialHealth,
@@ -1650,6 +1768,7 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
       // Tab 1: History
       HistoryScreen(
         onOpenAdd: () => _selectTab(2),
+        onOpenExport: _openQuickExportSheet,
         onEditTransaction: (tx) => _openAddScreen(editing: tx),
         onPreviewReceipt: (tx) => _openReceiptViewer(
           receiptFile: tx.receiptFile,
@@ -1657,8 +1776,11 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
           title: tx.note.isNotEmpty ? tx.note : 'Receipt',
         ),
       ),
-      // Tab 2: Quick Add
+      // Tab 2: Quick Add (AI-First dual-mode)
       AddTransactionScreen(
+        initialAiMode: true,
+        autoAiScanOnReceipt: true,
+        onParseQuickText: _handleQuickParseText,
         onCaptureReceipt: () => _handleReceiptPick(fromCamera: true),
         onPickGallery: () => _handleReceiptPick(fromCamera: false),
         onScanReceipt: (file, thumb, bytes, cats) => _handleScanReceipt(
@@ -1699,10 +1821,11 @@ class _SpendWiseWorkspaceState extends State<_SpendWiseWorkspace> {
           }
         },
       ),
-      // Tab 3: Budgets & Goals
+      // Tab 3: Plan (Health + Budgets + Goals + Recurring)
       BudgetsGoalsScreen(
         planTier: user.planTier,
         onOpenProUpgrade: _openProUpgrade,
+        onOpenFinancialHealth: _openFinancialHealth,
         onOpenRecurringBills: _openRecurringBills,
       ),
       // Tab 4: Profile & Sync

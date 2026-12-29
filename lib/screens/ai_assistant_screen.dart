@@ -22,12 +22,15 @@ class AiAssistantScreen extends StatefulWidget {
   final UserProfile user;
   final AiAdvisorService aiService;
   final VoidCallback onOpenPlans;
+  final Future<bool> Function(QuickExpenseParseResult parsed)?
+      onQuickLogExpense;
 
   const AiAssistantScreen({
     super.key,
     required this.user,
     required this.aiService,
     required this.onOpenPlans,
+    this.onQuickLogExpense,
   });
 
   @override
@@ -38,6 +41,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
   final _inputController = TextEditingController();
   final _scrollController = ScrollController();
   final List<AiChatMessage> _messages = [];
+  final Set<String> _loggedMessageIds = {};
   TtsSummaryService? _tts;
   bool _isThinking = false;
   int _msgSeq = 0;
@@ -121,6 +125,20 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
       await quotaService.consumeAiChat(widget.user);
     }
 
+    QuickExpenseParseResult? quickDraft;
+    if (widget.onQuickLogExpense != null &&
+        AiAdvisorService.looksLikeQuickLogIntent(question)) {
+      final draft = AiAdvisorService.parseQuickExpenseOffline(
+        text: question,
+        categoryNames: [for (final c in financeVm.categories) c.name],
+        baseCurrencyCode: settingsVm.currencyCode,
+        now: DateTime.now(),
+      );
+      if (draft.isSuccess) {
+        quickDraft = draft;
+      }
+    }
+
     if (!mounted) return;
     setState(() {
       _messages.add(
@@ -130,11 +148,25 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           text: reply.text,
           timestamp: DateTime.now(),
           isOfflineFallback: !reply.usedCloudAi,
+          suggestedExpense: quickDraft,
         ),
       );
       _isThinking = false;
     });
     _scrollToBottom();
+  }
+
+  Future<void> _handleChatQuickLog(AiChatMessage msg) async {
+    final draft = msg.suggestedExpense;
+    final callback = widget.onQuickLogExpense;
+    if (draft == null ||
+        callback == null ||
+        _loggedMessageIds.contains(msg.id)) {
+      return;
+    }
+    final ok = await callback(draft);
+    if (!mounted || !ok) return;
+    setState(() => _loggedMessageIds.add(msg.id));
   }
 
   Future<void> _showQuotaExhaustedDialog(dynamic l10n) async {
@@ -570,6 +602,11 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                   for (final msg in _messages) ...[
                     _ChatBubble(
                       message: msg,
+                      isExpenseLogged: _loggedMessageIds.contains(msg.id),
+                      onQuickLog: msg.suggestedExpense != null &&
+                              widget.onQuickLogExpense != null
+                          ? () => unawaited(_handleChatQuickLog(msg))
+                          : null,
                       onSpeak: msg.isUser
                           ? null
                           : () => unawaited(_speakReply(msg.text)),
@@ -648,10 +685,14 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
 
 class _ChatBubble extends StatelessWidget {
   final AiChatMessage message;
+  final bool isExpenseLogged;
+  final VoidCallback? onQuickLog;
   final VoidCallback? onSpeak;
 
   const _ChatBubble({
     required this.message,
+    this.isExpenseLogged = false,
+    this.onQuickLog,
     this.onSpeak,
   });
 
@@ -683,6 +724,64 @@ class _ChatBubble extends StatelessWidget {
                   height: 1.4,
                 ),
               ),
+              if (!isUser && message.suggestedExpense != null && onQuickLog != null) ...[
+                const SizedBox(height: 8),
+                InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: isExpenseLogged ? null : onQuickLog,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isExpenseLogged
+                          ? SpendWiseTheme.tonalFill(context)
+                          : SpendWiseTheme.mintSoft(context),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isExpenseLogged
+                            ? scheme.outlineVariant
+                            : scheme.primary.withValues(alpha: 0.25),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          isExpenseLogged
+                              ? Icons.check_circle_rounded
+                              : Icons.auto_awesome_rounded,
+                          size: 15,
+                          color: isExpenseLogged
+                              ? scheme.onSurfaceVariant
+                              : scheme.primary,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            isExpenseLogged
+                                ? l10n.aiChatLoggedDone
+                                : l10n.aiChatQuickLogBtn(
+                                    '${message.suggestedExpense!.currencyCode ?? ''} '
+                                            '${message.suggestedExpense!.amount!.toStringAsFixed(2)}'
+                                        .trim(),
+                                  ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: isExpenseLogged
+                                  ? scheme.onSurfaceVariant
+                                  : scheme.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               if (!isUser) ...[
                 const SizedBox(height: 6),
                 Row(

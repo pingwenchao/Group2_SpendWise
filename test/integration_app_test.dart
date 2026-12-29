@@ -156,7 +156,7 @@ void main() {
     expect(find.byType(NavigationBar), findsNothing);
 
     // Switch through all 5 destinations without exceptions.
-    for (final label in ['History', 'Add', 'Budgets', 'Profile', 'Home']) {
+    for (final label in ['History', 'Add', 'Plan', 'Profile', 'Home']) {
       await tester.tap(find.text(label).last);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
@@ -177,7 +177,7 @@ void main() {
     await tester.pumpAndSettle();
     await _signInLocalPreview(tester);
 
-    for (final label in ['Home', 'History', 'Add', 'Budgets', 'Profile']) {
+    for (final label in ['Home', 'History', 'Add', 'Plan', 'Profile']) {
       await tester.tap(find.text(label).last);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'Overflow on tab $label');
@@ -748,7 +748,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('本月结余'), findsOneWidget);
-    for (final label in ['首页', '账单', '记账', '预算', '我的']) {
+    for (final label in ['首页', '账单', '记账', '规划', '我的']) {
       await tester.tap(find.text(label).last);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'ZH overflow on tab $label');
@@ -780,8 +780,10 @@ void main() {
     await tester.pumpAndSettle();
     await _signInLocalPreview(tester);
 
-    // Go to Quick Add tab.
+    // Go to Quick Add tab and switch from AI Quick Log to Manual FX form.
     await tester.tap(find.text('Add').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Manual'));
     await tester.pumpAndSettle();
 
     // Switch entry currency to CNY.
@@ -901,7 +903,7 @@ void main() {
     );
     expect(tester.takeException(), isNull);
 
-    for (final label in ['Home', 'History', 'Add', 'Budgets', 'Profile']) {
+    for (final label in ['Home', 'History', 'Add', 'Plan', 'Profile']) {
       final item = find.descendant(
         of: find.byType(NavigationRail),
         matching: find.text(label),
@@ -916,7 +918,7 @@ void main() {
     // Chinese landscape
     await enSettings.setLocaleCode('zh');
     await tester.pumpAndSettle();
-    for (final label in ['首页', '账单', '记账', '预算', '我的']) {
+    for (final label in ['首页', '账单', '记账', '规划', '我的']) {
       final item = find.descendant(
         of: find.byType(NavigationRail),
         matching: find.text(label),

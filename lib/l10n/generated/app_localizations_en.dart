@@ -29,7 +29,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navAdd => 'Add';
 
   @override
-  String get navBudgets => 'Budgets';
+  String get navBudgets => 'Plan';
 
   @override
   String get navProfile => 'Profile';
@@ -623,7 +623,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailCloudThumb => 'Compact cloud thumbnail';
 
   @override
-  String get budgetsTitle => 'Budgets & Goals';
+  String get budgetsTitle => 'Plan';
 
   @override
   String get budgetsCategoriesBtn => 'Categories';
@@ -2388,4 +2388,112 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get profileNameUpdateFailed =>
       'Could not update your name. Please try again.';
+
+  @override
+  String get dashAiQuickTitle => 'AI Quick Log';
+
+  @override
+  String get dashAiQuickHint => 'e.g. \"Lunch Nasi Lemak 12.5\"';
+
+  @override
+  String get dashAiQuickBtn => 'Log';
+
+  @override
+  String get dashAiSnapReceipt => 'AI Receipt Scan';
+
+  @override
+  String get dashAiAskAdvisor => 'Ask AI Advisor';
+
+  @override
+  String get addModeAiQuick => '✨ AI Quick Log';
+
+  @override
+  String get addModeManual => 'Manual';
+
+  @override
+  String get addAiInputTitle => 'One-sentence expense logging';
+
+  @override
+  String get addAiInputSubtitle =>
+      'Type what you spent or received — AI extracts amount, currency, category & date.';
+
+  @override
+  String get addAiInputHint => 'e.g. Mamak dinner RM 14.5 yesterday';
+
+  @override
+  String get addAiParseBtn => 'Parse';
+
+  @override
+  String get addAiSample1 => 'Lunch Nasi Lemak 12.5';
+
+  @override
+  String get addAiSample2 => 'Grab to campus 18';
+
+  @override
+  String get addAiSample3 => 'Allowance received 1000';
+
+  @override
+  String get addAiEmptyPrompt => 'Type a short expense or income note first.';
+
+  @override
+  String get addAiNoAmountFound =>
+      'Could not find a valid amount. Try adding a number like 12.50.';
+
+  @override
+  String get addAiReceiptTitle => 'AI Receipt Auto-Scan';
+
+  @override
+  String get addAiReceiptSubtitle =>
+      'Snap or pick a receipt photo to auto-extract fields into a ready-to-save card.';
+
+  @override
+  String get addAiSnapAutoLog => 'Snap & Scan';
+
+  @override
+  String get addAiTweakBtn => 'Edit Details';
+
+  @override
+  String get addAiConfirmSaveBtn => 'Confirm & Save';
+
+  @override
+  String get aiScanning => 'Scanning receipt with AI...';
+
+  @override
+  String get addReceiptProcessing => 'Preparing receipt image...';
+
+  @override
+  String aiChatQuickLogBtn(String amount) {
+    return 'Quick Log · $amount';
+  }
+
+  @override
+  String get aiChatLoggedDone => 'Logged to ledger';
+
+  @override
+  String planHealthForecast(String amount) {
+    return 'Projected month-end: $amount';
+  }
+
+  @override
+  String planRecurringActiveSub(int count) {
+    return '$count active rules';
+  }
+
+  @override
+  String planRecurringDueSub(int active, int due) {
+    return '$active active · $due due soon';
+  }
+
+  @override
+  String groupPendingBadge(int count) {
+    return '$count pending requests';
+  }
+
+  @override
+  String groupJoinedCount(int count) {
+    return '$count groups';
+  }
+
+  @override
+  String get groupEmptyShort => 'Share & sync expenses with friends';
 }

@@ -242,7 +242,7 @@ class _AuthScreenState extends State<AuthScreen> {
             ? null
             : const [
                 BoxShadow(
-                  color: Color(0x1400A86B),
+                  color: Color(0x141F7A63),
                   blurRadius: 28,
                   offset: Offset(0, 12),
                 ),

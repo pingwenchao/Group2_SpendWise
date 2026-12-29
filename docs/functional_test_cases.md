@@ -1,4 +1,4 @@
-# SpendWise v3.0.5 — Functional Test Cases & QA Execution Checklist
+# SpendWise v4.0.0 — Functional Test Cases & QA Execution Checklist
 
 - **Course:** SSW3401 Mobile Application Development (Sem 1, 2026/2027)
 - **Group:** Group 2 — SpendWise (`com.upm.ssw3401.group2.spendwise`)
@@ -14,12 +14,12 @@
 | **Device / AVD Model** | _e.g. Pixel 7 API 34 (x86_64)_ | _e.g. Android 13/14 Student Phone_ |
 | **Screen Widths Tested** | Narrow (`400 dp`) & Tablet (`>=600 dp`) | Portrait (`<600 dp`) & Landscape (`>=600 dp`) |
 | **Firebase Mode** | Online (`group2-spendwise-app`) & Offline Preview | Online (`group2-spendwise-app`) & Airplane Mode |
-| **App Version / Branch** | `3.0.5+18` (`main`) | `3.0.5+18` (`SpendWise-v3.0.5.apk`) |
+| **App Version / Branch** | `4.0.0+19` (`main`) | `4.0.0+19` (`SpendWise-v4.0.0.apk`) |
 | **Tester & Date** | PAN ZIHENG · _YYYY-MM-DD_ | PAN ZIHENG · _YYYY-MM-DD_ |
 
 ---
 
-## 2. Manual Functional Test Cases (`TC-01` – `TC-22`)
+## 2. Manual Functional Test Cases (`TC-01` – `TC-24`)
 
 | ID | Feature / Rubric Area | Preconditions | Test Steps | Expected Result | Emulator | Physical Device | Notes |
 | :---: | :--- | :--- | :--- | :--- | :---: | :---: | :--- |
@@ -45,6 +45,8 @@
 | **TC-20** | **Family Groups, Real-Time Streams, Friend AA Sync, Settle & Error Handling** (Phase 4.2, 5 & v3.0.3) | Two registered Firebase accounts (`User A`, `User B`); `docs/firestore.rules` published. | 1. `User A` creates a group with a `monthlyBudget`, invites `User B` by email (verify real-time badge on `User B`).<br>2. `User B` accepts (or joins via 6-char code).<br>3. `User A` publishes an AA split from **Bill Splitter** (using `AppleSegmentedControl`) and edits/deletes a shared expense.<br>4. `User B` taps **1-Tap Sync** twice, tests **Settle**, and retries delete/settle while offline. | 1. Live Firestore `snapshots()` delivers invites & expenses within ~1s without manual refresh.<br>2. Shared budget bar and member paid breakdown bar update accurately.<br>3. Idempotent `split_<expenseId>_<uid>` sync creates **0 duplicates** on repeat sync; **Settle** zeros out debt cleanly.<br>4. Offline/backend write errors surface a friendly SnackBar with zero uncaught exceptions. | `[ ] Pass`<br>`[ ] Fail` | `[ ] Pass`<br>`[ ] Fail` | |
 | **TC-21** | **Edit Profile, Avatar Upload / Presets & SQLite v6 Migration** (`v3.0.0`) | Existing account signed in; Profile tab open. | 1. Tap the top user card on **Profile** to open **Edit Profile**.<br>2. Update Display Name, optional Bio, and pick a preset avatar (or upload camera/gallery photo) and save.<br>3. Restart app and verify persistence (also test `v5 → v6` upgrade). | 1. Name, bio, and avatar update immediately on Profile card and persist across restarts and Firestore.<br>2. Camera/gallery photo is resized cleanly without oversized payload.<br>3. Existing SQLite v5 users migrate to v6 with zero data loss. | `[ ] Pass`<br>`[ ] Fail` | `[ ] Pass`<br>`[ ] Fail` | |
 | **TC-22** | **Unified Option A Brand Icon, TTS Auto-Stop & Plans Ultra Layout** (`v3.0.1`–`v3.0.3`) | Installed Release APK on Android; English & Chinese tested at `360×780 @ 1.3x`. | 1. Compare Android launcher icon with Dashboard AppBar, Auth, Splash, and Settings About brand mark.<br>2. Start TTS summary on Dashboard, then switch tab / push a route / background app.<br>3. Open **SpendWise Plans**, select **Ultra**, and inspect AppBar & comparison table. | 1. Option A velvet-emerald layered wallet icon matches 1:1 everywhere.<br>2. TTS stops immediately on tab switch, route navigation, and backgrounding.<br>3. `Active: Ultra` / `当前：Ultra` sits cleanly inside the hero banner (no AppBar title overlap), and zero `∞` symbols appear anywhere. | `[ ] Pass`<br>`[ ] Fail` | `[ ] Pass`<br>`[ ] Fail` | |
+| **TC-23** | **AI Quick Log, Auto-Scan Receipt & Chat-to-Log** (`v4.0.0`) | Signed in; tested both with Gemini key and offline. | 1. Type `"昨晚 Mamak 椰浆饭 14.5"` in the Home **AI Quick Log** bar and submit.<br>2. Tap **Confirm & Save** (or **Edit Details** to tweak in Manual mode).<br>3. Tap **Snap & Scan** inside Add **AI Quick Log** mode and pick/capture a receipt.<br>4. Inside **SpendWise AI**, send `"记一笔 Grab 去学院 18"` and tap the inline **Quick Log** action. | 1. Parses type, amount, currency, category, date, and note via Gemini 3.5 Flash Lite JSON or deterministic EN/ZH offline fallback.<br>2. Confirm card saves directly to SQLite & triggers budget checks.<br>3. Picking a receipt immediately auto-triggers AI scan (no extra tap).<br>4. Chat-to-Log saves in 1 tap and updates the button to `Logged to ledger`. | `[ ] Pass`<br>`[ ] Fail` | `[ ] Pass`<br>`[ ] Fail` | |
+| **TC-24** | **Jade Mist Palette & 5-Tab IA Consolidation** (`v4.0.0`) | Installed Release APK at `360×780 @ 1.3x` in EN & ZH, Light & Dark modes. | 1. Inspect Jade Mist colors (`#1F7A63` / `#4FB89A` / morning mist wash).<br>2. Verify Home has 2 top-right buttons, C-position AI Quick Log card, and 2-pill tool row (**Split Bill**, **Recurring Bills**).<br>3. Check **History** top-right Export button, **Plan** tab (Health Score + Budgets + Goals + Recurring card), and slimmed **Profile** tab. | 1. Zero neon `#00A86B` remnants; clean low-saturation Jade Mist palette across light/dark modes.<br>2. Zero duplicate quick actions or RenderFlex overflows in EN/ZH.<br>3. Every feature has one clear home across all 5 tabs. | `[ ] Pass`<br>`[ ] Fail` | `[ ] Pass`<br>`[ ] Fail` | |
 
 ---
 
@@ -64,6 +66,7 @@ Executed deterministically via `flutter analyze --no-fatal-infos` and `flutter t
 | `test/audit_polish_test.dart` | Chinese category search, `recurring_rules` dedup migration, per-UID BYOK key isolation, MIME detection, offline AI no-quota-burn, `bypassFreeQuota`, cross-account locale reset | Pass (0 failures) |
 | `test/settings_hub_test.dart` | 2-level Settings Hub navigation, EN/ZH overflow checks across all 5 sub-screens, live reactivity for Dark Mode, Language, `autoSyncGroupShares`, and BYOK key | Pass (0 failures) |
 | `test/family_groups_test.dart` | SQLite v5 migration & cache, real-time streams, group budget/CRUD/member removal, member spend breakdown, 1-tap settle, email/code join, idempotent FX-converted sync, linked Custom split, EN/ZH overflow checks | Pass (0 failures) |
+| `test/v400_ai_first_test.dart` | Jade Mist theme tokens, `parseQuickExpenseText` online JSON & EN/ZH offline fallback, `AddTransactionScreen` dual-mode & auto-scan receipt confirm card, Home AI Quick Log bar, History export button, Plan health & recurring cards, slimmed Profile (EN/ZH `360×780 @ 1.3x`) | Pass (0 failures) |
 
 ---
 

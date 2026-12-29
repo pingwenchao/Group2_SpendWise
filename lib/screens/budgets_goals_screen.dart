@@ -8,28 +8,33 @@ import '../models/category_item.dart';
 import '../models/currency_config.dart';
 import '../models/savings_goal.dart';
 import '../models/user_profile.dart';
+import '../services/financial_health_service.dart';
 import '../services/quota_service.dart';
 import '../theme/spendwise_theme.dart';
 import '../utils/formatters.dart';
 import '../viewmodels/finance_viewmodel.dart';
 import '../widgets/empty_state_card.dart';
+import '../widgets/ios_components.dart';
 import '../widgets/savings_goal_card.dart';
 import '../widgets/section_header.dart';
 import '../widgets/status_badge.dart';
 import 'manage_categories_screen.dart';
 
-/// Monthly overall & per-category budgets screen plus Savings Goals
-/// (Free: 1 goal, Pro: 5 goals, Ultra: unlimited).
+/// Monthly Plan hub consolidating Financial Health Score & Forecast,
+/// overall & per-category budgets, Savings Goals (Free: 1, Pro: 5, Ultra: ∞),
+/// and Recurring Bills & Subscriptions.
 class BudgetsGoalsScreen extends StatelessWidget {
   final PlanTier planTier;
   final VoidCallback? onOpenProUpgrade;
   final VoidCallback? onOpenRecurringBills;
+  final VoidCallback? onOpenFinancialHealth;
 
   const BudgetsGoalsScreen({
     super.key,
     this.planTier = PlanTier.free,
     this.onOpenProUpgrade,
     this.onOpenRecurringBills,
+    this.onOpenFinancialHealth,
   });
 
   @override
@@ -156,6 +161,15 @@ class BudgetsGoalsScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 14),
+
+                  // 1.5 Financial Health Summary Card (consolidated into Plan tab)
+                  if (onOpenFinancialHealth != null) ...[
+                    _HealthSummaryCard(
+                      vm: vm,
+                      onTap: onOpenFinancialHealth!,
+                    ),
+                    const SizedBox(height: 14),
+                  ],
 
                   // 2. Overall Monthly Budget Card (Mint Aurora Remaining Focus)
                   _OverallBudgetCard(
@@ -303,11 +317,12 @@ class BudgetsGoalsScreen extends StatelessWidget {
                     },
                   ),
                   if (onOpenRecurringBills != null) ...[
-                    const SizedBox(height: 16),
-                    OutlinedButton.icon(
-                      onPressed: onOpenRecurringBills,
-                      icon: const Icon(Icons.event_repeat_rounded, size: 18),
-                      label: Text(l10n.recurringTitle),
+                    const SizedBox(height: 18),
+                    _RecurringSummaryCard(
+                      activeCount:
+                          vm.recurringRules.where((r) => r.isActive).length,
+                      dueCount: vm.upcomingDueRules.length,
+                      onTap: onOpenRecurringBills!,
                     ),
                   ],
                 ],
@@ -965,6 +980,190 @@ class BudgetsGoalsScreen extends StatelessWidget {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(context.l10n.commonGenericError)));
     }
+  }
+}
+
+class _HealthSummaryCard extends StatelessWidget {
+  final FinanceViewModel vm;
+  final VoidCallback onTap;
+
+  const _HealthSummaryCard({
+    required this.vm,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final report = FinancialHealthService.evaluateFromViewModel(
+      vm,
+      currencyCode: SpendWiseFormatters.activeCurrencyCode,
+    );
+    final scoreColor = report.totalScore >= 75
+        ? SpendWiseStatus.onTrack.color(context)
+        : (report.totalScore >= 50
+            ? SpendWiseStatus.nearLimit.color(context)
+            : SpendWiseStatus.overBudget.color(context));
+    final forecastText = SpendWiseFormatters.formatMyr(
+      report.forecast.projectedMonthEndExpense,
+    );
+
+    return Container(
+      decoration: SpendWiseTheme.aiStageCardDecoration(context),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: scoreColor.withValues(alpha: 0.14),
+                    border: Border.all(
+                      color: scoreColor.withValues(alpha: 0.38),
+                      width: 2,
+                    ),
+                  ),
+                  child: Center(
+                    child: Text(
+                      '${report.totalScore}',
+                      style: SpendWiseTheme.tabular(
+                        TextStyle(
+                          color: scoreColor,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              l10n.healthTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: scoreColor.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              report.grade,
+                              style: TextStyle(
+                                color: scoreColor,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.planHealthForecast(forecastText),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: scheme.onSurfaceVariant.withValues(alpha: 0.5),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RecurringSummaryCard extends StatelessWidget {
+  final int activeCount;
+  final int dueCount;
+  final VoidCallback onTap;
+
+  const _RecurringSummaryCard({
+    required this.activeCount,
+    required this.dueCount,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final nearColor = SpendWiseStatus.nearLimit.color(context);
+
+    return Container(
+      decoration: SpendWiseTheme.elevatedCard(context),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        type: MaterialType.transparency,
+        child: ListTile(
+          onTap: onTap,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          leading: const AppleSettingsIconBadge(
+            icon: Icons.event_repeat_rounded,
+            color: SpendWiseTheme.brandTeal,
+          ),
+          title: Text(
+            l10n.recurringTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          ),
+          subtitle: Text(
+            dueCount > 0
+                ? l10n.planRecurringDueSub(activeCount, dueCount)
+                : l10n.planRecurringActiveSub(activeCount),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: dueCount > 0 ? nearColor : scheme.onSurfaceVariant,
+              fontWeight: dueCount > 0 ? FontWeight.w600 : FontWeight.w400,
+            ),
+          ),
+          trailing: Icon(
+            Icons.chevron_right_rounded,
+            size: 20,
+            color: scheme.onSurfaceVariant.withValues(alpha: 0.45),
+          ),
+        ),
+      ),
+    );
   }
 }
 
