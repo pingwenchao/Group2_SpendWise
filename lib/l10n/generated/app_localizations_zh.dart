@@ -2313,7 +2313,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dashAiAskAdvisor => '问 AI 顾问';
 
   @override
-  String get addModeAiQuick => '✨ AI 速记';
+  String get addModeAiQuick => 'AI 速记';
 
   @override
   String get addModeManual => '手动记账';

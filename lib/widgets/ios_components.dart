@@ -368,6 +368,8 @@ class MintGradientButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final double height;
   final double borderRadius;
+  final EdgeInsetsGeometry padding;
+  final double minWidth;
 
   const MintGradientButton({
     super.key,
@@ -375,6 +377,8 @@ class MintGradientButton extends StatelessWidget {
     required this.onPressed,
     this.height = 50,
     this.borderRadius = SpendWiseTheme.controlRadius,
+    this.padding = const EdgeInsets.symmetric(horizontal: 18),
+    this.minWidth = 64,
   });
 
   @override
@@ -399,25 +403,31 @@ class MintGradientButton extends StatelessWidget {
                   onPressed!();
                 }
               : null,
-          child: SizedBox(
-            height: height,
-            child: Center(
-              child: DefaultTextStyle.merge(
-                style: TextStyle(
-                  color: enabled
-                      ? Colors.white
-                      : Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.1,
-                ),
-                child: IconTheme.merge(
-                  data: IconThemeData(
-                    color: enabled
-                        ? Colors.white
-                        : Theme.of(context).colorScheme.onSurfaceVariant,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: minWidth, minHeight: height),
+            child: SizedBox(
+              height: height,
+              child: Padding(
+                padding: padding,
+                child: Center(
+                  child: DefaultTextStyle.merge(
+                    style: TextStyle(
+                      color: enabled
+                          ? Colors.white
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.1,
+                    ),
+                    child: IconTheme.merge(
+                      data: IconThemeData(
+                        color: enabled
+                            ? Colors.white
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                      child: child,
+                    ),
                   ),
-                  child: child,
                 ),
               ),
             ),

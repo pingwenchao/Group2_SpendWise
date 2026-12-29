@@ -303,7 +303,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         title: Text(l10n.historyTitle),
         actions: [
           Padding(
-            padding: EdgeInsets.only(right: widget.onOpenExport != null ? 8 : 16),
+            padding: EdgeInsets.only(right: widget.onOpenExport != null ? 6 : 16),
             child: vm.filterSelectedMonthOnly
                 ? Container(
                     decoration: BoxDecoration(
@@ -335,7 +335,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           ),
                         ),
                         ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 112),
+                          constraints: const BoxConstraints(maxWidth: 104),
                           child: Text(
                             SpendWiseFormatters.formatMonthLabel(
                               vm.selectedMonth,

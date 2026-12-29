@@ -1211,8 +1211,8 @@ class _AiQuickLogHeroCardState extends State<_AiQuickLogHeroCard> {
     final scheme = theme.colorScheme;
 
     return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: SpendWiseTheme.aiStageCardDecoration(context),
+      padding: const EdgeInsets.all(16),
+      decoration: SpendWiseTheme.elevatedCard(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1231,86 +1231,73 @@ class _AiQuickLogHeroCardState extends State<_AiQuickLogHeroCard> {
                   color: scheme.primary,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 9),
               Expanded(
                 child: Text(
                   l10n.dashAiQuickTitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleSmall?.copyWith(
+                    fontSize: 15,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.2,
                   ),
                 ),
               ),
-              const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: SpendWiseTheme.mintSoft(context),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  'Gemini',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: scheme.primary,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 10.5,
-                  ),
-                ),
-              ),
             ],
           ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _controller,
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: (_) => _submit(),
-                  decoration: InputDecoration(
-                    hintText: l10n.dashAiQuickHint,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 13,
-                      vertical: 11,
+          const SizedBox(height: 12),
+          // Integrated borderless tonal input trough with inset pill button
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
+            decoration: BoxDecoration(
+              color: SpendWiseTheme.tonalFill(context),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _controller,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (_) => _submit(),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontSize: 14,
                     ),
-                    filled: true,
-                    fillColor: theme.brightness == Brightness.dark
-                        ? SpendWiseTheme.darkTonalFill
-                        : Colors.white.withValues(alpha: 0.92),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(13),
-                      borderSide: BorderSide(
-                        color: scheme.primary.withValues(alpha: 0.16),
+                    decoration: InputDecoration(
+                      hintText: l10n.dashAiQuickHint,
+                      hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                        fontSize: 13.5,
+                        color: scheme.onSurfaceVariant,
                       ),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(13),
-                      borderSide: BorderSide(
-                        color: scheme.primary.withValues(alpha: 0.14),
-                      ),
+                      filled: false,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              MintGradientButton(
-                height: 42,
-                borderRadius: 13,
-                onPressed: _submit,
-                child: Text(
-                  l10n.dashAiQuickBtn,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
+                const SizedBox(width: 6),
+                MintGradientButton(
+                  height: 40,
+                  minWidth: 68,
+                  borderRadius: 12,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  onPressed: _submit,
+                  child: Text(
+                    l10n.dashAiQuickBtn,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           if (widget.onScanReceipt != null || widget.onAskAdvisor != null) ...[
             const SizedBox(height: 10),
@@ -1358,24 +1345,15 @@ class _AiActionPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
     return Material(
-      color: isDark
-          ? SpendWiseTheme.darkTonalFill
-          : Colors.white.withValues(alpha: 0.9),
+      color: SpendWiseTheme.tonalFill(context),
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 38),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: scheme.primary.withValues(alpha: 0.14),
-            ),
-          ),
+          constraints: const BoxConstraints(minHeight: 40),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -1387,6 +1365,7 @@ class _AiActionPill extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelMedium?.copyWith(
+                    fontSize: 13,
                     color: scheme.onSurface,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1462,19 +1441,28 @@ class _CompactToolPill extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Container(
-      decoration: SpendWiseTheme.elevatedCard(context, radius: 16),
+      decoration: SpendWiseTheme.elevatedCard(context, radius: 18),
       clipBehavior: Clip.antiAlias,
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 18, color: iconColor),
-                const SizedBox(width: 7),
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: iconColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(icon, size: 16, color: iconColor),
+                ),
+                const SizedBox(width: 8),
                 Flexible(
                   child: Text(
                     label,

@@ -1032,7 +1032,7 @@
   "dashAiQuickBtn": "Log",
   "dashAiSnapReceipt": "AI Receipt Scan",
   "dashAiAskAdvisor": "Ask AI Advisor",
-  "addModeAiQuick": "✨ AI Quick Log",
+  "addModeAiQuick": "AI Quick Log",
   "addModeManual": "Manual",
   "addAiInputTitle": "One-sentence expense logging",
   "addAiInputSubtitle": "Type what you spent or received — AI extracts amount, currency, category & date.",

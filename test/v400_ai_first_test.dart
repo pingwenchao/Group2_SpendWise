@@ -62,20 +62,20 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  group('v4.0.0 Jade Mist theme tokens', () {
-    test('uses refined low-saturation Jade Mist primary & mist palette', () {
-      expect(SpendWiseTheme.brandTeal, const Color(0xFF1F7A63));
-      expect(SpendWiseTheme.deepEmerald, const Color(0xFF134E3F));
-      expect(SpendWiseTheme.brightEmerald, const Color(0xFF4FB89A));
-      expect(SpendWiseTheme.warmGold, const Color(0xFFB88228));
-      expect(SpendWiseTheme.lightCanvas, const Color(0xFFF7F9F8));
+  group('v4.0.1 Fresh Mint 2.0 theme tokens', () {
+    test('uses airy Fresh Mint 2.0 emerald palette matched to brand icon', () {
+      expect(SpendWiseTheme.brandTeal, const Color(0xFF10B981));
+      expect(SpendWiseTheme.deepEmerald, const Color(0xFF059669));
+      expect(SpendWiseTheme.brightEmerald, const Color(0xFF34D399));
+      expect(SpendWiseTheme.warmGold, const Color(0xFFD97706));
+      expect(SpendWiseTheme.lightCanvas, const Color(0xFFF6F8FA));
       expect(
         SpendWiseTheme.light().colorScheme.primary,
-        const Color(0xFF1F7A63),
+        const Color(0xFF10B981),
       );
       expect(
         SpendWiseTheme.dark().colorScheme.primary,
-        const Color(0xFF4FB89A),
+        const Color(0xFF34D399),
       );
     });
   });
@@ -232,8 +232,23 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('✨ AI 速记'), findsOneWidget);
+      expect(find.text('AI 速记'), findsOneWidget);
       expect(find.text('手动记账'), findsOneWidget);
+      expect(
+        tester.getSize(find.text('解析')).width,
+        greaterThan(0),
+      );
+      expect(
+        tester
+            .getSize(
+              find.ancestor(
+                of: find.text('解析'),
+                matching: find.byType(InkWell),
+              ).first,
+            )
+            .width,
+        greaterThanOrEqualTo(68.0),
+      );
 
       await tester.tap(find.text('午餐椰浆饭 12.5'));
       await tester.pumpAndSettle();
@@ -247,7 +262,7 @@ void main() {
       expect(find.text('12.50'), findsOneWidget);
 
       // Switch back to AI mode and save directly from confirmation card.
-      await tester.tap(find.text('✨ AI 速记'));
+      await tester.tap(find.text('AI 速记'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('确认入账'));
       await tester.pumpAndSettle();
@@ -360,7 +375,21 @@ void main() {
           find.byType(TextField).first,
           lang == 'zh' ? '午餐 15' : 'Lunch 15',
         );
-        await tester.tap(find.text(lang == 'zh' ? '速记' : 'Log'));
+        final quickLogBtnLabel = lang == 'zh' ? '速记' : 'Log';
+        expect(
+          tester
+              .getSize(
+                find
+                    .ancestor(
+                      of: find.text(quickLogBtnLabel),
+                      matching: find.byType(InkWell),
+                    )
+                    .first,
+              )
+              .width,
+          greaterThanOrEqualTo(68.0),
+        );
+        await tester.tap(find.text(quickLogBtnLabel));
         await tester.pumpAndSettle();
         expect(submittedPrompt, lang == 'zh' ? '午餐 15' : 'Lunch 15');
 

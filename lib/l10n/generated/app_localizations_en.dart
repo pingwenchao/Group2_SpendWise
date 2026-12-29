@@ -2405,7 +2405,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashAiAskAdvisor => 'Ask AI Advisor';
 
   @override
-  String get addModeAiQuick => '✨ AI Quick Log';
+  String get addModeAiQuick => 'AI Quick Log';
 
   @override
   String get addModeManual => 'Manual';
